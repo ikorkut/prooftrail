@@ -1,0 +1,515 @@
+# ProofTrail — Mimari
+
+Sürüm 0.3 · 25 Aralık 2026
+
+Gereksinimler `REQUIREMENTS.md` içindedir. Bu belge bileşenleri, veri akışını,
+algoritmaları, veri modelini, API taslağını ve karar kaydını (§12) anlatır.
+
+## 1. Genel bakış
+
+```
+                 ┌──────────────────────────────────────────────────────────┐
+  İstemci ──────▶│ API Gateway (FastAPI)  ──▶  Core Engine (uygulama servisi)│
+  dosya / sorgu  └───────────────────────────────┬──────────────────────────┘
+                                                 │ iş kuyruğu (tek işçi, K-21)
+     ┌──────────────┬──────────────┬─────────────┼──────────────┬─────────────┐
+     ▼              ▼              ▼             ▼              ▼             │
+ Data Collector  Plugin Manager  Analysis     Correlation    Risk Engine   Reporting
+ okur, doğrular  eklentileri     Engine       bulguları      0-100 puan,   JSON / CSV
+ sınıflandırır   yükler (K-39)   bulgu üretir incident'a     bileşen dökümü
+                                              toplar
+     └──────────────┴──────────────┴─────────────┴──────────────┴─────────────┘
+                                                 │
+                          Database Manager (SQLAlchemy, SQLite) — DB'ye erişen tek modül
+```
+
+İstemci dosyayı yükler ve hemen bir `job_id` alır. Analiz arka planda sürer; durum ve sonuç
+bu kimlikle sorgulanır.
+
+## 2. Mimari alternatifler ve seçim (K-19)
+
+| | **A. Modüler monolit** (seçildi) | **B. Ayrı servisler** (ingest / analiz / API + kuyruk) |
+|---|---|---|
+| Avantaj | Tek süreç, tek imaj, tek test komutu. Sınırlar paket ve import kurallarıyla korunur. K-15 (INTERRUPTED) basit kalır. | Servisler bağımsız ölçeklenir ve dağıtılır; hata yalıtımı daha güçlüdür. |
+| Risk | Disiplin olmazsa modüller birbirine karışır. Ölçek tek makineyle sınırlıdır. | Ağ hataları, kuyruk tutarlılığı, servisler arası sözleşme sürümleri çıkar. SQLite paylaşılamaz. Kesintiden sonra yarım kalan işi bulmak zorlaşır. |
+| Maliyet | Düşük; süre algoritma ve testlere kalır. | Yüksek: broker (Redis vb.), PostgreSQL, docker compose, servis başına test ve CI. |
+
+**Karar:** Modüler monolit. Bu ölçek (tek kullanıcı, MB düzeyinde dosyalar, 10 günlük süre)
+dağıtık sistemin yükünü haklı çıkarmaz. Modül sınırları, ileride gerekirse servislere
+bölünmeyi mümkün kılacak biçimde çizilmiştir: modüller birbirleriyle domain nesneleri
+üzerinden konuşur, paylaşılan durum tutmaz.
+
+## 3. Modüller
+
+### 3.1 Sorumluluklar ve rehber eşleşmesi
+
+| Rehber modülü | ProofTrail modülü (paket) | Sorumluluk | Fark / not |
+|---|---|---|---|
+| API Gateway | `prooftrail.api` | REST uçlarını sunar, yükleme sınırını uygular, hata gövdesini üretir. Analiz mantığı içermez. | — |
+| Core Engine | `prooftrail.core` | Adımları sırayla yürütür; iş durumunu, işçiyi ve hataları yönetir. Modüller arasında veri taşır (örn. kayıtlı hash'leri persistence'tan alıp sınıflandırıcıya verir, K-51). | İşçi, geçici klasör ve açılış kurtarması (K-15, K-53) burada. |
+| Data Collector | `prooftrail.ingest` | Okur, doğrular, normalleştirir; satırları sınıflandırır. Veritabanını bilmez; kayıtlı hash'ler ona parametre olarak verilir (K-51). | — |
+| Plugin Manager | `prooftrail.plugins.manager` | `config.toml`'dan eklentileri yükler ve arayüze uyumu doğrular. | — |
+| Analysis Engine | `prooftrail.analysis` | Eklentileri deterministik sırayla çalıştırır, bulguları toplar ve doğrular. | Tespit kuralları eklentilerde. |
+| Correlation Engine | `prooftrail.correlation` | Bulguları incident'lara toplar (K-09, K-29). | Rehberde olayları gruplar. Burada olay düzeyindeki zaman/aktör gruplaması eklentilerde (pencereler, K-28), bulgular arası ilişki Correlation'dadır. İki sorumluluk da izlenebilir. |
+| Risk Engine | `prooftrail.risk` | Incident ve bulgu puanı, bileşen dökümü, "olmasaydı" puanları. | — |
+| Database Manager | `prooftrail.persistence` | Veritabanına erişen tek modül; repository'ler. | — |
+| Reporting Engine | `prooftrail.reporting` | JSON ve CSV rapor, OBSERVED/INFERRED/UNKNOWN metinleri. | — |
+| — | `prooftrail.domain` | Saf veri tipleri (Event, Finding, Incident, Signal…). G/Ç yoktur. | Ortak dil. |
+
+### 3.2 Paket yapısı (2. oturumda oluşturulacak)
+
+```
+src/prooftrail/
+  domain/          # dataclass'lar, enum'lar; hiçbir iç pakete bağımlı değil
+  ingest/          # csv_reader, json_reader, validator, normalizer, classifier
+  plugins/         # base.py (Protocol), manager.py, failed_login_burst.py,
+                   # critical_severity.py, failed_then_success.py
+  analysis/
+  correlation/
+  risk/
+  reporting/
+  persistence/     # SQLAlchemy modelleri, oturum, repository'ler
+  core/            # pipeline, worker, job servisleri, hata tipleri
+  api/             # FastAPI app, router'lar, şemalar, hata eşleme
+  config.py        # config.toml okuma (tomllib) + config_hash
+  logging_setup.py # merkezi loglama
+tests/
+  unit/  integration/  e2e/  fixtures/
+config.toml
+```
+
+### 3.3 Bağımlılık kuralları
+
+- `domain` hiçbir iç pakete bağımlı değildir.
+- `ingest`, `plugins`, `analysis`, `correlation`, `risk` ve `reporting` yalnızca `domain`'e
+  (ve `config`'e) bağımlıdır. Veritabanını bilmezler.
+- `persistence` yalnızca `domain`'e bağımlıdır.
+- `core` tüm modülleri birleştirir. `api` yalnızca `core`'daki uygulama servislerini çağırır.
+- API risk formülünü bilmez. Eklentiler veritabanına bağlanmaz. Risk Engine eklentilerin
+  iç koduna ya da adlarına değil, standart `Finding.signal` alanına bakar (K-32).
+- **Denetim (K-56, onaylandı):** Bu kurallar, `src/prooftrail` altındaki her modülün import'larını
+  `ast` ile tarayan bir pytest testiyle denetlenir (T-36). İzin verilen bağımlılıklar testte
+  bir tablo olarak tutulur; kural dışı her import testi düşürür. Yeni bağımlılık gerektirmez.
+
+## 4. Veri akışı
+
+```
+POST /analyses (multipart "file")
+  1. API: uzantı kontrolü (415); uygulamanın geçici klasörüne akış halinde yazma;
+     10 MB sınırı (413)                                                                 [K-16, K-37, K-53]
+  2. Core: ön kontrol threadpool'da çalışır, event loop bloklanmaz → 0 bayt / bozuk JSON /
+     derinlik > 32 / eksik CSV başlığı ise 400, iş yok, geçici dosya silinir          [K-24, K-26, K-54]
+  3. Core: AnalysisJob(queued) oluştur, işçiye gönder → 202 {job_id}                    [K-21]
+İşçi:
+  4. running; config_hash, rule_set_version, risk_model_version yazılır                 [K-05]
+  5. Data Collector: satırları oku → doğrula → normalleştir (§6.1 adım 1-2); geçerli
+     satırların event_id kümesi döner
+  6. Core → Persistence: bu event_id'ler için kayıtlı content_hash'ler okunur
+     ({event_id: content_hash})                                                         [K-51]
+  7. Core → Data Collector: satırlar + kayıtlı hash sözlüğü ile sınıflandırma (§6.1 adım 3-6);
+     sonuç: yeni olaylar, yeniden kullanılanlar, sayaçlar, satır sorunları
+  8. Persistence (işlem 1): yeni olaylar, ImportBatch sayaçları, AnalysisJobEvent bağları, dataset_hash
+  9. Analysis Engine: eklentiler (olaylar (timestamp, event_id) sırasıyla)              [K-06…K-08]
+ 10. Correlation → incident'lar; analiz içi numaralar (1, 2, …) verilir                 [K-09…K-11, K-29, K-55]
+ 11. Risk → puanlar, bileşen dökümü, standalone ve "olmasaydı" puanları                 [K-12, K-13, K-31]
+ 12. Persistence (işlem 2): Incident, Finding, FindingEvidence, RiskBreakdown — hepsi ya da hiçbiri
+ 13. completed. Herhangi bir hatada failed + hata kodu. Geçici dosya her durumda silinir. [K-16, K-36]
+GET …/report → Reporting, veritabanındaki sonuçtan raporu üretir (deterministik sıralama, K-55).
+```
+
+Olaylar adım 8'de kalıcı hale gelir. Sonraki bir adım başarısız olsa da olaylar saklanmış
+kalır (K-01: olay bir kez saklanır), ama hiçbir bulgu ya da puan yayımlanmaz.
+
+Data Collector hiçbir adımda veritabanına erişmez. Adım 6'daki okuma ile adım 8'deki yazma
+arasında araya başka bir yazma girmez, çünkü olay yazan tek yer işçidir ve işçi tektir (K-21).
+API olay yazmaz, yalnızca iş kaydı yazar.
+
+## 5. Eklenti arayüzü
+
+```python
+class SignalType(str, Enum):
+    NONE = "none"            # yalnızca S'ye katkı verir
+    FREQUENCY = "frequency"  # F'ye katkı verir; n değeri taşır
+    SEQUENCE = "sequence"    # Q'ya katkı verir
+
+@dataclass(frozen=True)
+class Signal:
+    type: SignalType
+    n: int | None = None     # FREQUENCY için en yoğun penceredeki olay sayısı
+
+@dataclass(frozen=True)
+class Finding:
+    plugin_name: str
+    plugin_version: str
+    actor: str
+    asset_id: str
+    signal: Signal
+    contributing_event_ids: tuple[str, ...]
+    context_event_ids: tuple[str, ...]
+    windows: tuple[Window, ...]          # tetikleyen pencereler (K-10, K-52)
+    description: str                     # Türkçe, insan okur (K-43)
+    missing_context: tuple[str, ...]     # UNKNOWN bölümünü besler
+
+@dataclass(frozen=True)
+class Window:                            # K-52: olay listesi saklanmaz
+    first_event_id: str
+    last_event_id: str
+    first_ts: datetime
+    last_ts: datetime
+    count: int
+
+class AnalysisPlugin(Protocol):
+    name: str
+    version: str
+    missing_context: tuple[str, ...]
+    def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]: ...
+```
+
+Taslaktır; alan adları 2. oturumda kesinleşir, anlamları değişmez. Üçüncü eklenti ilk ikisi
+çalıştıktan sonra çekirdeğe dokunmadan eklenir (eklenti mimarisinin kanıtı, T-28).
+
+## 6. Algoritmalar
+
+### 6.1 Satır sınıflandırma (K-01…K-04, K-27)
+
+Adım 1-2 dosyayla, adım 3-6 dosya + `stored_hashes: Mapping[str, str]` parametresiyle çalışır.
+Sınıflandırıcı veritabanını bilmez; sözlüğü core verir (K-51).
+
+1. Her satır doğrulanır (K-22…K-25, K-50). Geçersizse → `invalid_rows`. Geçersiz satırlar sonraki adımlara girmez.
+2. Geçerli satır normalleştirilir (K-50): metinler kırpılır ve Unicode NFC'ye çevrilir; zaman UTC'ye çevrilip
+   tek biçimde yazılır: `YYYY-MM-DDTHH:MM:SS.ffffffZ` (her zaman 6 kesir basamağı). Saklama, korelasyon
+   ve hash aynı normalize değeri kullanır.
+3. Geçerli satırlar `event_id`'ye göre gruplanır ve her satırın `content_hash`'i hesaplanır (K-44).
+4. Bir grupta birden çok farklı hash varsa → grubun **tüm** satırları `conflict_rows`.
+5. Grup tek bir hash taşıyorsa ve `stored_hashes`'te aynı kimlik **farklı** hash ile varsa → tüm satırlar `conflict_rows`; kayıtlı olay değişmez.
+6. Aksi halde grubun ilk satırı `new_events` ya da (`stored_hashes`'te aynı hash ile varsa) `reused_events` olur; kalan satırlar `duplicate_rows` olur.
+
+Sonuç satır sırasından bağımsızdır (T-13).
+
+### 6.2 Pencereler ve FailedLoginBurst (K-06, K-28)
+
+Her (actor, asset_id) için `login_failed` olayları (timestamp, event_id) sırasına dizilir.
+
+- Her olay i için pencere: `W_i = { e : t_i ≤ t_e ≤ t_i + 300 sn }`.
+- **İki işaretçi (K-52):** i (başlangıç) ve j (son) yalnızca ileri gider. Her i için j,
+  `t_j ≤ t_i + 300` olan en büyük indekse kadar ilerletilir. Toplam iş O(n) (sıralama hariç).
+- `count = j − i + 1 ≥ eşik` ve j, en son saklanan pencerenin j'sinden **büyükse** pencere
+  saklanır. j ilerlemediyse W_i önceki pencerenin alt kümesidir ve atılır.
+- Pencere olay listesi tutmaz: ilk/son event_id, ilk/son zaman ve sayı saklanır. Olaylar
+  gerektiğinde sıralı listedeki [i, j] aralığından yeniden elde edilir; bulgu kanıtları zaten
+  FindingEvidence'tadır (K-10).
+- Ortak olayı olan ardışık pencereler (yeni i ≤ önceki j) bir **zincir** oluşturur. Her zincir
+  tek bir bulgudur. `signal = FREQUENCY`, `n = max count`. contributing = zincirdeki tüm olaylar.
+- Süre: 10 MB'lık yoğun veride (tek aktör ve varlık, saniyede bir login_failed) içe aktarım
+  dahil analiz ≤ 30 sn (T-34, K-57).
+- T-09 (2 dakika arayla 5 deneme): {0,2,4}, {2,4,6}, {4,6,8} → 1 bulgu, 3 pencere, n = 3.
+- T-18 (tek pencerede 5 deneme): 1 pencere, n = 5.
+
+### 6.3 CriticalSeverity (K-07)
+
+`severity = 4` olan her olay için bir bulgu üretilir. `signal = NONE`, contributing = o olay.
+
+### 6.4 FailedThenSuccessfulLogin (K-08, v0.3)
+
+Her (actor, asset_id) için `login_success` olayları (timestamp, event_id) sırasıyla dolaşılır.
+
+- s için adaylar: `t_s − 300 ≤ t_L < t_s` olan `login_failed` olayları L.
+- Aday L, `[t_L − 300, t_L]` aralığında en az `eşik` kadar `login_failed` varsa uygundur.
+  Uygun adayların en sonuncusu seçilir.
+- L'yi içeren burst zinciri için daha önce bir sıra bulgusu üretilmemişse bulgu üretilir.
+  Yani her zincir için ilk uygun başarılı giriş kanıt olur.
+  `signal = SEQUENCE`. contributing = {s}. context = `[t_L − 300, t_L]` aralığındaki `login_failed` olayları.
+- T-04: s = E04, L = E03, context = E01-E03. T-17: 10:04'teki sonraki deneme sinyali engellemez.
+  T-26: aynı saniyedeki başarılı giriş sayılmaz.
+
+### 6.5 Korelasyon (K-09…K-11, K-29)
+
+Her (actor, asset_id) için her bulgunun kanıt aralığı `[min t, max t]` alınır (contributing + context).
+İki bulgu, ortak olayları varsa ya da aralıkları çakışıyor veya arada en fazla 300 sn varsa
+bağlanır. Bağlar union-find ile geçişli olarak birleştirilir. Her bileşen bir incident'tır.
+Incident numaraları her analizde 1'den başlar ve (ilk kanıt zamanı, actor, asset_id) sırasıyla
+verilir. Bulgu numaraları da her analizde 1'den başlar ve (incident no, ilk kanıt zamanı,
+plugin_name, ilk kanıt event_id) sırasıyla verilir. Veritabanının genel kimlikleri raporda ve
+API yanıtlarında gösterilmez (K-55).
+
+### 6.6 Risk (K-12, K-13, K-30…K-34)
+
+```
+R = 100 × [ 1 − (1 − 0,7·S) × (1 − 0,5·F) × (1 − 0,6·Q) ]
+S = (incident'taki tüm kanıt olaylarının en yüksek severity'si) / 4
+    contributing = bu en yüksek severity'ye sahip olaylar                       (K-30)
+F = 1 − 2^(−(n−1)/2), n = FREQUENCY sinyallerinin en büyük n'i; yoksa F = 0
+    contributing = en yoğun pencerenin olayları (eşitlikte en erken pencere)
+Q = 1, SEQUENCE sinyali varsa; yoksa 0
+    contributing = başarılı giriş; context = o bulgunun context olayları
+```
+
+- Hesap `Decimal` ile yapılır, sonuç `ROUND_HALF_UP` ile iki ondalığa yuvarlanır (K-33).
+- **Bulgunun kendi puanı (K-31):** Aynı formül, yalnızca o bulgunun sinyali ve kendi olayları
+  (contributing + context) ile. E01-E04: burst 51,25, sıra bulgusu 74,00, incident 80,50.
+  **Bulgu puanları toplanmaz (K-48):** 51,25 + 74,00 ≠ 80,50. Incident puanı formülle bir kez
+  hesaplanır. Raporda bunu söyleyen bir cümle bulunur (§6.7).
+- **Olmasaydı (K-14):** S, F ve Q sırayla 0 yapılıp puan yeniden hesaplanır.
+  E01-E04: Q olmasaydı 51,25; F olmasaydı 74,00; S olmasaydı 70,00.
+- **Seviye (K-34):** < 40 düşük, 40–69,99 orta, ≥ 70 yüksek.
+- Ağırlıklar ve seviye sınırları kodda sabittir ve `risk_model_version` ile sürümlenir.
+  Eşik ve pencere `config.toml`'dadır ve `config_hash`'e girer.
+
+Doğrulanmış beklenen değerler (Decimal + ROUND_HALF_UP, 25.12.2026 betikle hesaplandı):
+
+| Senaryo | S | n | Q | Puan |
+|---|---|---|---|---|
+| E01-E03 | 0,5 | 3 | 0 | 51,25 |
+| Tek pencerede 5 deneme | 0,5 | 5 | 0 | 59,38 |
+| Tek kritik olay | 1 | 0 | 0 | 70,00 |
+| E01-E04 | 0,5 | 3 | 1 | 80,50 |
+| T-17 örneği | 0,5 | 4 | 1 | 82,40 |
+| Sıra bulgusu tek başına (E01-E04) | 0,5 | 0 | 1 | 74,00 |
+
+### 6.7 Rapor (K-14, K-41, K-42)
+
+- Incident başına OBSERVED (gözlenen olaylar, saatler, kimlikler), INFERRED (çıkarım, puan,
+  tetikleyen kurallar, olmasaydı puanları) ve UNKNOWN (bulguların `missing_context`
+  birleşimi, tekrarlar atılmış ve sıralı).
+- JSON: `summary` (sayaçlar, uyarılar, çevrilen zaman damgası sayısı), `versions` (K-05),
+  `invalid_rows`, `conflicts`, `incidents[]` (bulgular, kanıtlar, döküm).
+- CSV: tek dosya, `record_type ∈ {summary, finding, invalid_row, conflict}`.
+- **CSV formül etkisizleştirme (K-49):** `=`, `+`, `-`, `@`, sekme (`\t`) ya da satır başı (`\r`) ile
+  başlayan her metin hücresinin başına tek tırnak (`'`) eklenir. Böylece hücre bir hesap tablosunda
+  formül olarak çalışmaz. Sayısal alanlar (puan, severity, sayaçlar) etkilenmez. JSON rapor değişmez.
+- Her incident'ın açıklamasında sabit bir cümle bulunur (K-48): "Bulguların kendi puanları
+  toplanmaz; incident puanı tüm sinyallerden formülle bir kez hesaplanır."
+- Hatalı ve çakışan satırlar için: satır no, event_id (okunabiliyorsa), alan, neden kodu.
+  Ham satır içeriği yazılmaz.
+- Rapor metinleri Türkçe, alan adları İngilizcedir (K-43).
+- **Tekrarlanabilirlik (K-55):** Incident ve bulgular analiz içi numaralarla (`incident_no`,
+  `finding_no`; 1'den başlar) gösterilir. Bütün listeler deterministik sıralanır. Aynı dosyanın
+  aynı ayarla iki analizinin raporları yalnızca `job_id`, zaman alanları ve `new_events` /
+  `reused_events` sayaçlarında farklıdır. Geçerli benzersiz olay sayısı, diğer sayaçlar,
+  bulgular, puanlar, `dataset_hash` ve `config_hash` aynıdır (T-37).
+
+## 7. Veri modeli
+
+| Tablo | Temel alanlar | Not |
+|---|---|---|
+| Event | `event_id` (PK), timestamp (UTC), source, asset_id, event_type, severity, actor, `content_hash`, first_batch_id | Hiçbir zaman güncellenmez |
+| ImportBatch | id, filename, format, size_bytes, 5 sayaç, warning_count, converted_timestamp_count, `row_issues` (JSON: satır no, event_id, alan, neden kodu, tür) | Hatalı ve çakışan satırlar burada |
+| AnalysisJob | `job_id` (UUID), batch_id, status, created/started/finished_at, error_code, error_detail, dataset_hash, rule_set_version, risk_model_version, config_hash | K-05, K-15 |
+| AnalysisJobEvent | job_id, event_id | Hangi analiz hangi olayları kullandı (K-01) |
+| Incident | id (iç), job_id, incident_no (analiz içi, 1'den), actor, asset_id, first_ts, last_ts, score, level | K-11, K-34, K-55 |
+| Finding | id (iç), job_id, finding_no (analiz içi, 1'den), incident_id, plugin_name, plugin_version, signal_type, signal_n, description, windows (JSON: ilk/son event_id, ilk/son zaman, sayı), missing_context (JSON), standalone_score | K-10, K-31, K-32, K-52, K-55 |
+| FindingEvidence | finding_id, event_id, role (`contributing` / `context`) | K-13 |
+| RiskBreakdown | incident_id, component (S/F/Q), value, contributing_event_ids, context_event_ids, score_without_component | K-13, K-14 |
+
+Şema `create_all` ile oluşturulur; migration aracı yoktur (K-20). Yabancı anahtarlar tanımlıdır
+ve `PRAGMA foreign_keys=ON` ile zorlanır (K-47). `(job_id, incident_no)` ve `(job_id, finding_no)` benzersizdir.
+
+## 8. API taslağı
+
+| Uç | Başarılı yanıt | Hatalar |
+|---|---|---|
+| `POST /api/v1/analyses` (multipart, alan `file`) | 202 `{job_id, status: "queued"}` | 400 INVALID_FILE / EMPTY_FILE / MISSING_COLUMNS, 413 FILE_TOO_LARGE, 415 UNSUPPORTED_FORMAT |
+| `GET /api/v1/analyses` | 200 iş listesi (yeniden eskiye) | — |
+| `GET /api/v1/analyses/{job_id}` | 200 durum, zamanlar, sayaçlar, varsa hata | 404 JOB_NOT_FOUND |
+| `GET /api/v1/analyses/{job_id}/findings` | 200 incident'lar, bulgular, puanlar, kanıtlar | 404, 409 JOB_NOT_FINISHED (queued/running), 409 JOB_FAILED |
+| `GET /api/v1/analyses/{job_id}/report?format=json\|csv` | 200 rapor | 400 INVALID_FORMAT, 404, 409 JOB_NOT_FINISHED, 409 JOB_FAILED |
+| `GET /api/v1/health` | 200 `{status: "ok"}` | — |
+
+Hata gövdesi (K-40):
+
+```json
+{"error": {"code": "FILE_TOO_LARGE", "message": "Dosya 10 MB sınırını aşıyor.", "job_id": null}}
+```
+
+- FastAPI'nin kendi doğrulama hatası (422, örn. `file` alanı yok) da bu gövdeye çevrilir: HTTP 422,
+  kod `VALIDATION_ERROR`. Hangi alanın hatalı olduğu `message` içinde yazılır (K-40).
+- `JOB_FAILED` yanıtında işin kendi hata kodu (örn. `PLUGIN_ERROR`) `message` içinde belirtilir.
+- 500 yanıtı iç ayrıntı içermez (`INTERNAL_ERROR`); ayrıntı `job_id` ile loglanır.
+
+## 9. İş yaşam döngüsü ve hata kodları
+
+```
+queued ──▶ running ──▶ completed
+                 └───▶ failed (error_code)
+açılışta running ──▶ failed (INTERRUPTED)      [K-15]
+açılışta queued  ──▶ failed (INTERRUPTED)      [K-15]
+```
+
+| Kod | Ne zaman | HTTP / durum |
+|---|---|---|
+| UNSUPPORTED_FORMAT | Uzantı .csv/.json değil | 415 |
+| FILE_TOO_LARGE | Boyut sınırı aşıldı | 413 |
+| EMPTY_FILE | 0 bayt | 400 |
+| INVALID_FILE | Bozuk JSON sözdizimi, JSON kökü dizi değil, iç içelik derinliği > 32, UTF-8 değil | 400 |
+| MISSING_COLUMNS | CSV başlığında zorunlu sütun eksik | 400 |
+| VALIDATION_ERROR | FastAPI istek doğrulaması (eski 422 gövdesi çevrilir) | 422 |
+| INVALID_FORMAT | `format` parametresi json/csv değil | 400 |
+| JOB_NOT_FOUND | Bilinmeyen job_id | 404 |
+| JOB_NOT_FINISHED | İş queued ya da running iken findings/report istendi | 409 |
+| JOB_FAILED | İş failed iken findings/report istendi | 409 |
+| PLUGIN_ERROR | Bir eklenti istisna attı veya geçersiz bulgu döndürdü; `error_detail` = ad + sürüm | job failed |
+| DATABASE_ERROR | Veritabanı işlemi başarısız | job failed |
+| INTERRUPTED | Uygulama, iş queued ya da running iken kapandı | job failed |
+| INTERNAL_ERROR | Beklenmeyen hata | job failed / 500 |
+
+**Arka plan işçisi (K-21):** Uygulama içinde `ThreadPoolExecutor(max_workers=1)`. Analizler
+sırayla çalışır. Uygulama açılırken `running` ve `queued` kalmış işlerin ikisi de
+`failed + INTERRUPTED` yapılır (K-15). `queued` işlerin geçici dosyası kapanışta kaybolduğu için
+bu işler yeniden çalıştırılamaz. T-15 iki durumu da sınar.
+
+**Geçici klasör (K-53).** Yüklenen dosyalar yalnızca uygulamanın kendi geçici klasörüne
+(`[storage] temp_dir`, varsayılan `./data/tmp/`) yazılır; sistemin `/tmp`'si kullanılmaz.
+Normal akışta dosya işin sonunda silinir. Ani kapanmada dosya kalabilir; bu yüzden açılışta,
+INTERRUPTED işaretlemesiyle birlikte, **yalnızca bu klasördeki** ProofTrail dosyaları
+(`upload-*.tmp` adlı) silinir. Klasör dışındaki hiçbir şeye dokunulmaz; klasör bir sembolik
+bağsa açılış hata verir.
+
+**Ön kontrol threadpool'da (K-54).** JSON ayrıştırma CPU yoğun bir iştir. POST ucu bunu
+`run_in_threadpool` ile (ya da uç normal `def` ise FastAPI'nin threadpool'unda) çalıştırır;
+event loop bloklanmaz ve diğer istekler (örn. health, durum) yanıt almaya devam eder. Ön
+kontrol, ayrıştırmadan önce metin dışındaki `[`/`{` derinliğini sayan bir tarama yapar.
+Derinlik 32'yi aşarsa 400 INVALID_FILE döner ve `json` modülünün `RecursionError`'ına hiç
+ulaşılmaz. Derinlik 3-32 arasındaysa dosya düşmez ve K-24 geçerli kalır: iç içe değer yedi
+zorunlu alandan birindeyse satır alan tipi hatasıyla geçersizdir (K-04); fazladan bir
+anahtardaysa yok sayılır, uyarı olarak sayılır ve satır geçerli kalır.
+
+**Arka plan seçenekleri karşılaştırması (düzeltilmiş).** Kaynaklar: Starlette resmi belgesi
+(starlette.dev/background) ve kaynak kodu (`starlette/background.py`); FastAPI belgesi
+(fastapi.tiangolo.com/tutorial/background-tasks). 25.12.2026'da okundu.
+
+| | Süreç içi tek işçi (seçildi) | FastAPI `BackgroundTasks` | Harici kuyruk (Celery/RQ) |
+|---|---|---|---|
+| Nasıl çalışır | Kendi `ThreadPoolExecutor(1)`'imiz; iş veritabanında izlenir | Yanıt gönderildikten sonra aynı süreçte. `async def` görev event loop'ta `await` edilir; normal `def` görev `run_in_threadpool` ile threadpool'da çalışır | Ayrı işçi süreci + broker (Redis/RabbitMQ) |
+| Eşzamanlılık kontrolü | Açık: en fazla 1 analiz | Analiz sayısı sınırlanmaz: her istek kendi görevini paylaşılan threadpool'a gönderir. Bir yanıta bağlı görevler sırayla çalışır; biri hata verirse sonrakiler çalışmaz | Broker ve işçi ayarına bağlı |
+| Yaşam döngüsü | Uygulamanın açılış ve kapanışına bağlı; K-15 kurtarması doğal | Yanıta bağlı; iş durumu ve kurtarma yine elle yazılmalı | Kalıcı kuyruk; ek altyapı |
+| Bağımlılık | Yok | Yok | Broker + kütüphane |
+
+*Düzeltme:* 1. oturumun soru ekranında `BackgroundTasks` için "işler aynı event loop'ta koşar"
+demiştim. Bu yalnızca `async def` görevler için doğrudur. Normal `def` görevler threadpool'da
+çalışır. Seçimin gerekçesi değişmez: tek işçi, analiz sayısını açıkça 1'de tutar ve iş
+yaşam döngüsünü yanıttan bağımsız yönetir.
+
+**SQLite eşzamanlılığı (K-47).** İşçi analiz sonuçlarını yazarken API de yazar (yeni iş kaydı)
+ve okur (durum, sonuç). Bu yüzden:
+
+- Bağlantı açılırken `PRAGMA journal_mode=WAL`, `PRAGMA busy_timeout=5000` (ms) ve
+  `PRAGMA foreign_keys=ON` uygulanır. SQLite'ta yabancı anahtar denetimi varsayılan olarak
+  kapalıdır ve bağlantı başına açılmalıdır; bu yüzden her yeni bağlantıda çalıştırılır.
+  WAL'da okuyucular yazanı, yazan da okuyucuları bloklamaz. Aynı anda gelen iki yazmadan biri
+  busy_timeout süresince bekler.
+- Her thread kendi SQLAlchemy `Session`'ını açar: API isteği başına bir oturum, işçide iş başına
+  bir oturum. Oturumlar ve ORM nesneleri thread'ler arasında paylaşılmaz; yalnızca `Engine`
+  (bağlantı havuzu) ortaktır. Havuz ve `check_same_thread` ayarı 2. oturumda SQLAlchemy 2.x
+  belgesinden doğrulanarak yazılır.
+- Uzun işlemlerden kaçınılır: ingest ve sonuç yazımı iki kısa işlemdir (§4).
+- T-30: analiz sürerken API'nin yazabildiği (yeni iş oluşturma) ve durum okuyabildiği test edilir.
+
+## 10. Yapılandırma (K-39)
+
+```toml
+[server]
+host = "127.0.0.1"       # Docker'da 0.0.0.0, port yalnızca 127.0.0.1'e açılır (K-38)
+port = 8000
+max_upload_mb = 10       # K-37
+
+[database]
+url = "sqlite:///./data/prooftrail.db"
+
+[storage]
+temp_dir = "./data/tmp"  # yalnızca bu klasör açılışta temizlenir (K-53)
+
+[analysis]
+window_seconds = 300
+failed_login_threshold = 3
+
+[plugins]
+enabled = [
+  "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
+  "prooftrail.plugins.critical_severity:CriticalSeverity",
+  "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
+]
+```
+
+Plugin Manager listeyi önce sıralar (sonuç eklenti sırasına bağlı olmamalı, T-13), her yolu
+`importlib` ile yükler, `AnalysisPlugin` arayüzüne uyumu doğrular ve aynı adlı iki eklentiyi
+reddeder. `config.toml` yerel ve güvenilir bir dosya kabul edilir. Analiz sonucunu etkileyen
+alanlar (`[analysis]`, `[plugins]`) kanonik JSON'a çevrilip `config_hash` olarak saklanır (K-44).
+
+## 11. Güvenlik özeti
+
+Ayrıntı 4. oturumda `SECURITY.md`'ye yazılacak.
+
+- Yalnızca yerel ve sentetik veri; dış ağ erişimi yok.
+- API varsayılan olarak 127.0.0.1'de (K-17, K-38). Kimlik doğrulama yok; bu bilinçli bir
+  sınırdır ve yerel kullanıma dayanır.
+- Dosya yolu değil dosyanın kendisi alınır; boyut sınırı akış sırasında uygulanır; geçici
+  kopya her durumda silinir, ani kapanmadan kalanlar açılışta yalnızca uygulamanın kendi
+  geçici klasöründen temizlenir (K-16, K-37, K-53).
+- Aşırı iç içe JSON, ayrıştırmadan önce 400 ile reddedilir (K-54).
+- Loglarda ve raporda ham satır içeriği yok (K-18, K-42). 500 yanıtında iç ayrıntı yok.
+- Bütün SQL işlemleri parametreli (SQLAlchemy).
+- CSV raporda formül enjeksiyonu etkisizleştirilir (K-49).
+
+## 12. Karar kaydı
+
+Kaynak: T = tasarım v0.2, O = 1. oturumda proje sahibinin kararı (25.12.2026).
+
+| No | Karar | Kaynak |
+|---|---|---|
+| K-01 | Her olay bir kez saklanır; her analiz kullandığı olaylara AnalysisJobEvent ile bağlanır. Aynı dosya yeniden yüklenince olay çoğalmaz, analiz yine tam sonuç üretir. | T |
+| K-02 | Aynı kimlik, aynı içerik: normalize içeriğin hash'i eşitse olay yeniden kullanılır. Aynı dosyadaki ikinci kopya tekrar sayılır. | T |
+| K-03 | Aynı kimlik, farklı içerik: çakışma. Kayıtlı olay değişmez, gelen satır analize girmez ve raporlanır. Çakışma aynı dosyadaysa o kimliğin bütün satırları çıkarılır. Sayım: K-27. | T |
+| K-04 | Bozuk satır dosyayı düşürmez; satır no ve nedeniyle raporlanır. JSON sözdizimi bozuksa dosyanın tamamı reddedilir. | T |
+| K-05 | Her analiz izlenebilir: dataset_hash, rule_set_version, risk_model_version, config_hash saklanır. Hesap: K-44. | T |
+| K-06 | FailedLoginBurst: aynı aktör ve varlıkta, 300 sn içinde en az 3 login_failed; 300. saniye dahil. Pencere tanımı: K-28. | T |
+| K-07 | CriticalSeverity: yalnızca severity = 4; saldırı iddiası değil, kritik olay gözlemi. | T |
+| K-08 | **v0.3'te değişti.** FailedThenSuccessfulLogin: login_success'ten kesin olarak önce ve en fazla 300 sn uzakta bir başarısız deneme L olmalı ve [L−300 sn, L] aralığında en az 3 login_failed bulunmalı. Birden çok uygun L varsa en sonuncusu; aynı saniye sayılmaz; her zincir için ilk uygun başarılı giriş kanıt olur. *Önceki metin: "K-06'yı sağlayan denemelerin sonuncusundan sonra, en fazla 300 sn içinde…"* | O |
+| K-09 | Aynı aktör ve varlıktaki bulgular, ortak olayları varsa ya da aralarında en fazla 300 sn varsa tek incident altında toplanır. Ölçüm: K-29. | T |
+| K-10 | Birleştirme hiçbir şeyi silmez; bulgular, kanıtları ve her pencere ayrı ayrı saklanır. | T |
+| K-11 | Tek başına kalan bulgu da bir incident'tır. | T |
+| K-12 | Puan incident başına hesaplanır; bulgular bağlı oldukları incident'ın puanını taşır. Bulgunun kendi puanı: K-31. | T |
+| K-13 | Kanıtlar her puan bileşeni için ayrı tutulur (contributing / context). S için: K-30. | T |
+| K-14 | Her incident OBSERVED / INFERRED / UNKNOWN ile açıklanır; "olmasaydı" puanları verilir; UNKNOWN missing_context'ten üretilir. | T |
+| K-15 | Durumlar: queued, running, completed, failed. Açılışta running kalmış iş failed + INTERRUPTED olur. **1. oturumda netleştirildi:** queued kalmış iş de failed + INTERRUPTED olur. | T + O |
+| K-16 | Dosya yolu değil dosyanın kendisi alınır; boyut sınırı uygulanır; geçici kopya işlem sonunda silinir. | T |
+| K-17 | API varsayılan olarak yalnızca 127.0.0.1'den erişilebilir; Docker'da port da yalnızca bu adrese açılır. Uygulama: K-38. | T |
+| K-18 | Loglarda job_id ve hata sınıfı bulunur; gizli anahtar ve ham satır içeriği bulunmaz. | T |
+| K-19 | Mimari stil: modüler monolit. | O |
+| K-20 | Python 3.12; pyproject.toml + pip. Çalışma bağımlılıkları: fastapi, uvicorn, sqlalchemy (2.x), python-multipart. Geliştirme: pytest, httpx, ruff, mypy. Sürümler 2. oturumda sabitlenir. Migration aracı yok. | O |
+| K-21 | Arka plan: süreç içi tek işçi (ThreadPoolExecutor, max_workers = 1) + veritabanındaki iş durumu. Uygulama tek süreç olarak çalışır (`uvicorn --workers 1`); ikinci bir kopya açılışta K-15 ve K-53 yüzünden ilkinin işlerini INTERRUPTED yapıp geçici dosyalarını silebilir. Seçenek karşılaştırması §9'da. | O |
+| K-22 | Saat farkı belirtilmiş zaman damgası UTC'ye çevrilir; farkı olmayan ya da yalnızca tarih olan değer geçersizdir; en fazla 6 basamaklı kesirli saniye kabul edilir, fazlası geçersizdir (K-50); çevrilen satır sayısı raporlanır. | O |
+| K-23 | JSON'da severity yalnızca gerçek tam sayı (bool hariç); CSV'de kırpıldıktan sonra yalnızca rakam. Metin alanları kırpılır, harf büyüklüğü korunur. | O |
+| K-24 | Yedi alan zorunlu ve boş olamaz. CSV başlığında zorunlu sütun eksikse dosya reddedilir. Fazla alanlar yok sayılır, hash'e girmez, uyarı olarak sayılır. Sütun sırası serbest. | O |
+| K-25 | Satır no: CSV'de fiziksel satır (başlık = 1), JSON'da 1'den başlayan kayıt sırası. Biçim uzantıdan; UTF-8 (BOM tolere); CSV ayırıcısı virgül. | O |
+| K-26 | 0 bayt, bozuk JSON ya da eksik başlık → POST'ta 400, iş oluşmaz. Sıfır veri satırı → completed, sayaçlar 0, "veri yok" uyarısı. | O |
+| K-27 | Dosya içi çakışmada o kimliğin bütün geçerli satırları conflict_rows'a girer. Kayıtlı olayla çakışan satırın dosya içindeki kopyaları da conflict sayılır. Geçersiz satırlar çakışma kontrolüne girmez. | O |
+| K-28 | Pencere: her login_failed için [t, t+300]; ≥ eşik ve önceki bir pencerenin alt kümesi değilse saklanır (hesap ve saklama biçimi: K-52). Ortak olayla zincirlenen pencereler tek bulgu olur. Aynı saniyedeki olaylar event_id ile sıralanır. | O |
+| K-29 | Korelasyon ölçümü: bulguların kanıt aralıkları çakışıyorsa ya da arada ≤ 300 sn varsa bağlanır; bağlar geçişlidir (union-find); yalnızca aynı actor + asset_id. | O |
+| K-30 | S için contributing olaylar, incident'taki en yüksek severity'ye sahip kanıt olaylarıdır. | O |
+| K-31 | Her bulgu, incident puanına ek olarak kendi puanını (standalone_score) taşır: aynı formül, yalnızca kendi sinyali ve kendi olayları (contributing + context) ile. | O |
+| K-32 | Finding standart bir signal alanı taşır: none / frequency (n) / sequence. Risk Engine eklenti adlarını bilmez; sinyali olmayan bulgu yalnızca S'ye katkı verir. | O |
+| K-33 | Puan Decimal ile hesaplanır, ROUND_HALF_UP ile iki ondalığa yuvarlanır. | O |
+| K-34 | Risk seviyeleri: < 40 düşük, 40–69,99 orta, ≥ 70 yüksek. | O |
+| K-35 | Analiz yalnızca yüklenen dosyanın olaylarını (new + reused) kullanır; dosyalar arası korelasyon yok. | O |
+| K-36 | Eklenti hatasında iş failed, hata kodu PLUGIN_ERROR, eklenti adı ve sürümü kaydedilir; kısmi sonuç yayımlanmaz. | O |
+| K-37 | Dosya boyutu sınırı 10 MB, ayardan değiştirilebilir; aşılırsa 413 FILE_TOO_LARGE. | O |
+| K-38 | Yerelde bind 127.0.0.1. Docker imajında uygulama 0.0.0.0'a bağlanır, port yalnızca `-p 127.0.0.1:8000:8000` ile açılır. | O |
+| K-39 | Eklentiler config.toml'da noktalı yol ile listelenir; Plugin Manager importlib ile yükler ve arayüze uyumu doğrular (tomllib, yeni bağımlılık yok). | O |
+| K-40 | API hataları sabit JSON gövdesiyle döner: `{"error": {"code", "message", "job_id"}}`; kodlar §8–9'da. FastAPI'nin 422 yanıtı da bu gövdeye çevrilir (HTTP 422, VALIDATION_ERROR). Bitmemiş iş 409 + JOB_NOT_FINISHED, başarısız iş 409 + JOB_FAILED. Rapor biçimi `?format=json\|csv`. | O |
+| K-41 | CSV rapor tek dosyadır, `record_type` sütunu taşır: summary / finding / invalid_row / conflict. | O |
+| K-42 | Raporda ham satır içeriği yok; satır no, event_id (okunabiliyorsa), alan ve neden kodu var. | O |
+| K-43 | Kod, tanımlayıcılar, API alanları ve loglar İngilizce; belgeler ve rapor metinleri Türkçe. | O |
+| K-44 | content_hash = SHA-256(7 normalize alanın (K-50) sıralı anahtarlı kanonik JSON'u); dataset_hash = SHA-256(event_id'ye göre sıralı "event_id:content_hash" listesi); config_hash = SHA-256(analizi etkileyen config bölümlerinin kanonik JSON'u). | O |
+| K-45 | Ek uçlar: GET /api/v1/health ve GET /api/v1/analyses (geçmiş listesi). | O |
+| K-46 | Ortak organizatör paketi beklenmiyor. Temel kabul verisi rehberdeki 7 satır. Kuralları sınayan sentetik örnekler tests/ altında; beklenen sonuçları analiz kodundan önce commit'lenir. 3. oturumdan sonra bir dış veri seti, ayrı bir dönüştürücüyle 7 alanlı sözleşmeye çevrilerek denenir. Dış veri repoya girmez. | O |
+| K-47 | SQLite WAL modu, busy_timeout ve `PRAGMA foreign_keys=ON` (her bağlantıda) ile çalışır; her thread kendi Session'ını açar. Analiz sürerken API'nin yazabildiği test edilir (T-30). | O |
+| K-48 | Bulguların standalone_score'ları toplanmaz; raporda bunu belirten bir cümle bulunur. | O |
+| K-49 | CSV raporda `=`, `+`, `-`, `@`, `\t`, `\r` ile başlayan metin hücrelerinin başına `'` eklenir (formül enjeksiyonuna karşı); testi T-31. | O |
+| K-50 | Normalizasyon saklama, korelasyon ve hash için ortaktır: metinler kırpılır ve Unicode NFC'ye çevrilir; zaman UTC'de, tek biçimde (`YYYY-MM-DDTHH:MM:SS.ffffffZ`) yazılır; 6'dan fazla kesir basamağı geçersizdir. | O |
+| K-51 | Data Collector veritabanını bilmez. Core, dosyadaki event_id'ler için kayıtlı content_hash'leri persistence'tan okur ve sınıflandırıcıya sözlük olarak parametre verir. | O |
+| K-52 | Pencere olay listesi saklamaz: ilk/son event_id, ilk/son zaman ve sayı. Pencereler iki işaretçiyle O(n) hesaplanır; alt küme kontrolü, son olay işaretçisinin önceki saklanan pencereye göre ilerleyip ilerlemediğine bakar. | O |
+| K-53 | Uygulama kendi geçici klasörünü kullanır (`[storage] temp_dir`); açılışta yalnızca oradaki artık yükleme dosyaları silinir. T-15 bunu da sınar. | O |
+| K-54 | POST'taki ön kontrol threadpool'da çalışır, event loop'u bloklamaz. JSON iç içelik derinliği ayrıştırmadan önce taranır; 32'yi aşarsa 400 INVALID_FILE. 3-32 arasında K-24 geçerlidir: iç içe değer zorunlu alandaysa satır geçersiz, fazladan anahtardaysa yok sayılır, uyarı sayılır, satır geçerli kalır. | O |
+| K-55 | Rapordaki ve API'deki incident ve bulgu numaraları her analizde 1'den başlar; genel veritabanı kimliği gösterilmez. Aynı dosyanın iki raporu job_id, zamanlar ve new_events/reused_events dışında aynıdır. | O |
+| K-56 | Modül bağımlılık kuralları (§3.3), import'ları `ast` ile tarayan bir pytest testiyle denetlenir (T-36). | O |
+| K-57 | Süre testi: 10 MB'lık yoğun veriyle (test sırasında üretilir, depoya girmez) içe aktarım dahil analiz CI'da ≤ 30 sn; `slow` pytest işaretiyle ayrı da çalıştırılabilir; gerçek süre TEST_REPORT'a yazılır (T-34). | O |

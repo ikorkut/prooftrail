@@ -1,0 +1,266 @@
+# ProofTrail — Gereksinimler
+
+Sürüm 0.3 · 25 Aralık 2026 · Operation Phantom, Challenge 002 (Phantom Core)
+
+Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları birleştirir.
+Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
+tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
+eklenmiştir. Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
+görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
+
+## 1. Amaç
+
+ProofTrail, dosya olarak verilen sentetik güvenlik olaylarını içe aktaran, ilişkilendiren,
+puanlayan ve her sonucun kanıtını gösteren yerel bir analiz platformudur. Yalnızca neyin
+şüpheli olduğunu değil, bu sonuca nasıl ulaşıldığını da açıklar.
+
+### Dört temel ilke
+
+1. **Anomali, saldırı demek değildir.** Sistem hüküm vermez, incelenecek bulgu üretir.
+2. **Bilmediğini uydurmaz.** Eksik bilgi raporda açıkça görünür (UNKNOWN bölümü).
+3. **Tek kritik olay bastırılmaz.** Az sayıda olması, önemsiz olduğu anlamına gelmez.
+4. **Aynı veri, aynı ayar, aynı sonuç.** Puan o anki saate veya çalıştırma sayısına bağlı değildir.
+
+## 2. Kapsam
+
+| MVP'de var | MVP'de yok |
+|---|---|
+| CSV ve JSON içe aktarımı, doğrulama, tekrar ve çakışma yönetimi | Adaptif öğrenme ve davranış profilleri |
+| Üç analiz eklentisi, korelasyon, açıklanabilir risk puanı | Otomatik müdahale |
+| Kalıcı analiz geçmişi, REST API, arka planda analiz | IP, cihaz rolü, yetki gibi şemada olmayan alanlar |
+| JSON ve CSV rapor, Docker, Pytest, GitHub Actions | Dosyalar arası korelasyon (K-35) |
+| | Dış veri seti dönüştürücüsü (3. oturumdan sonra, isteğe bağlı; K-46) |
+
+**Güvenlik sınırı:** Yalnızca yerel ve sentetik veri kullanılır. Gerçek sistem taraması,
+parola denemesi, saldırı otomasyonu ve dış ağ erişimi yoktur. Gerçek olay kayıtları, kişisel
+bilgi ve gizli anahtarlar GitHub'a veya AI servislerine yüklenmez.
+
+## 3. Veri sözleşmesi
+
+Rehberdeki ortak sözleşme değiştirilmez. Her kayıtta yedi alan bulunur:
+
+| Alan | Tür | Kural |
+|---|---|---|
+| `event_id` | metin | Boş olmayan, benzersiz metin |
+| `timestamp` | metin | ISO 8601. Saat farkı zorunludur, değer UTC'ye çevrilir (K-22) |
+| `source` | metin | Boş olmayan; örn. auth, app, file |
+| `asset_id` | metin | Boş olmayan; kurgusal varlık, örn. LAB-01 |
+| `event_type` | metin | Boş olmayan; örn. login_failed, login_success, file_changed |
+| `severity` | tam sayı | 0-4 arası; 0 bilgi, 4 kritik (K-23) |
+| `actor` | metin | Boş olmayan; kurgusal kullanıcı/işlem kimliği, kişisel bilgi içermez |
+
+### Doğrulama kuralları
+
+- **K-22 Zaman damgası:** `Z` ve `+00:00` aynı kabul edilir. `+03:00` gibi bir saat farkı
+  belirtilmişse değer UTC'ye çevrilir. Saat farkı olmayan ya da yalnızca tarih içeren değer
+  geçersizdir. En fazla 6 basamaklı kesirli saniye kabul edilir, fazlası geçersizdir (K-50).
+  Çevrilen satırların sayısı raporda gösterilir.
+- **K-23 Tipler ve normalizasyon:** JSON'da `severity` gerçek bir tam sayı olmalıdır;
+  `"2"`, `2.0` ve `true/false` geçersizdir. CSV'de baştaki ve sondaki boşluk kırpıldıktan
+  sonra yalnızca rakam kabul edilir. Metin alanlarında baştaki ve sondaki boşluk kırpılır,
+  büyük/küçük harf korunur. İçerik hash'i bu normalize değerlerden hesaplanır.
+- **K-50 Ortak normalizasyon:** Metinler Unicode NFC'ye çevrilir. Zaman UTC'de ve tek biçimde
+  yazılır: `YYYY-MM-DDTHH:MM:SS.ffffffZ` (her zaman 6 kesir basamağı). Bu normalize değer hem
+  saklanır, hem korelasyonda karşılaştırılır, hem de hash'e girer.
+- **K-24 Alanlar:** Yedi alanın hepsi boş olmayan bir değer taşımalıdır, yoksa satır geçersiz
+  olur. CSV başlığında zorunlu bir sütun eksikse dosyanın tamamı reddedilir. Fazla sütun ya da
+  JSON anahtarı yok sayılır, hash'e girmez ve raporda uyarı olarak sayılır. Sütun sırası serbesttir.
+- **K-25 Satır numarası ve dosya biçimi:** CSV'de fiziksel satır numarası kullanılır (başlık 1.
+  satırdır). JSON'da 1'den başlayan kayıt sırası kullanılır. Biçim dosya uzantısından anlaşılır
+  (`.csv` / `.json`); başka uzantı 415 ile reddedilir. Kodlama UTF-8'dir, BOM tolere edilir,
+  CSV ayırıcısı virgüldür.
+
+### Satır sınıflandırması ve sayaçlar (K-01 … K-04, K-27)
+
+Her satır tam olarak bir sayaca girer. Sayaçların toplamı veri satırı sayısına eşittir.
+
+| Sayaç | Anlamı |
+|---|---|
+| `new_events` | İlk kez görülen olay |
+| `reused_events` | Veritabanında aynı kimlik ve aynı içerikle zaten bulunan olay (K-02) |
+| `duplicate_rows` | Aynı dosyada, aynı kimlik ve aynı içerikle gelen fazladan kopya |
+| `invalid_rows` | Kurala uymayan satır (K-04) |
+| `conflict_rows` | Aynı kimlik, farklı içerik (K-03). Dosya içinde çakışma varsa o kimliğin bütün geçerli satırları buraya girer (K-27) |
+
+Geçerli benzersiz olay sayısı = `new_events + reused_events`.
+
+Örnek 7 satırda (rehber s. 3) beklenen değerler:
+
+| Sayaç | 1. yükleme | 2. yükleme |
+|---|---|---|
+| new_events | 5 | 0 |
+| reused_events | 0 | 5 |
+| duplicate_rows | 1 | 1 |
+| invalid_rows | 1 | 1 |
+| conflict_rows | 0 | 0 |
+| **Toplam** | **7** | **7** |
+
+## 4. Kullanıcı senaryoları
+
+| No | Kim | Senaryo | Bağlı kararlar / testler |
+|---|---|---|---|
+| US-01 | Analist | Bir CSV veya JSON dosyasını API'ye yükler ve hemen bir `job_id` alır. Analiz bitmeden yanıt döner. | K-16, K-21, K-37 · T-16 |
+| US-02 | Analist | `job_id` ile işin durumunu (queued / running / completed / failed) ve varsa hata kodunu sorgular. | K-15, K-36, K-40 · T-14, T-15 |
+| US-03 | Analist | Bir incident'ı açar. Ne gözlendiğini, ne çıkarıldığını ve neyin bilinmediğini, kanıt olay kimlikleriyle birlikte görür. | K-13, K-14 · T-03, T-04 |
+| US-04 | Analist | Puanın hangi bileşenlerden geldiğini ve her sinyal olmasaydı puanın kaç olacağını görür. | K-12, K-14, K-31 · T-04, T-24 |
+| US-05 | Analist | Sayaçları, hatalı ve çakışan satırları ve sürüm bilgilerini içeren raporu JSON veya CSV olarak indirir. CSV'yi hesap tablosunda güvenle açar. | K-05, K-41, K-42, K-49 · T-01, T-11, T-12, T-31 |
+| US-06 | Analist | Aynı dosyayı yeniden yükler. Olaylar çoğalmaz, bulgular ve puanlar aynı kalır. | K-01, K-02, K-35 · T-02, T-13 |
+| US-07 | Geliştirici | Yeni bir analiz eklentisi yazar ve yalnızca yapılandırmaya ekleyerek etkinleştirir. Çekirdek koda dokunmaz. | K-32, K-39 · T-28 |
+| US-08 | Geliştirici | Projeyi Docker ile yerelde çalıştırır. API dış ağa açılmaz. | K-17, K-38 |
+
+## 5. Fonksiyonel gereksinimler
+
+### 5.1 İçe aktarım (Data Collector)
+- **FR-01** CSV ve JSON dosyalarını aynı kurallarla okur. Aynı içerik iki biçimde de aynı sonucu verir (T-01).
+- **FR-02** Bozuk bir satır dosyayı düşürmez; satır numarası ve neden koduyla raporlanır (K-04).
+  JSON sözdizimi bozuksa dosyanın tamamı reddedilir.
+- **FR-03** Her olay bir kez saklanır. Her analiz kullandığı olaylara bağlanır (K-01).
+- **FR-04** Tekrar ve çakışmalar §3'teki kurallarla ayrılır. Kayıtlı bir olay hiçbir zaman değiştirilmez (K-02, K-03, K-27).
+- **FR-05** 0 baytlık dosya, sözdizimi bozuk JSON ya da zorunlu sütunu eksik CSV başlığı
+  POST anında 400 ile reddedilir ve iş oluşturulmaz. Geçerli ama veri satırı olmayan dosya
+  `completed` olur, sayaçlar 0'dır ve "veri yok" uyarısı verilir (K-26). Ön kontrol threadpool'da
+  çalışır ve event loop'u bloklamaz. İç içelik derinliği 32'yi aşan JSON 400 INVALID_FILE ile
+  reddedilir. 3-32 arasında K-24 geçerlidir: iç içe değer zorunlu alandaysa satır geçersiz,
+  fazladan anahtardaysa yok sayılır, uyarı sayılır, satır geçerli kalır (K-54).
+- **FR-06** Dosya boyutu sınırı varsayılan 10 MB'dir ve ayardan değiştirilebilir. Aşılırsa 413 döner (K-37).
+  Yüklenen dosya yalnızca uygulamanın kendi geçici klasörüne yazılır; ani kapanmadan kalan
+  dosyalar açılışta yalnızca o klasörden silinir (K-53).
+- **FR-06a** Data Collector veritabanını bilmez. Kayıtlı hash'leri core persistence'tan okur ve
+  sınıflandırıcıya parametre olarak verir (K-51).
+
+### 5.2 Tespit (Plugin Manager + Analysis Engine)
+- **FR-07** Etkin eklentiler `config.toml` içinden noktalı yol ile seçilir ve yüklenir (K-39).
+- **FR-08** Her eklenti ortak arayüze uyar, olayları alır ve kanıta bağlı bulgular döndürür.
+  Eklentiler veritabanına bağlanmaz.
+- **FR-09** **FailedLoginBurst (K-06, K-28):** Aynı aktör ve varlıkta, 300 saniye içinde (300.
+  saniye dahil) en az 3 `login_failed` varsa bulgu üretir. Pencere tanımı K-28'dedir. Pencereler
+  iki işaretçiyle O(n) hesaplanır ve olay listesi değil ilk/son event_id, ilk/son zaman ve sayı
+  olarak saklanır (K-52). 10 MB'lık yoğun veride analiz ≤ 30 sn (K-57).
+- **FR-10** **CriticalSeverity (K-07):** `severity = 4` olan her olay için bir gözlem bulgusu
+  üretir. Bu bir saldırı iddiası değildir.
+- **FR-11** **FailedThenSuccessfulLogin (K-08, v0.3):** Bir `login_success` olayı için, bu
+  olaydan kesin olarak önce ve en fazla 300 sn uzakta bir başarısız deneme L bulunmalı ve
+  [L−300 sn, L] aralığında en az 3 `login_failed` olmalıdır. Birden çok uygun L varsa en
+  sonuncusu alınır. Aynı saniyedeki deneme sayılmaz. Her burst zinciri için ilk uygun başarılı
+  giriş kanıt olur.
+- **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir.
+- **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
+  adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36).
+
+### 5.3 Korelasyon
+- **FR-14** Aynı aktör ve varlıktaki bulgular, ortak olayları varsa ya da kanıt zaman
+  aralıkları arasında en fazla 300 sn varsa tek incident altında toplanır. Bağlantı geçişlidir
+  (K-09, K-29).
+- **FR-15** Birleştirme hiçbir şeyi silmez (K-10). Tek başına kalan bulgu da bir incident'tır (K-11).
+
+### 5.4 Risk
+- **FR-16** Puan incident başına hesaplanır:
+  `R = 100 × [1 − (1 − 0,7·S) × (1 − 0,5·F) × (1 − 0,6·Q)]` (K-12).
+  Bileşenler bulgunun standart `signal` alanından okunur; Risk Engine eklenti adlarını bilmez (K-32).
+- **FR-17** Her bulgu iki puan taşır: bağlı olduğu incident'ın puanı ve kendi puanı
+  (`standalone_score`, K-31). Bulgu puanları toplanmaz; raporda bu bir cümleyle belirtilir (K-48).
+- **FR-18** Hesap Decimal ile yapılır, sonuç ROUND_HALF_UP ile iki ondalığa yuvarlanır (K-33).
+- **FR-19** Seviyeler: puan < 40 düşük, 40–69,99 orta, ≥ 70 yüksek (K-34).
+- **FR-20** Kanıtlar her bileşen için ayrı tutulur: contributing ve context (K-13, K-30).
+
+### 5.5 Rapor
+- **FR-21** Her incident üç bölümle açıklanır: OBSERVED, INFERRED, UNKNOWN (K-14).
+  UNKNOWN bölümü eklentilerin `missing_context` alanından üretilir.
+- **FR-22** "Olmasaydı" puanları: her bileşen sırayla sıfırlanır ve puan yeniden hesaplanır.
+- **FR-23** Rapor sayaçları, uyarıları, hatalı ve çakışan satırları (ham içerik olmadan; K-42)
+  ve K-05'teki sürüm bilgilerini içerir. Incident ve bulgu numaraları her analizde 1'den başlar;
+  veritabanı kimliği gösterilmez. Aynı dosyanın iki raporu yalnızca job_id, zamanlar ve
+  new_events/reused_events alanlarında farklıdır (K-55).
+- **FR-24** JSON ve CSV biçimleri vardır. CSV tek dosyadır ve `record_type` sütunu taşır (K-41).
+  `=`, `+`, `-`, `@`, `\t`, `\r` ile başlayan metin hücrelerinin başına `'` eklenir (K-49).
+
+### 5.6 API ve işler
+- **FR-25** Uçlar: `POST /api/v1/analyses`, `GET /api/v1/analyses`, `GET /api/v1/analyses/{job_id}`,
+  `…/findings`, `…/report?format=json|csv`, `GET /api/v1/health` (K-45).
+- **FR-26** Analiz, süreç içindeki tek bir arka plan işçisinde çalışır. API isteği bloklanmaz (K-21).
+- **FR-27** İş durumları: queued, running, completed, failed. Açılışta `running` ve `queued`
+  kalmış işlerin ikisi de `failed` + `INTERRUPTED` yapılır (K-15).
+- **FR-28** Hatalar sabit bir JSON gövdesiyle döner (K-40). FastAPI'nin 422 doğrulama yanıtı da
+  bu gövdeye çevrilir (HTTP 422, `VALIDATION_ERROR`). Bitmemiş işin sonucu istenirse 409 +
+  `JOB_NOT_FINISHED`, başarısız işin sonucu istenirse 409 + `JOB_FAILED` döner.
+- **FR-29** API varsayılan olarak 127.0.0.1'de dinler. Docker'da port yalnızca host'un
+  127.0.0.1 adresine açılır (K-17, K-38).
+- **FR-30** Loglar `job_id` ve hata sınıfını içerir; gizli anahtar ve ham satır içeriği içermez (K-18).
+- **FR-31** SQLite WAL modu, `busy_timeout` ve `PRAGMA foreign_keys=ON` ile açılır; her thread kendi Session'ını kullanır.
+  Analiz sürerken API yazabilir ve okuyabilir (K-47).
+
+## 6. Teknik gereksinimler (rehber zorunlu alanları)
+
+| Rehber alanı | ProofTrail karşılığı | Kanıt |
+|---|---|---|
+| Python / OOP | Python 3.12, tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
+| REST API | FastAPI, §5.6 uçları, sabit hata gövdesi (K-40) | T-16 |
+| Veritabanı | SQLite + SQLAlchemy 2.x, kalıcı geçmiş ve tekrar kontrolü | T-02, T-11 |
+| Eklenti mimarisi | 3 eklenti, Protocol arayüzü, TOML ile yükleme (K-39) | T-28 |
+| JSON / CSV | İki biçimden içe aktarım, hatalı satır raporu | T-01, T-12 |
+| Asenkron çalışma | Süreç içi işçi + iş durumu (K-21) | T-15, T-16 |
+| Hata yönetimi / log | Hata kodları, merkezi loglama (K-18, K-40) | T-12, T-14 |
+| Pytest | Birim, entegrasyon, uçtan uca testler; tek komut | TEST_REPORT.md |
+| Docker / CI | Dockerfile, GitHub Actions | 4. oturum |
+
+**Ek kısıtlar:** Onaysız yeni bağımlılık eklenmez. Onaylı liste K-20'dedir. Temel analiz,
+korelasyon ve risk mantığı projenin kendi kodudur; hazır bir aracı sarmalamaz.
+
+## 7. Kabul testleri
+
+Her testte sayaç toplamı veri satırı sayısına eşit olmalıdır. Örnek 7 satır rehberin 3. sayfasındadır.
+
+| No | Senaryo | Beklenen sonuç |
+|---|---|---|
+| T-01 | 7 satırlık örnek, CSV ve JSON | 5 geçerli, 1 tekrar, 1 geçersiz; iki biçimde aynı sonuç |
+| T-02 | Aynı dosya ikinci kez | 0 yeni, 5 yeniden kullanılan; aynı bulgu ve puan |
+| T-03 | Yalnızca E01-E03 | 1 incident, kanıt E01-E03, puan 51,25 |
+| T-04 | E01-E04 | 1 incident, 2 bulgu, puan 80,50 |
+| T-05 | Tek severity 4 olayı | 1 gözlem, puan 70,00 |
+| T-06 | 3 deneme: ilk ile son arası 300 sn, sonra 301 sn | 300'de bulgu var, 301'de yok |
+| T-07 | 2 başarısız + 1 başarılı giriş | Bulgu yok |
+| T-08 | Aynı aktör, farklı varlık; ve tersi | Olaylar karışmaz, bulgu yok |
+| T-09 | 2 dakika arayla 5 deneme | 1 incident, 3 pencere, n = 3 |
+| T-10 | Birbirinden uzak iki deneme kümesi | 2 ayrı incident |
+| T-11 | Aynı kimlik, farklı içerik | Çakışma raporlanır, kayıtlı olay değişmez |
+| T-12 | Boş dosya, bozuk JSON, severity 7 | Çökme yok, anlaşılır hata |
+| T-13 | Satır ve eklenti sırası değişir | Sonuç değişmez |
+| T-14 | Eklenti veya veritabanı hata verir | Sistem sessizce başarı bildirmez |
+| T-15 | Uygulama kapanırken bir iş running, bir iş queued durumda; geçici klasörde artık yükleme dosyaları kalmış; klasör dışında bir dosya var | Açılışta ikisi de failed + INTERRUPTED; geçici klasördeki artıklar silinir; klasör dışındaki dosya yerinde durur (K-15, K-53) |
+| T-16 | API ile uçtan uca | Yükle, durumu sorgula, raporu al |
+| T-17 | 10:00, 10:01, 10:02 başarısız; 10:03 başarılı; 10:04 başarısız (K-08 v0.3) | Sıra sinyali üretilir; L = 10:02, context = 10:00-10:02; n = 4; puan 82,40 |
+| T-18 | Tek 300 sn penceresinde 5 başarısız giriş (severity 2) | 1 pencere (alt kümeler atılır), n = 5, puan 59,38 (K-28, K-33) |
+| T-19 | Aynı olay `Z`, `+00:00`, eşdeğer `+03:00` ve `.000000Z` ile; saat farkı olmayan değer; yalnızca tarih; 7 kesir basamaklı değer | İlk dördü aynı içerik hash'i ve aynı saklanan zaman; son üçü geçersiz; çevrilen satır sayısı raporda (K-22, K-50) |
+| T-20 | JSON severity `"2"`, `2.0`, `true`; CSV severity `" 2 "` | JSON'dakiler geçersiz; CSV satırı geçerli (K-23) |
+| T-21 | Bir kimlik için aynı dosyada 3 satır: 2 aynı, 1 farklı | `conflict_rows = 3`, `duplicate_rows = 0`, olay saklanmaz (K-27) |
+| T-22 | CSV başlığında zorunlu sütun eksik; ayrıca fazladan sütunlu geçerli dosya | İlki POST'ta 400; ikincisi işlenir, fazla sütun uyarı olarak sayılır, hash değişmez (K-24) |
+| T-23 | 0 baytlık dosya; yalnızca başlık içeren CSV | İlki 400, iş yok; ikincisi completed, sayaçlar 0, "veri yok" uyarısı (K-26) |
+| T-24 | E01-E04 bulgu puanları | Burst kendi puanı 51,25; FailedThenSuccessfulLogin kendi puanı 74,00; incident 80,50 (K-31) |
+| T-25 | Aynı aktör ve varlıkta: burst 10:00-10:02, kritik olay 10:06, kritik olay 10:10 | Bağlantı geçişli olduğu için tek incident (K-29) |
+| T-26 | 10:00, 10:01, 10:02 başarısız ve 10:02'de başarılı giriş | Sıra sinyali yok (aynı saniye sayılmaz); yalnızca burst, puan 51,25 (K-08) |
+| T-27 | 10 MB'yi aşan dosya; desteklenmeyen uzantı | 413 FILE_TOO_LARGE; 415 UNSUPPORTED_FORMAT (K-37, K-25) |
+| T-28 | Yapılandırmaya yeni bir eklenti eklenir | Çekirdek kod değişmeden yüklenir ve bulgu üretir; sinyali puana yansır (K-32, K-39) |
+| T-29 | Puan → seviye sınırları: 39,99 / 40,00 / 69,99 / 70,00 | düşük / orta / orta / yüksek (K-34) |
+| T-30 | Bir analiz running iken API'ye yeni dosya yüklenir ve durum sorgulanır | Yeni iş kaydı yazılır (202), durum okunur; `database is locked` hatası yok; ilk analiz de completed olur (K-47) |
+| T-31 | Olay alanları `=1+1`, `+A`, `-A`, `@A`, sekmeyle ve `\r` ile başlayan metinler içerir; CSV rapor alınır | Bu hücreler `'` ile başlar; puan ve severity sütunları değişmez; JSON rapordaki değerler değişmez (K-49) |
+| T-32 | `file` alanı olmadan POST; queued/running işin raporu; failed işin raporu | 422 + VALIDATION_ERROR sabit gövdede; 409 + JOB_NOT_FINISHED; 409 + JOB_FAILED (K-40) |
+| T-33 | Aynı actor'ün NFC (`é` tek karakter) ve NFD (`e` + birleşik işaret) yazılışı | Aynı saklanan değer ve aynı hash; olaylar aynı aktöre ait sayılır (K-50) |
+| T-34 | ~10 MB yoğun CSV (test sırasında üretilir): tek aktör ve varlık, saniyede bir login_failed | İçe aktarım dahil analiz CI'da ≤ 30 sn; pencereler iki işaretçiyle; gerçek süre TEST_REPORT'a (K-52, K-57) |
+| T-35 | İç içelik derinliği 33 olan JSON; bir kaydın zorunlu alanında (örn. `actor`) iç içe değer; bir kaydın fazladan anahtarında iç içe değer; büyük JSON ön kontrolü sürerken health isteği | İlki 400 INVALID_FILE, iş yok, çökme yok; ikincide o satır geçersiz, diğerleri işlenir; üçüncüde satır geçerli, anahtar yok sayılır, uyarı sayılır, hash değişmez; health yanıt verir (K-24, K-54) |
+| T-36 | `src/prooftrail` import'ları `ast` ile taranır | §3.3 dışı her import testi düşürür; örn. `ingest` → `persistence` yasak (K-51, K-56) |
+| T-37 | Aynı dosya aynı ayarla iki kez analiz edilir; iki JSON rapor karşılaştırılır | job_id, zaman alanları, new_events, reused_events çıkarılınca iki rapor aynı; numaralar 1'den başlar, veritabanı kimliği yok (K-55) |
+
+Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36 → 2. oturum; T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37 → 3. oturum
+(ayrıntı `ROADMAP.md`).
+
+## 8. Bilinen sınırlar
+
+- Puan bir olasılık değil, açıklanabilir bir risk endeksidir. 80,50 "yüzde 80,5 saldırı" demek değildir.
+- Ağırlıklar (0,7 / 0,5 / 0,6) deneyseldir, gerçek veriyle kalibre edilmemiştir.
+- Bileşenlerin birbirinden bağımsız olduğu kanıtlanmamıştır.
+- Belirsizlik puana karışmaz, raporda ayrı gösterilir.
+- Analiz yalnızca yüklenen dosyanın olaylarını kullanır. İki dosyaya bölünmüş bir burst görülmez (K-35).
+- Arka plan işçisi tektir. İşler sırayla çalışır, yatay ölçekleme yoktur (K-21).
+- Uygulama tek süreç olarak çalışmalıdır (`uvicorn --workers 1`). Aynı veritabanı ve geçici
+  klasörle ikinci bir kopya açılırsa, açılış kurtarması ilk kopyanın çalışan işlerini
+  INTERRUPTED yapabilir ve geçici dosyalarını silebilir (K-15, K-21, K-53).

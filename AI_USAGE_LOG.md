@@ -1,0 +1,92 @@
+# ProofTrail — AI Kullanım Günlüğü
+
+Yalnızca gerçekten yaşananlar, gerçek tarihle yazılır (AI_GUIDELINES.md, kural 6).
+Bilinmeyen bilgi (tarih, model) uydurulmaz, "kaydedilmedi" diye yazılır.
+
+## Kullanılan araçlar
+
+| Araç | Ne için | Model |
+|---|---|---|
+| Claude uygulaması (sohbet) | Tasarımın ve belgelerin bağımsız incelemesi, 24-25 Aralık 2026 | Claude Opus 5.6 |
+| Claude Code | Belgeleri okumak, çelişkileri listelemek, soruları sormak, belgeleri yazmak | Claude Opus 5.5 (`claude-opus-5-5`) |
+
+Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine karşı da sınandı.
+
+## Kayıt 001 — Claude sohbetinde tasarım incelemesi (24-25 Aralık 2026)
+
+| Alan | İçerik |
+|---|---|
+| Tarih / faz | 24-25 Aralık 2026 (tasarım ve 1. oturum). Eşik bulgusu tasarım v0.2'den (24.12.2026) önce yapıldı. Diğer iki bulgu 1. oturumda (25.12.2026) Claude Code'a iletildi. |
+| Araç | Claude uygulaması (sohbet), Claude Opus 5.6 |
+| Görev | Tasarımı tartışmak ve açıklarını bulmak |
+| Bulgu 1 — eşik 2 → 3 | FailedLoginBurst eşiği 2 olsaydı, parolasını iki kez yanlış yazıp giren biri 77,8 puan alıp tek kritik olayı (70) geçerdi. Bu "tek kritik olay bastırılmaz" ilkesine ve sağduyuya aykırıydı. Eşik 3'e çıkarıldı (tasarım v0.2, K-06, "Neden 3 deneme?" notu). Claude Code 25.12.2026'da değeri yeniden hesapladı: 77,81. |
+| Bulgu 2 — B7 / K-08 | Claude Code'un "burst zincirindeki son denemeden sonra" önerisi, zincirin içine düşen bir başarılı girişi kaçırıyor. Karşı örnek: 10:00, 10:01, 10:02 hata; 10:03 giriş; 10:04 hata. Ayrıntı: Kayıt 002. |
+| Bulgu 3 — BackgroundTasks | Claude Code'un "BackgroundTasks aynı event loop'ta koşar" ifadesi yalnızca `async def` görevler için doğru; normal `def` görevler threadpool'da çalışır. Ayrıntı: Kayıt 003. |
+| Karar | Üç bulgu da proje sahibi tarafından onaylandı. |
+
+## Kayıt 002 — 25 Aralık 2026 · 1. oturum (Tasarım), Claude Code
+
+| Alan | İçerik |
+|---|---|
+| Faz | 1. oturum: gereksinimler ve mimari (rehber faz 01 + 02) |
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Rehberi ve tasarım v0.2'yi okumak; git deposunu başlatmak; çelişkileri ve boşlukları listelemek; 11. bölümdeki kararları sormak; mimari alternatifleri karşılaştırmak; beş belgeyi ve açıklama dosyasını yazmak. Kod yazılmayacak. |
+| Prompt özeti | "rehber.pdf ve tasarim.pdf'i baştan sona oku; 10. bölümdeki kurallara uy; KOD YAZMA. Git başlat, PDF'leri ve data/external/'ı .gitignore'a ekle. Çelişki ve boşlukları listele, tek tek sor. Modüler monolit ile ayrı servisleri karşılaştır. Belgeleri yaz; K ve T numaralarını koru. Commit öncesi diff göster." |
+| AI çıktısı | 5 çelişki (Ç1–Ç5) ve 23 boşluk (B1–B23) listesi; mimari karşılaştırma tablosu; 7 grup halinde 28 soru, her biri önerilen seçenekle. |
+| Kararlar | Önerilerin çoğu kabul edildi (K-19…K-46). Ayrıntı: `docs/aciklamalar.md`. |
+| Doğrulama | Tasarımdaki puan örnekleri ve yeni test değerleri geçici bir Python betiğiyle (Decimal, ROUND_HALF_UP) yeniden hesaplandı. Komut: `python3 -I check.py` (geçici klasörde, depoya girmedi). Gerçek çıktı: 51.25, 59.38, 70.00, 80.50, 82.40, 74.00, "eşik 2 olsaydı" 77.81. Hepsi belgedeki değerlerle eşleşti. Not: 59,375 örneğinde düz float + `round()` da 59.38 verdi; Decimal kararı (K-33) bu tek örneğe değil, platformdan bağımsız tekrarlanabilirliğe dayanır. |
+| Test | Kod yok, otomatik test yok. |
+| Commit | 1. oturumun belge commit'i (proje sahibinin diff onayından sonra). |
+
+### Düzeltilen öneri: K-08 (FailedThenSuccessfulLogin)
+
+- **Claude Code önerisi:** Referans olarak "burst zincirindeki son başarısız deneme" alınsın;
+  başarılı giriş bundan sonra, en fazla 300 sn içinde olmalı; aynı saniye sayılmasın.
+- **İtiraz (kaynak: Claude sohbetindeki inceleme, Kayıt 001):** Zincirin sonuna değil, başarılı
+  girişten **önceki** denemelere bakılmalı. Karşı örnek: 10:00, 10:01, 10:02 başarısız;
+  10:03 başarılı; 10:04 başarısız. Önerilen kuralda zincirin son denemesi 10:04 olur, 10:03'teki
+  giriş "sonra" sayılmaz ve gerçek bir "başarısız denemelerden sonra giriş" dizisi kaçırılır.
+- **Karar (proje sahibi onayladı):** Yeni kural (K-08, v0.3): login_success'ten kesin olarak önce
+  ve en fazla 300 sn uzakta bir L denemesi olmalı ve [L−300 sn, L] aralığında en az 3
+  login_failed bulunmalı; birden çok uygun L varsa en sonuncusu; aynı saniye sayılmaz; her
+  zincir için ilk uygun başarılı giriş kanıt olur.
+- **Doğrulama:** Karşı örnek için beklenen puan 82,40, betikle hesaplandı (S = 0,5,
+  n = 4 → F = 0,6464, Q = 1). Örnek T-17 olarak kabul testlerine eklendi.
+- **Ders:** Zincir düzeyinde tanımlanan bir referans noktası, zincirin içine düşen olayları
+  kaçırabilir. Sıra kuralları, kontrol edilen olayın kendi geçmişine göre tanımlanmalı.
+
+### Proje sahibinin değiştirdiği diğer öneri: veri paketi (B20)
+
+- **AI sorusu:** Organizatörün ortak veri paketi elde mi; `data/external/`'a konup tasarımla karşılaştırılsın mı?
+- **Proje sahibinin cevabı:** Ortak paket beklenmiyor. Temel veri rehberdeki 7 satır olacak.
+  Sentetik kural örneklerinin beklenen sonuçları koddan önce commit'lenecek. Dış veri seti
+  (ilk aday AIT Log Data Set V1.1) 3. oturumdan sonra ayrı bir dönüştürücüyle denenecek.
+  Bu oturumda veri indirilmeyecek ve üretilmeyecek.
+- **Sonuç:** K-46 ve ROADMAP §3'e işlendi.
+
+## Kayıt 003 — 25 Aralık 2026 · 1. oturum, ikinci tur (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Proje sahibinin sekiz ek kararını belgelere işlemek: K-15 (queued da INTERRUPTED), SQLite WAL + busy_timeout + thread başına Session, B7 testi, standalone_score toplanmaz, 422 çevirisi ve 409 kodları, CSV formül etkisizleştirme, NFC + tek zaman biçimi, BackgroundTasks karşılaştırmasının düzeltilmesi. |
+| Doğrulama (8. madde) | Resmi kaynaklar okundu: Starlette belgesi (starlette.dev/background) ve kaynak kodu (`starlette/background.py`, GitHub encode/starlette master), FastAPI belgesi (fastapi.tiangolo.com/tutorial/background-tasks). Bulgular: `async def` görev doğrudan `await` edilir (event loop); normal `def` görev `run_in_threadpool` ile çalışır; görevler yanıt gönderildikten sonra ve sırayla çalışır, biri hata verirse sonrakiler çalışmaz. FastAPI sayfası yalnızca "async def veya normal def olabilir" diyor, yürütme biçimini belirtmiyor. |
+| Düzeltilen AI ifadesi | Claude Code soru ekranında "BackgroundTasks: işler yanıt sonrası aynı event loop'ta koşar" demişti. Yalnızca async görevler için doğruydu. Düzeltilmiş karşılaştırma ARCHITECTURE.md §9'a yazıldı. Seçim (süreç içi tek işçi, K-21) değişmedi. |
+| Ek sorular | Claude Code üç boşluk sordu; proje sahibi önerilen seçenekleri seçti: normalizasyon saklanan değere de uygulanır; 6'dan fazla kesir basamağı geçersizdir; 422 durumu `VALIDATION_ERROR` koduyla korunur; CSV'de `'` ön eki kullanılır ve `\t`, `\r` de kapsanır (OWASP önerisi). |
+| Sonuç | K-15 netleştirildi; K-21, K-22, K-40, K-44 güncellendi; K-47…K-50 ve T-30…T-33 eklendi; T-15 ve T-19 genişletildi. B7 testi zaten T-17 olarak vardı. |
+| Test | Kod yok, otomatik test yok. |
+| Commit | 1. oturumun belge commit'i (proje sahibinin diff onayından sonra). |
+
+## Kayıt 004 — Claude sohbetinde ARCHITECTURE.md incelemesi (24-25 Aralık 2026)
+
+| Alan | İçerik |
+|---|---|
+| Araç | Claude uygulaması (sohbet), Claude Opus 5.6 |
+| Görev | Claude Code'un yazdığı ARCHITECTURE.md taslağını incelemek |
+| Bulgular | (1) §3.3 "ingest veritabanını bilmez" kuralı ile §6.1'deki "veritabanında aynı kimlik varsa" adımı çelişiyordu. (2) Pencereler bütün olay kimliklerini saklıyordu; alt küme kontrolünün maliyeti belirsizdi. (3) Ani kapanmada geçici dosya kalıyordu. (4) Belgelerdeki oturum tarihi yanlıştı: 24 değil, Türkiye saatiyle 25 Aralık. (5) POST'taki JSON ön kontrolü event loop'u bloklayabiliyordu; aşırı iç içe JSON ele alınmamıştı. (6) SQLite'ta `foreign_keys` varsayılan olarak kapalı, ama belgede açılmıyordu. (7) Raporda veritabanı kimlikleri görünecekti; iki rapor karşılaştırılamazdı. (8) Önerilen ast import testinin onaylanması. |
+| Karar | Proje sahibi sekiz maddeyi de onayladı. |
+| Claude Code'un yaptığı | Maddeleri belgelere işlemeden önce bir çelişki ve iki boşluk sordu. Çelişki: sohbet incelemesinden gelen "aynı dosyanın iki raporu aynı olmalı" kuralı K-01 ve T-02 ile çelişiyordu (1. yüklemede new_events = 5, reused_events = 0; 2. yüklemede tersi). Çelişkiyi Claude Code yakaladı; new/reused muafiyetini proje sahibi onayladı. Boşluklar: JSON derinlik sınırı 32 seçildi; süre testi sınırı CI'da 30 sn seçildi. |
+| Sonuç | K-28 ve K-47 güncellendi; K-51…K-57 ve T-34…T-37 eklendi; T-15 genişletildi; §4 akışı ve §6.1–6.2 yeniden yazıldı; tarihler 25 Aralık olarak düzeltildi. |
+| Ders | Claude Code'un taslağında bağımlılık kuralı ile algoritma metni birbiriyle tutarsızdı; bunu yazarken kendisi yakalamadı. Mimari kurallar otomatik bir testle (T-36) denetlenecek. |
+| Test | Kod yok, otomatik test yok. |
+| Commit | 1. oturumun belge commit'i (proje sahibinin diff onayından sonra). |
