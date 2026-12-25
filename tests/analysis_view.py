@@ -163,6 +163,7 @@ def manual_findings(data: dict[str, Any], case: str) -> tuple[list[Event], list[
             windows=(),
             description="manual",
             missing_context=(),
+            importance="i",
         )
         for f in data["cases"][case]
     ]

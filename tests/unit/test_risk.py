@@ -46,7 +46,9 @@ def fd(
     windows: tuple[Window, ...] = (),
     plugin: str = "P",
 ) -> Finding:
-    return Finding(plugin, "1.0.0", "u1", "LAB-01", signal, contributing, context, windows, "d", ())
+    return Finding(
+        plugin, "1.0.0", "u1", "LAB-01", signal, contributing, context, windows, "d", (), "i"
+    )
 
 
 EVENTS = [ev("E1", 0), ev("E2", 60), ev("E3", 120, sev=4), ev("E4", 180)]

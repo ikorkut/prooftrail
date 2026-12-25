@@ -32,7 +32,7 @@ def fd(
     signal: SignalType = SignalType.NONE,
 ) -> Finding:
     return Finding(
-        plugin, "1.0.0", "u1", "LAB-01", Signal(signal), contributing, context, (), "d", ()
+        plugin, "1.0.0", "u1", "LAB-01", Signal(signal), contributing, context, (), "d", (), "i"
     )
 
 
@@ -218,7 +218,7 @@ def test_other_actor_or_asset_is_never_related() -> None:
     a = ev("E1", 0, sev=4)
     b = Event("E2", T0 + timedelta(seconds=10), "s", "LAB-02", "file_changed", 4, "u1")
     finding_b = Finding(
-        "B", "1.0.0", "u1", "LAB-02", Signal(SignalType.NONE), ("E2",), (), (), "d", ()
+        "B", "1.0.0", "u1", "LAB-02", Signal(SignalType.NONE), ("E2",), (), (), "d", (), "i"
     )
     result = correlate([a, b], [fd("A", ("E1",)), finding_b])
     assert len(result.incidents) == 2 and result.relations == ()

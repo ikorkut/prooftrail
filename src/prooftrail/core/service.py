@@ -28,7 +28,7 @@ from prooftrail.core.errors import (
 )
 from prooftrail.core.pipeline import Pipeline, Upload
 from prooftrail.core.report import render_report, report_input
-from prooftrail.domain import FileFormat, JobErrorCode, JobStatus, ReportFormat
+from prooftrail.domain import CsvTable, FileFormat, JobErrorCode, JobStatus, ReportFormat
 from prooftrail.ingest import precheck
 from prooftrail.logging_setup import error_location, get_logger, log_event
 from prooftrail.persistence import DATABASE_ERRORS, Database, InvalidTransitionError, JobRecord
@@ -143,9 +143,12 @@ class JobService:
             raise JobNotFinishedError(job_id)
         return record
 
-    def report(self, job_id: str, report_format: ReportFormat) -> bytes:
-        """The three-layer report of a completed job (K-109, K-110); 409 cases as above."""
-        return render_report(report_input(self._db, self.require_completed(job_id)), report_format)
+    def report(
+        self, job_id: str, report_format: ReportFormat, table: CsvTable = CsvTable.FINDINGS
+    ) -> bytes:
+        """The three-layer JSON report or one CSV table (K-109, K-110, K-116); 409 as above."""
+        data = report_input(self._db, self.require_completed(job_id))
+        return render_report(data, report_format, table)
 
     def _effective(self, record: JobRecord) -> JobRecord:
         with self._lock:

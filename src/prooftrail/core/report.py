@@ -1,6 +1,6 @@
 """Report input from stored records (K-109): core reads persistence, reporting only the domain."""
 
-from prooftrail.domain import ComponentLevels, ReportFormat, ReportInput
+from prooftrail.domain import ComponentLevels, CsvTable, ReportFormat, ReportInput
 from prooftrail.persistence import Database, JobRecord
 from prooftrail.reporting import build_report, render_csv, render_json
 from prooftrail.risk import level_for
@@ -46,6 +46,9 @@ def report_input(db: Database, record: JobRecord) -> ReportInput:
     )
 
 
-def render_report(data: ReportInput, report_format: ReportFormat) -> bytes:
+def render_report(
+    data: ReportInput, report_format: ReportFormat, table: CsvTable = CsvTable.FINDINGS
+) -> bytes:
+    """``table`` is used only for CSV (K-116; the API's default is ``findings``)."""
     report = build_report(data)
-    return render_json(report) if report_format is ReportFormat.JSON else render_csv(report)
+    return render_json(report) if report_format is ReportFormat.JSON else render_csv(report, table)

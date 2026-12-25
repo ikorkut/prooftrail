@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from prooftrail.core.errors import JobFailedError
-from prooftrail.domain import JobStatus, ReportFormat
+from prooftrail.domain import CsvTable, JobStatus, ReportFormat
 from prooftrail.persistence import JobNotFoundError
 from tests.integration.core_support import GUIDE, RAISES, REAL_PLUGINS
 from tests.integration.test_core_jobs import Core
@@ -67,11 +67,15 @@ def test_csv_report_through_the_service(tmp_path: Path) -> None:
     try:
         job_id, _ = core.submit(GUIDE)
         core.wait(job_id)
-        data = core.service.report(job_id, ReportFormat.CSV)
+        default = core.service.report(job_id, ReportFormat.CSV)
+        tables = {t: core.service.report(job_id, ReportFormat.CSV, t) for t in CsvTable}
     finally:
         core.close()
-    assert data.startswith(b"\xef\xbb\xbfrecord_type,")
-    assert f"summary,job_id,{job_id},".encode() in data
+    assert default == tables[CsvTable.FINDINGS]  # K-116: findings by default
+    assert default.startswith(b"\xef\xbb\xbfjob_id,incident_no,finding_no,")
+    for data in tables.values():
+        lines = data.decode("utf-8-sig").splitlines()[1:]
+        assert lines and all(line.startswith(f"{job_id},") for line in lines)
 
 
 def test_report_of_failed_or_unknown_job_is_refused(tmp_path: Path) -> None:

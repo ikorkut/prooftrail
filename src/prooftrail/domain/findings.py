@@ -42,3 +42,4 @@ class Finding:
     windows: tuple[Window, ...]
     description: str  # Turkish, for people (K-43)
     missing_context: tuple[str, ...]  # feeds the UNKNOWN section (K-14)
+    importance: str  # why it matters, a plugin constant (K-114); risk and correlation ignore it

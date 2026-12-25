@@ -1,36 +1,44 @@
-"""JSON and CSV output of a built report (K-41, K-49, K-112).
+"""JSON output and the five CSV tables of a built report (K-49, K-112, K-116).
 
-The CSV is written from the same report object as the JSON, so both carry the same values.
+The CSV tables are written from the same report object as the JSON, so both carry the same
+values. Every table starts with ``job_id``; tables join on ``job_id``, ``incident_no``,
+``finding_no`` and ``relation_no``. No cell holds a list of ids and nothing is cut: evidence and
+shared events are rows. Long report texts stay in the JSON.
 """
 
 import csv
 import io
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
-from prooftrail.domain import RelationType
-from prooftrail.reporting import text as t
+from prooftrail.domain import CsvTable
 
-CSV_CELL_LIMIT = 32_000  # Excel keeps at most 32,767 characters in a cell
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
-COLUMNS = (
-    "record_type", "key", "value",
-    "incident_no", "actor", "asset_id", "first_ts", "last_ts", "duration_seconds", "event_count",
-    "score", "level", "s_value", "f_value", "q_value",
-    "score_without_s", "score_without_f", "score_without_q",
-    "finding_no", "plugin_name", "plugin_version", "signal_type", "signal_n", "standalone_score",
-    "description",
-    "contributing_event_ids", "contributing_count", "contributing_truncated",
-    "context_event_ids", "context_count", "context_truncated",
-    "window_count", "windows_truncated",
-    "finding_a", "finding_b", "relation_type", "merges",
-    "shared_event_ids", "shared_count", "shared_truncated", "gap_seconds",
-    "line", "event_id", "field", "code",
-    "text",
-)  # fmt: skip
+COLUMNS: dict[CsvTable, tuple[str, ...]] = {
+    CsvTable.SUMMARY: ("job_id", "key", "value"),
+    CsvTable.FINDINGS: (
+        "job_id", "incident_no", "finding_no", "actor", "asset_id",
+        "incident_first_ts", "incident_last_ts", "incident_duration_seconds",
+        "incident_event_count", "incident_score", "incident_level",
+        "s_value", "f_value", "q_value",
+        "score_without_s", "level_without_s", "score_without_f", "level_without_f",
+        "score_without_q", "level_without_q",
+        "plugin_name", "plugin_version", "signal_type", "signal_n", "standalone_score",
+        "description", "contributing_count", "context_count", "window_count", "windows_truncated",
+    ),
+    CsvTable.EVIDENCE: (
+        "job_id", "incident_no", "finding_no", "role", "position", "event_id", "timestamp",
+        "source", "event_type", "severity",
+    ),
+    CsvTable.RELATIONS: (
+        "job_id", "relation_no", "incident_a", "incident_b", "finding_a", "finding_b",
+        "relation_type", "merges", "gap_seconds", "shared_event_id",
+    ),
+    CsvTable.ISSUES: ("job_id", "kind", "line", "event_id", "field", "code"),
+}  # fmt: skip
 
 type Row = dict[str, object]
 
@@ -39,12 +47,14 @@ def render_json(report: dict[str, Any]) -> bytes:
     return json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
 
 
-def render_csv(report: dict[str, Any]) -> bytes:
+def render_csv(report: dict[str, Any], table: CsvTable = CsvTable.FINDINGS) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\r\n")
-    writer.writerow(COLUMNS)
-    for row in _rows(report):
-        writer.writerow([cell(row.get(column)) for column in COLUMNS])
+    columns = COLUMNS[table]
+    writer.writerow(columns)
+    job_id = report["job"]["job_id"]
+    for row in _TABLES[table](report):
+        writer.writerow([cell(job_id if c == "job_id" else row.get(c)) for c in columns])
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")  # BOM: Excel reads UTF-8 (K-112)
 
 
@@ -60,36 +70,25 @@ def cell(item: object) -> str:
     return "'" + item if item.startswith(FORMULA_STARTS) else item
 
 
-def id_cell(event_ids: Sequence[str]) -> tuple[str, int, bool]:
-    """A JSON array, cut at a whole id so the cell stays valid JSON and under the limit."""
-    size, kept = 2, 0  # the brackets
-    for event_id in event_ids:
-        size += len(json.dumps(event_id, ensure_ascii=False)) + (1 if kept else 0)
-        if size > CSV_CELL_LIMIT:
-            break
-        kept += 1
-    shown = json.dumps(list(event_ids[:kept]), ensure_ascii=False, separators=(",", ":"))
-    return shown, len(event_ids), kept < len(event_ids)
+def version(text: str) -> str:
+    """K-116: v1.2.0, so that a spreadsheet does not read the version as a date."""
+    return "v" + text
 
 
-def _ids(prefix: str, event_ids: Sequence[str]) -> Row:
-    shown, count, truncated = id_cell(event_ids)
-    return {
-        f"{prefix}_event_ids": shown,
-        f"{prefix}_count": count,
-        f"{prefix}_truncated": truncated,
-    }
-
-
-def _rows(report: dict[str, Any]) -> Iterator[Row]:
-    job, executive = report["job"], report["executive_summary"]
-    verification, technical = report["verification"], report["technical_analysis"]
-    summary: list[tuple[str, object]] = [
-        *job.items(),
+def _summary(report: dict[str, Any]) -> Iterator[Row]:
+    job, executive, verification = (
+        report["job"],
+        report["executive_summary"],
+        report["verification"],
+    )
+    versions = dict(verification["versions"])
+    versions["risk_model_version"] = version(versions["risk_model_version"])
+    pairs: list[tuple[str, object]] = [
+        *((k, v) for k, v in job.items() if k != "job_id"),
         ("source_file", verification["source_file"]["filename"]),
         ("format", verification["source_file"]["format"]),
         ("size_bytes", verification["source_file"]["size_bytes"]),
-        *verification["versions"].items(),
+        *versions.items(),
         *verification["counters"].items(),
         ("converted_timestamp_count", verification["converted_timestamp_count"]),
         ("incident_count", executive["incident_count"]),
@@ -97,62 +96,103 @@ def _rows(report: dict[str, Any]) -> Iterator[Row]:
         ("highest_score", executive["highest_score"]),
         ("highest_level", executive["highest_level"]),
     ]
-    for key, value in summary:
-        yield {"record_type": "summary", "key": key, "value": value}
-    for warning in verification["warnings"]:
-        yield {"record_type": "summary", "key": "warning", "value": warning["code"],
-               "field": warning["field"]}  # fmt: skip
-    for line in executive["text"]:
-        yield {"record_type": "summary", "key": "executive_summary", "text": line}
+    for key, value in pairs:
+        yield {"key": key, "value": value}
 
-    incident_of: dict[int, int] = {}
-    for incident, tech in zip(verification["incidents"], technical["incidents"], strict=True):
-        no = incident["incident_no"]
+
+def _findings(report: dict[str, Any]) -> Iterator[Row]:
+    for incident in report["verification"]["incidents"]:
         components = incident["components"]
-        yield {
-            "record_type": "incident",
-            **{key: incident[key] for key in ("incident_no", "actor", "asset_id", "first_ts",
-                                              "last_ts", "duration_seconds", "event_count",
-                                              "score", "level")},
+        shared: Row = {
+            "incident_no": incident["incident_no"],
+            "actor": incident["actor"],
+            "asset_id": incident["asset_id"],
+            "incident_first_ts": incident["first_ts"],
+            "incident_last_ts": incident["last_ts"],
+            "incident_duration_seconds": incident["duration_seconds"],
+            "incident_event_count": incident["event_count"],
+            "incident_score": incident["score"],
+            "incident_level": incident["level"],
             **{f"{n.lower()}_value": components[n]["value"] for n in "SFQ"},
             **{f"score_without_{n.lower()}": components[n]["score_without"] for n in "SFQ"},
-            "text": "\n".join([tech["heading"], "GÖZLENEN", *tech["observed"], "ÇIKARIM",
-                               *tech["inferred"], "İLİŞKİLER", *tech["relations"],
-                               *tech["proximity"], "BİLİNMEYEN", *tech["unknown"]]),
-        }  # fmt: skip
+            **{f"level_without_{n.lower()}": components[n]["level_without"] for n in "SFQ"},
+        }
         for finding in incident["findings"]:
-            incident_of[finding["finding_no"]] = no
             yield {
-                "record_type": "finding",
-                "incident_no": no,
-                **{key: finding[key] for key in ("finding_no", "plugin_name", "plugin_version",
-                                                 "signal_type", "signal_n", "standalone_score",
-                                                 "description", "window_count",
-                                                 "windows_truncated")},
-                **_ids("contributing", finding["contributing_event_ids"]),
-                **_ids("context", finding["context_event_ids"]),
-            }  # fmt: skip
+                **shared,
+                "finding_no": finding["finding_no"],
+                "plugin_name": finding["plugin_name"],
+                "plugin_version": version(finding["plugin_version"]),
+                "signal_type": finding["signal_type"],
+                "signal_n": finding["signal_n"],
+                "standalone_score": finding["standalone_score"],
+                "description": finding["description"],
+                "contributing_count": len(finding["contributing_event_ids"]),
+                "context_count": len(finding["context_event_ids"]),
+                "window_count": finding["window_count"],
+                "windows_truncated": finding["windows_truncated"],
+            }
 
+
+def _evidence(report: dict[str, Any]) -> Iterator[Row]:
+    for incident in report["verification"]["incidents"]:
+        events = {e["event_id"]: e for e in incident["events"]}
+        for finding in incident["findings"]:
+            for role, key in (("contributing", "contributing_event_ids"),
+                              ("context", "context_event_ids")):  # fmt: skip
+                for position, event_id in enumerate(finding[key], start=1):
+                    event = events[event_id]
+                    yield {
+                        "incident_no": incident["incident_no"],
+                        "finding_no": finding["finding_no"],
+                        "role": role,
+                        "position": position,
+                        "event_id": event_id,
+                        "timestamp": event["timestamp"],
+                        "source": event["source"],
+                        "event_type": event["event_type"],
+                        "severity": event["severity"],
+                    }
+
+
+def _relations(report: dict[str, Any]) -> Iterator[Row]:
+    verification = report["verification"]
+    incident_of = {
+        f["finding_no"]: i["incident_no"] for i in verification["incidents"] for f in i["findings"]
+    }
     for relation in verification["relations"]:
-        a, b = relation["finding_a"], relation["finding_b"]
-        kind = RelationType(relation["type"])
-        shared = relation["shared_event_ids"]
-        gap = None if relation["gap_seconds"] is None else Decimal(relation["gap_seconds"])
-        yield {
-            "record_type": "relation",
-            "incident_no": incident_of[a],
-            "finding_a": a,
-            "finding_b": b,
+        row: Row = {
+            "relation_no": relation["relation_no"],
+            "incident_a": incident_of[relation["finding_a"]],
+            "incident_b": incident_of[relation["finding_b"]],
+            "finding_a": relation["finding_a"],
+            "finding_b": relation["finding_b"],
             "relation_type": relation["type"],
             "merges": relation["merges"],
-            **(_ids("shared", shared) if shared is not None else {}),
             "gap_seconds": relation["gap_seconds"],
-            "text": t.relation_sentence(
-                kind, a, b, shared or (), gap, incident_of[a], incident_of[b]
-            ),
         }
+        shared = relation["shared_event_ids"]
+        if shared is None:
+            yield row
+        else:  # one row per shared event (K-116)
+            for event_id in shared:
+                yield {**row, "shared_event_id": event_id}
 
+
+def _issues(report: dict[str, Any]) -> Iterator[Row]:
+    verification = report["verification"]
     for issue in verification["invalid_rows"]:
-        yield {"record_type": "invalid_row", **issue}
+        yield {"kind": "invalid_row", **issue}
     for issue in verification["conflicts"]:
-        yield {"record_type": "conflict", **issue}
+        yield {"kind": "conflict", **issue}
+    for warning in verification["warnings"]:
+        yield {"kind": "warning", "field": warning["field"], "code": warning["code"]}
+
+
+_TABLES = {
+    CsvTable.SUMMARY: _summary,
+    CsvTable.FINDINGS: _findings,
+    CsvTable.EVIDENCE: _evidence,
+    CsvTable.RELATIONS: _relations,
+    CsvTable.ISSUES: _issues,
+}

@@ -1,0 +1,4 @@
+﻿job_id,relation_no,incident_a,incident_b,finding_a,finding_b,relation_type,merges,gap_seconds,shared_event_id
+<job_id>,1,1,1,1,2,shared_evidence,true,,E01
+<job_id>,1,1,1,1,2,shared_evidence,true,,E02
+<job_id>,1,1,1,1,2,shared_evidence,true,,E03

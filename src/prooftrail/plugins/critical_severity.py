@@ -10,7 +10,11 @@ CRITICAL = 4
 
 class CriticalSeverity:
     name = "CriticalSeverity"
-    version = "1.1.0"  # 1.1.0: texts (K-113)
+    version = "1.2.0"  # 1.1.0: texts (K-113); 1.2.0: importance (K-114)
+    importance = (
+        "En yüksek önem derecesiyle kaydedilmiş bir olaydır; yetkili bir işlem olup olmadığı "
+        "kontrol edilmelidir."
+    )
     missing_context: tuple[str, ...] = ("Olayın yetkili bir işlem olup olmadığı bilinmiyor.",)
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
@@ -24,8 +28,9 @@ class CriticalSeverity:
                 contributing_event_ids=(event.event_id,),
                 context_event_ids=(),
                 windows=(),
-                description=f"Severity 4 olay ({event.event_type}).",
+                description=f"Severity {event.severity} olay ({event.event_type}).",  # K-115
                 missing_context=self.missing_context,
+                importance=self.importance,
             )
             for event in events
             if event.severity == CRITICAL

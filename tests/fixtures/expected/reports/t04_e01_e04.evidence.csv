@@ -1,0 +1,8 @@
+﻿job_id,incident_no,finding_no,role,position,event_id,timestamp,source,event_type,severity
+<job_id>,1,1,contributing,1,E01,2026-01-01T10:00:00.000000Z,auth,login_failed,2
+<job_id>,1,1,contributing,2,E02,2026-01-01T10:01:00.000000Z,auth,login_failed,2
+<job_id>,1,1,contributing,3,E03,2026-01-01T10:02:00.000000Z,auth,login_failed,2
+<job_id>,1,2,contributing,1,E04,2026-01-01T10:03:00.000000Z,auth,login_success,1
+<job_id>,1,2,context,1,E01,2026-01-01T10:00:00.000000Z,auth,login_failed,2
+<job_id>,1,2,context,2,E02,2026-01-01T10:01:00.000000Z,auth,login_failed,2
+<job_id>,1,2,context,3,E03,2026-01-01T10:02:00.000000Z,auth,login_failed,2

@@ -18,5 +18,6 @@ class AnalysisPlugin(Protocol):
     name: str
     version: str
     missing_context: tuple[str, ...]
+    importance: str  # K-114: one non-empty sentence, copied into every finding
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]: ...

@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from prooftrail.domain import (
+    MAX_SEVERITY,
     MERGING_RELATIONS,
     ComponentEvidence,
     ComponentLevels,
@@ -120,12 +121,13 @@ class _View:
     # --- 1. executive summary ----------------------------------------------------------------
 
     def executive(self) -> Json:
+        """K-117 order: result, groups, why it matters, to verify, record counts, score note."""
         counters, by_level = self.counters(), self.by_level()
         ranked = sorted(self.numbers, key=lambda no: (-self.risk(no).score, no))
         top = ranked[:TOP_INCIDENTS]
         highest = self.risk(ranked[0]) if ranked else None
         to_verify = self.unknown(self.numbers)
-        lines = [
+        records = [
             f"Dosyada {t.integer(counters['data_rows'])} veri satırı var: "
             f"{t.integer(counters['valid_unique_events'])} benzersiz olay "
             f"({t.integer(counters['new_events'])} yeni, "
@@ -135,21 +137,20 @@ class _View:
             f"{t.integer(counters['conflict_rows'])} çakışan satır.",
             *self.warning_lines(),
         ]
-        top_items = []
+        top_items: list[Json] = []
         if highest is None:
-            lines.append(t.NO_FINDINGS)
+            lines = [t.NO_FINDINGS, *records]
         else:
-            lines.append(
+            lines = [
                 f"İncelenecek {t.integer(len(self.numbers))} olay grubu bulundu: "
                 f"{t.integer(by_level['high'])} yüksek, {t.integer(by_level['medium'])} orta, "
-                f"{t.integer(by_level['low'])} düşük risk."
-            )
-            lines.append(f"En yüksek risk puanı {t.scored(highest.score, highest.level)}.")
+                f"{t.integer(by_level['low'])} düşük risk.",
+                f"En yüksek risk puanı {t.scored(highest.score, highest.level)}.",
+            ]
             for no in top:
                 incident, risk = self.incident(no), self.risk(no)
-                descriptions = list(
-                    dict.fromkeys(self.corr.finding(k).description for k in incident.finding_nos)
-                )
+                findings = [self.corr.finding(k) for k in incident.finding_nos]
+                descriptions = list(dict.fromkeys(f.description for f in findings))
                 shown = descriptions[:TOP_DESCRIPTIONS]
                 top_items.append(
                     {
@@ -159,10 +160,11 @@ class _View:
                         "score": str(risk.score),
                         "level": str(risk.level),
                         "findings": shown,
+                        "importance": list(dict.fromkeys(f.importance for f in findings)),
                     }
                 )
                 line = (
-                    f"Olay grubu {no} · aktör {incident.actor} · varlık {incident.asset_id} · "
+                    f"{t.group(no)} · aktör {incident.actor} · varlık {incident.asset_id} · "
                     f"{t.scored(risk.score, risk.level)}: {' '.join(shown)}"
                 )
                 if len(descriptions) > len(shown):
@@ -173,10 +175,15 @@ class _View:
                     f"… ve {t.integer(len(ranked) - len(top))} olay grubu daha; ayrıntı teknik "
                     "analizde."
                 )
-            lines.append(t.ENDEX)
+            lines.append(t.WHY_HEADING)
+            for item in top_items:
+                lines.append(f"{t.group(item['incident_no'])}:")
+                lines.extend(t.BULLET + sentence for sentence in item["importance"])
             if to_verify:
                 lines.append(t.VERIFY_HEADING)
                 lines.extend(t.BULLET + item for item in to_verify)
+            lines.extend(records)
+            lines.append(t.ENDEX)
         return {
             "source_file": self.data.filename,
             "counters": counters,
@@ -293,8 +300,8 @@ class _View:
             return f"Şiddet (S) = {t.value(s.value)}."
         highest = self.events[s.contributing[0]].severity
         return (
-            f"Şiddet (S) = {t.value(s.value)}: kanıtlardaki en yüksek severity {highest} / 4 "
-            f"({t.integer(len(s.contributing))} olay)."
+            f"Şiddet (S) = {t.value(s.value)}: kanıtlardaki en yüksek severity "
+            f"{highest} / {MAX_SEVERITY} ({t.integer(len(s.contributing))} olay)."
         )
 
     def relation_lines(self, no: int) -> list[str]:
@@ -302,10 +309,9 @@ class _View:
         if not relations:
             return [t.SINGLE_FINDING, t.NOT_CAUSAL]
         lines = [
-            t.relation_sentence(r.type, r.finding_a, r.finding_b, r.shared_event_ids,
-                                r.gap_seconds, no, no)
+            t.relation_sentence(r.type, r.finding_a, r.finding_b, r.shared_event_ids, r.gap_seconds)
             for r in relations[:LIST_LIMIT]
-        ]  # fmt: skip
+        ]
         if len(relations) > LIST_LIMIT:
             lines.append(t.more(len(relations) - LIST_LIMIT, "ilişki"))
         lines.append(t.NOT_CAUSAL)
@@ -349,6 +355,7 @@ class _View:
             "incidents": [self.verified_incident(no) for no in self.numbers],
             "relations": [
                 {
+                    "relation_no": number,
                     "finding_a": r.finding_a,
                     "finding_b": r.finding_b,
                     "type": str(r.type),
@@ -358,7 +365,7 @@ class _View:
                     else None,
                     "gap_seconds": None if r.gap_seconds is None else str(r.gap_seconds),
                 }
-                for r in self.corr.relations
+                for number, r in enumerate(self.corr.relations, start=1)
             ],
         }
 
@@ -411,6 +418,7 @@ class _View:
             "signal_type": str(finding.signal.type),
             "signal_n": finding.signal.n if finding.signal.type is SignalType.FREQUENCY else None,
             "description": finding.description,
+            "importance": finding.importance,
             "standalone_score": str(self.data.risk.standalone_scores[k - 1]),
             "contributing_event_ids": list(finding.contributing_event_ids),
             "context_event_ids": list(finding.context_event_ids),

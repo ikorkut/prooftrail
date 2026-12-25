@@ -50,6 +50,7 @@ def _check_interface(path: str, plugin: object) -> AnalysisPlugin:
     name = getattr(plugin, "name", None)
     version = getattr(plugin, "version", None)
     missing = getattr(plugin, "missing_context", None)
+    importance = getattr(plugin, "importance", None)
     problems = []
     if not isinstance(name, str) or not name.strip():
         problems.append("name boş olmayan bir metin olmalı")
@@ -57,6 +58,8 @@ def _check_interface(path: str, plugin: object) -> AnalysisPlugin:
         problems.append("version boş olmayan bir metin olmalı")
     if not isinstance(missing, tuple) or not all(isinstance(m, str) for m in missing):
         problems.append("missing_context bir metin demeti (tuple[str, ...]) olmalı")
+    if not isinstance(importance, str) or not importance.strip():
+        problems.append("importance boş olmayan bir metin olmalı (K-114)")
     if not callable(getattr(plugin, "analyze", None)):
         problems.append("analyze(events, config) metodu yok")
     if problems or not isinstance(plugin, AnalysisPlugin):

@@ -575,3 +575,15 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **CSV ve Excel:** Dosyanın başında Excel'in Türkçe karakterleri doğru göstermesini sağlayan
   bir işaret (BOM) var. Formül gibi başlayan hücrelerin başına `'` ekleniyor. Çok uzun kimlik
   listeleri Excel'in hücre sınırında kesiliyor ve bu ayrı bir sütunda yazıyor; tam liste JSON'da.
+
+### 2. parça C: beş tablolu CSV ve "Neden önemli?"
+
+- **CSV artık beş ayrı tablo:** özet, bulgular, kanıtlar, ilişkiler, sorunlu satırlar. Her
+  tabloda iş numarası, olay grubu numarası ve bulgu numarası var; tablolar bu numaralarla
+  birbirine bağlanabiliyor. Bir hücrede kimlik listesi yok: her kanıt olayı kendi satırında.
+  Böylece hiçbir şey kısaltılmıyor ve tablo Excel'de süzülebiliyor.
+- **Neden önemli?** Her eklenti, bulgusunun neden incelenmesi gerektiğini anlatan tek bir cümle
+  taşıyor. Yönetici özeti bu cümleleri her olay grubu için bir kez yazıyor. Puan hesabı bu
+  cümleleri kullanmıyor.
+- **Sayılar elle yazılmıyor:** Rapordaki her sayı veriden ya da adı konmuş bir sabitten geliyor.
+- **Excel notu:** CSV, LibreOffice'te Türkçe ayarla denendi; gerçek Excel'de henüz denenmedi.

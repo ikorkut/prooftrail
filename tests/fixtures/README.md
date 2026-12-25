@@ -56,10 +56,17 @@ cases[]                       bir testin alt durumları (örn. 300s / 301s)
 `tests/unit/test_fixtures.py` bu klasörün kendi içinde tutarlı olduğunu denetler (her değer
 işaretli mi, sayaç toplamı satır sayısına eşit mi, CSV ve JSON aynı mı). Analiz kodu sınamaz.
 
-## Beklenen rapor (K-46, K-110…K-112)
+## Beklenen rapor (K-46, K-110…K-117)
 
-`expected/reports/t04_e01_e04.report.json` ve `.report.csv`, E01-E04'ün (`inputs/t04_e01_e04.csv`)
-tam raporudur. Rapor kodundan **önce**, proje sahibinin onayladığı örnek metinden elle yazıldı
-(3. oturum, 2. parça). İşe bağlı değerler maskelidir: `job_id` → `<job_id>`, iş zamanları
-(`created_at`, `started_at`, `finished_at`) → `<time>`. Test, gerçek rapordaki bu değerleri aynı
-yer tutucularla değiştirip JSON'u nesne olarak, CSV'yi bayt olarak (BOM ve CRLF dahil) karşılaştırır.
+`expected/reports/t04_e01_e04.report.json` E01-E04'ün (`inputs/t04_e01_e04.csv`) tam JSON
+raporudur; `t04_e01_e04.{summary,findings,evidence,relations,issues}.csv` beş CSV tablosudur.
+Hepsi rapor kodundan **önce**, proje sahibinin onayladığı metinden elle yazıldı. İşe bağlı
+değerler maskelidir: `job_id` → `<job_id>`, iş zamanları (`created_at`, `started_at`,
+`finished_at`) → `<time>`. Test, gerçek rapordaki bu değerleri aynı yer tutucularla değiştirip
+JSON'u nesne olarak, CSV'yi bayt olarak (BOM ve CRLF dahil) karşılaştırır.
+
+**Güncelleme gerekçesi (3. oturum, 2. parçanın son rapor değişikliği):** CSV tek tablodan beş
+tabloya geçti (K-116): kimlik listesi hücreleri ve kısaltma kalktı, kanıtlar ve ortak olaylar satır
+oldu, uzun metinler CSV'den çıktı, sürümler `v` önekli. JSON'a önem cümleleri (`importance`, K-114),
+yeni özet sırası ve "Olay grubu 1 (Incident 1)" (K-117), ilişki numarası (`relation_no`) eklendi;
+eklenti sürümleri 1.2.0. Önceki tek tablolu `t04_e01_e04.report.csv` kaldırıldı.

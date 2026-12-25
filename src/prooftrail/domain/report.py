@@ -16,6 +16,16 @@ class ReportFormat(StrEnum):
     CSV = "csv"
 
 
+class CsvTable(StrEnum):
+    """The five CSV tables (K-116); the API's ``table`` parameter, default ``findings``."""
+
+    SUMMARY = "summary"
+    FINDINGS = "findings"
+    EVIDENCE = "evidence"
+    RELATIONS = "relations"
+    ISSUES = "issues"
+
+
 @dataclass(frozen=True, slots=True)
 class ComponentLevels:
     """Levels of the "had it not been" scores, set by core with the Risk Engine (K-109)."""

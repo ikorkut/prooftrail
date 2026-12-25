@@ -21,7 +21,7 @@ def test_builtin_plugins_load_sorted_by_name() -> None:
 
 def test_rule_set_version() -> None:
     assert (
-        rule_set_version(load_plugins(BUILTIN)) == "CriticalSeverity@1.1.0,FailedLoginBurst@1.1.0"
+        rule_set_version(load_plugins(BUILTIN)) == "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0"
     )
 
 
@@ -31,6 +31,7 @@ def test_rule_set_version() -> None:
         [f"{FAKE}:Good", f"{FAKE}:GoodTwin"],  # same name twice
         [f"{FAKE}:NoName"],
         [f"{FAKE}:BadMissingContext"],
+        [f"{FAKE}:NoImportance"],
         [f"{FAKE}:BrokenInit"],
         [f"{FAKE}:NOT_A_CLASS"],
         [f"{FAKE}:Absent"],

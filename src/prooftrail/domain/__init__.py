@@ -18,21 +18,29 @@ from prooftrail.domain.correlation import (
     RelationType,
     seconds_between,
 )
-from prooftrail.domain.events import EVENT_FIELDS, TEXT_FIELDS, Event, format_utc
+from prooftrail.domain.events import (
+    EVENT_FIELDS,
+    MAX_SEVERITY,
+    TEXT_FIELDS,
+    Event,
+    format_utc,
+)
 from prooftrail.domain.findings import Finding, Signal, SignalType, Window
 from prooftrail.domain.imports import Counters, ImportRecord, ImportWarning, RowIssue
-from prooftrail.domain.report import ComponentLevels, ReportFormat, ReportInput
+from prooftrail.domain.report import ComponentLevels, CsvTable, ReportFormat, ReportInput
 from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
 
 __all__ = [
     "EVENT_FIELDS",
     "JOB_TRANSITIONS",
+    "MAX_SEVERITY",
     "MERGING_RELATIONS",
     "TEXT_FIELDS",
     "ComponentEvidence",
     "ComponentLevels",
     "CorrelationResult",
     "Counters",
+    "CsvTable",
     "Event",
     "FileErrorCode",
     "FileFormat",

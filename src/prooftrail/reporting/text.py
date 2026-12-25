@@ -25,6 +25,7 @@ NO_PROXIMITY = "Zamanca yakın başka incident yok."
 SINGLE_FINDING = "Tek bulgu; bulgular arası ilişki yok."
 FULL_LIST = "Olayların tam listesi doğrulama bölümünde."
 VERIFY_HEADING = "Doğrulanmalı:"
+WHY_HEADING = "Neden önemli?"
 DASH = "\u2013"  # en dash between two numbers or times
 BULLET = "• "  # not "-": a cell starting with "-" would be neutralized in CSV (K-49)
 
@@ -86,6 +87,11 @@ def id_list(event_ids: Sequence[str]) -> str:
     return f"{integer(len(event_ids))} olay; ilk {TEXT_ID_LIMIT}: {shown}"
 
 
+def group(incident_no: int) -> str:
+    """K-117: "Olay grubu 1 (Incident 1)"."""
+    return f"Olay grubu {incident_no} (Incident {incident_no})"
+
+
 def more(count: int, what: str) -> str:
     return f"… ve {integer(count)} {what} daha; tam liste doğrulama bölümünde."
 
@@ -96,9 +102,8 @@ def relation_sentence(
     finding_b: int,
     shared_event_ids: Sequence[str],
     gap_seconds: Decimal | None,
-    incident_a: int,
-    incident_b: int,
 ) -> str:
+    """A merging relation; temporal proximity is written per incident (proximity_sentence)."""
     pair = f"Bulgu {finding_a} {DASH} Bulgu {finding_b}"
     gap = value(gap_seconds) if gap_seconds is not None else ""
     match kind:
@@ -109,10 +114,7 @@ def relation_sentence(
         case RelationType.REPEATED_CRITICAL_BEHAVIOR:
             return f"{pair}: aynı türde kritik kanıtlar arasında {gap} sn."
         case RelationType.TEMPORAL_PROXIMITY:
-            return (
-                f"Incident {incident_a} {DASH} Incident {incident_b}: yakın zamanda oldu "
-                f"({gap} sn), ilişkisi kanıtlanmadı."
-            )
+            raise ValueError("temporal proximity does not merge; use proximity_sentence")
 
 
 def proximity_sentence(other_incident: int, gap_seconds: Decimal) -> str:

@@ -25,6 +25,7 @@ class Blocking:
     name = "Blocking"
     version = "1.0.0"
     missing_context: tuple[str, ...] = ()
+    importance = "i"
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
         gate = os.environ.get(GATE_ENV)

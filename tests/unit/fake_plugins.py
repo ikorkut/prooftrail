@@ -13,6 +13,7 @@ class Good:
     name = "Good"
     version = "1.0.0"
     missing_context: tuple[str, ...] = ("x",)
+    importance = "i"
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
         return [
@@ -27,6 +28,7 @@ class Good:
                 windows=(),
                 description="d",
                 missing_context=self.missing_context,
+                importance=self.importance,
             )
             for e in events
         ]
@@ -73,6 +75,7 @@ class ReturnsTuple(Good):
 class NoName:
     version = "1.0.0"
     missing_context: tuple[str, ...] = ()
+    importance = "i"
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
         return []
@@ -82,6 +85,11 @@ class BadMissingContext(Good):
     name = "BadMissingContext"
     # Deliberately a list: the manager must refuse it.
     missing_context = ["list", "not", "tuple"]  # type: ignore[assignment]  # noqa: RUF012
+
+
+class NoImportance(Good):
+    name = "NoImportance"
+    importance = "  "  # blank: the manager must refuse it (K-114)
 
 
 class BrokenInit(Good):

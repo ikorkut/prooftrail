@@ -74,6 +74,8 @@ def _is_valid(finding: Finding, plugin: AnalysisPlugin, index: Mapping[str, Even
         return False
     if not isinstance(finding.description, str) or not _str_tuple(finding.missing_context):
         return False
+    if not isinstance(finding.importance, str) or not finding.importance.strip():  # K-114
+        return False
     contributing, context = finding.contributing_event_ids, finding.context_event_ids
     if not _str_tuple(contributing) or not _str_tuple(context) or not contributing:
         return False

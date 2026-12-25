@@ -66,6 +66,8 @@ INVALID: dict[str, dict[str, Any]] = {
     "contributing_and_context": {"contributing_event_ids": ("E1",), "context_event_ids": ("E1",)},
     "description_not_text": {"description": None},
     "missing_context_list": {"missing_context": ["x"]},
+    "importance_empty": {"importance": " "},
+    "importance_not_text": {"importance": None},
     "frequency_without_window": {"signal": Signal(SignalType.FREQUENCY, 2)},
     "frequency_wrong_n": {
         "signal": Signal(SignalType.FREQUENCY, 3),

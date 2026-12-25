@@ -630,6 +630,7 @@ def _finding_values(
         "window_count": len(finding.windows),
         "windows_truncated": len(kept) < len(finding.windows),
         "missing_context": list(finding.missing_context),
+        "importance": finding.importance,
         "standalone_score": standalone,
     }
 
@@ -702,6 +703,7 @@ def _finding(
         ),
         description=row.description,
         missing_context=tuple(row.missing_context),
+        importance=row.importance,
     )
 
 

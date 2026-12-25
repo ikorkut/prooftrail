@@ -17,7 +17,11 @@ from prooftrail.plugins.windows import find_bursts, group_by_actor_asset
 
 class FailedThenSuccessfulLogin:
     name = "FailedThenSuccessfulLogin"
-    version = "1.1.0"  # 1.1.0: texts (K-113)
+    version = "1.2.0"  # 1.1.0: texts (K-113); 1.2.0: importance (K-114)
+    importance = (
+        "Başarısız denemelerin ardından gelen başarılı giriş, hesaba yetkisiz erişilmiş "
+        "olabileceği için öncelikle kontrol edilmelidir."
+    )
     missing_context: tuple[str, ...] = (
         "Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
     )
@@ -69,4 +73,5 @@ class FailedThenSuccessfulLogin:
             windows=(),
             description=f"Başarısız girişlerin ardından {gap_text} sn içinde başarılı giriş.",
             missing_context=self.missing_context,
+            importance=self.importance,
         )

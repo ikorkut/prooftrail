@@ -34,6 +34,10 @@
         "findings": [
           "300 sn içinde 3 başarısız giriş.",
           "Başarısız girişlerin ardından 60 sn içinde başarılı giriş."
+        ],
+        "importance": [
+          "Kısa sürede çok sayıda başarısız giriş, parola denemesine de unutulan bir parolaya da işaret edebilir.",
+          "Başarısız denemelerin ardından gelen başarılı giriş, hesaba yetkisiz erişilmiş olabileceği için öncelikle kontrol edilmelidir."
         ]
       }
     ],
@@ -43,15 +47,19 @@
       "Denemelerin kaynağı (IP, cihaz) veride yok."
     ],
     "text": [
-      "Dosyada 4 veri satırı var: 4 benzersiz olay (4 yeni, 0 daha önce kayıtlı), 0 tekrar eden satır, 0 geçersiz satır, 0 çakışan satır.",
       "İncelenecek 1 olay grubu bulundu: 1 yüksek, 0 orta, 0 düşük risk.",
       "En yüksek risk puanı 80,50 (yüksek).",
-      "Olay grubu 1 · aktör u1 · varlık LAB-01 · 80,50 (yüksek): 300 sn içinde 3 başarısız giriş. Başarısız girişlerin ardından 60 sn içinde başarılı giriş.",
-      "Puan bir olasılık değil, açıklanabilir bir risk endeksidir.",
+      "Olay grubu 1 (Incident 1) · aktör u1 · varlık LAB-01 · 80,50 (yüksek): 300 sn içinde 3 başarısız giriş. Başarısız girişlerin ardından 60 sn içinde başarılı giriş.",
+      "Neden önemli?",
+      "Olay grubu 1 (Incident 1):",
+      "• Kısa sürede çok sayıda başarısız giriş, parola denemesine de unutulan bir parolaya da işaret edebilir.",
+      "• Başarısız denemelerin ardından gelen başarılı giriş, hesaba yetkisiz erişilmiş olabileceği için öncelikle kontrol edilmelidir.",
       "Doğrulanmalı:",
       "• Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
       "• Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
-      "• Denemelerin kaynağı (IP, cihaz) veride yok."
+      "• Denemelerin kaynağı (IP, cihaz) veride yok.",
+      "Dosyada 4 veri satırı var: 4 benzersiz olay (4 yeni, 0 daha önce kayıtlı), 0 tekrar eden satır, 0 geçersiz satır, 0 çakışan satır.",
+      "Puan bir olasılık değil, açıklanabilir bir risk endeksidir."
     ]
   },
   "technical_analysis": {
@@ -71,8 +79,8 @@
           "Olayların tam listesi doğrulama bölümünde."
         ],
         "inferred": [
-          "Bulgu 1 (FailedLoginBurst 1.1.0): 300 sn içinde 3 başarısız giriş. Tek başına puanı 51,25.",
-          "Bulgu 2 (FailedThenSuccessfulLogin 1.1.0): Başarısız girişlerin ardından 60 sn içinde başarılı giriş. Tek başına puanı 74,00.",
+          "Bulgu 1 (FailedLoginBurst 1.2.0): 300 sn içinde 3 başarısız giriş. Tek başına puanı 51,25.",
+          "Bulgu 2 (FailedThenSuccessfulLogin 1.2.0): Başarısız girişlerin ardından 60 sn içinde başarılı giriş. Tek başına puanı 74,00.",
           "Şiddet (S) = 0,5: kanıtlardaki en yüksek severity 2 / 4 (3 olay).",
           "Sıklık (F) = 0,5: en yoğun pencerede 3 olay.",
           "Sıra (Q) = 1: sıra sinyali var; 1 kanıt olayı, 3 bağlam olayı.",
@@ -103,7 +111,7 @@
     },
     "versions": {
       "dataset_hash": "57a8a041694a7c613b1579c5f9dd9fc3d0c217f6bd2275f18ff2734032ea0512",
-      "rule_set_version": "CriticalSeverity@1.1.0,FailedLoginBurst@1.1.0,FailedThenSuccessfulLogin@1.1.0",
+      "rule_set_version": "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0",
       "risk_model_version": "1.0.0",
       "config_hash": "a9f61a2c1987024a92068061959fd6756c45982ea35222ebc600afb41901b615"
     },
@@ -134,22 +142,36 @@
         "components": {
           "S": {
             "value": "0.5",
-            "contributing": ["E01", "E02", "E03"],
+            "contributing": [
+              "E01",
+              "E02",
+              "E03"
+            ],
             "context": [],
             "score_without": "70.00",
             "level_without": "high"
           },
           "F": {
             "value": "0.5",
-            "contributing": ["E01", "E02", "E03"],
+            "contributing": [
+              "E01",
+              "E02",
+              "E03"
+            ],
             "context": [],
             "score_without": "74.00",
             "level_without": "high"
           },
           "Q": {
             "value": "1",
-            "contributing": ["E04"],
-            "context": ["E01", "E02", "E03"],
+            "contributing": [
+              "E04"
+            ],
+            "context": [
+              "E01",
+              "E02",
+              "E03"
+            ],
             "score_without": "51.25",
             "level_without": "medium"
           }
@@ -158,12 +180,17 @@
           {
             "finding_no": 1,
             "plugin_name": "FailedLoginBurst",
-            "plugin_version": "1.1.0",
+            "plugin_version": "1.2.0",
             "signal_type": "frequency",
             "signal_n": 3,
             "description": "300 sn içinde 3 başarısız giriş.",
+            "importance": "Kısa sürede çok sayıda başarısız giriş, parola denemesine de unutulan bir parolaya da işaret edebilir.",
             "standalone_score": "51.25",
-            "contributing_event_ids": ["E01", "E02", "E03"],
+            "contributing_event_ids": [
+              "E01",
+              "E02",
+              "E03"
+            ],
             "context_event_ids": [],
             "window_count": 1,
             "windows_truncated": false,
@@ -180,33 +207,69 @@
           {
             "finding_no": 2,
             "plugin_name": "FailedThenSuccessfulLogin",
-            "plugin_version": "1.1.0",
+            "plugin_version": "1.2.0",
             "signal_type": "sequence",
             "signal_n": null,
             "description": "Başarısız girişlerin ardından 60 sn içinde başarılı giriş.",
+            "importance": "Başarısız denemelerin ardından gelen başarılı giriş, hesaba yetkisiz erişilmiş olabileceği için öncelikle kontrol edilmelidir.",
             "standalone_score": "74.00",
-            "contributing_event_ids": ["E04"],
-            "context_event_ids": ["E01", "E02", "E03"],
+            "contributing_event_ids": [
+              "E04"
+            ],
+            "context_event_ids": [
+              "E01",
+              "E02",
+              "E03"
+            ],
             "window_count": 0,
             "windows_truncated": false,
             "windows": []
           }
         ],
         "events": [
-          {"event_id": "E01", "timestamp": "2026-01-01T10:00:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
-          {"event_id": "E02", "timestamp": "2026-01-01T10:01:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
-          {"event_id": "E03", "timestamp": "2026-01-01T10:02:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
-          {"event_id": "E04", "timestamp": "2026-01-01T10:03:00.000000Z", "source": "auth", "event_type": "login_success", "severity": 1}
+          {
+            "event_id": "E01",
+            "timestamp": "2026-01-01T10:00:00.000000Z",
+            "source": "auth",
+            "event_type": "login_failed",
+            "severity": 2
+          },
+          {
+            "event_id": "E02",
+            "timestamp": "2026-01-01T10:01:00.000000Z",
+            "source": "auth",
+            "event_type": "login_failed",
+            "severity": 2
+          },
+          {
+            "event_id": "E03",
+            "timestamp": "2026-01-01T10:02:00.000000Z",
+            "source": "auth",
+            "event_type": "login_failed",
+            "severity": 2
+          },
+          {
+            "event_id": "E04",
+            "timestamp": "2026-01-01T10:03:00.000000Z",
+            "source": "auth",
+            "event_type": "login_success",
+            "severity": 1
+          }
         ]
       }
     ],
     "relations": [
       {
+        "relation_no": 1,
         "finding_a": 1,
         "finding_b": 2,
         "type": "shared_evidence",
         "merges": true,
-        "shared_event_ids": ["E01", "E02", "E03"],
+        "shared_event_ids": [
+          "E01",
+          "E02",
+          "E03"
+        ],
         "gap_seconds": null
       }
     ]

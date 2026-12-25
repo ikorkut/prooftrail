@@ -103,6 +103,7 @@ class FindingRow(Base):
     window_count: Mapped[int] = mapped_column(Integer)
     windows_truncated: Mapped[bool] = mapped_column()
     missing_context: Mapped[list[Any]] = mapped_column(JSON)
+    importance: Mapped[str] = mapped_column(String)  # K-114
     standalone_score: Mapped[Decimal] = mapped_column(DecimalText)
 
 
