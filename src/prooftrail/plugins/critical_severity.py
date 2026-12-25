@@ -10,7 +10,7 @@ CRITICAL = 4
 
 class CriticalSeverity:
     name = "CriticalSeverity"
-    version = "1.0.0"
+    version = "1.1.0"  # 1.1.0: texts (K-113)
     missing_context: tuple[str, ...] = ("Olayın yetkili bir işlem olup olmadığı bilinmiyor.",)
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
@@ -24,10 +24,7 @@ class CriticalSeverity:
                 contributing_event_ids=(event.event_id,),
                 context_event_ids=(),
                 windows=(),
-                description=(
-                    f"{event.actor} / {event.asset_id}: severity 4 olay ({event.event_type}). "
-                    "Saldırı iddiası değil, kritik olay gözlemi."
-                ),
+                description=f"Severity 4 olay ({event.event_type}).",
                 missing_context=self.missing_context,
             )
             for event in events

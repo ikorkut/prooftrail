@@ -10,14 +10,14 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from datetime import timedelta
 
-from prooftrail.domain import Event, Finding, Signal, SignalType
+from prooftrail.domain import Event, Finding, Signal, SignalType, seconds_between
 from prooftrail.plugins.base import PluginConfig
 from prooftrail.plugins.windows import find_bursts, group_by_actor_asset
 
 
 class FailedThenSuccessfulLogin:
     name = "FailedThenSuccessfulLogin"
-    version = "1.0.0"
+    version = "1.1.0"  # 1.1.0: texts (K-113)
     missing_context: tuple[str, ...] = (
         "Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
     )
@@ -55,7 +55,9 @@ class FailedThenSuccessfulLogin:
         return findings
 
     def _finding(self, success: Event, latest: Event, context: tuple[Event, ...]) -> Finding:
-        gap = (success.timestamp - latest.timestamp).total_seconds()
+        gap = seconds_between(latest.timestamp, success.timestamp)
+        gap_text = str(int(gap) if gap == gap.to_integral_value() else gap.normalize())
+        gap_text = gap_text.replace(".", ",")  # Turkish decimal comma (K-111)
         return Finding(
             plugin_name=self.name,
             plugin_version=self.version,
@@ -65,9 +67,6 @@ class FailedThenSuccessfulLogin:
             contributing_event_ids=(success.event_id,),
             context_event_ids=tuple(e.event_id for e in context),
             windows=(),
-            description=(
-                f"{success.actor} / {success.asset_id}: ardışık başarısız girişlerden sonra "
-                f"{gap:g} sn içinde başarılı giriş."
-            ),
+            description=f"Başarısız girişlerin ardından {gap_text} sn içinde başarılı giriş.",
             missing_context=self.missing_context,
         )

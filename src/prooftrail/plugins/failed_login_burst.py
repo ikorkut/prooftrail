@@ -9,10 +9,10 @@ from prooftrail.plugins.windows import find_bursts, group_by_actor_asset
 
 class FailedLoginBurst:
     name = "FailedLoginBurst"
-    version = "1.0.0"
+    version = "1.1.0"  # 1.1.0: texts (K-113)
     missing_context: tuple[str, ...] = (
         "Denemelerin kaynağı (IP, cihaz) veride yok.",
-        "Parolanın veya hesabın gerçekten hedeflenip hedeflenmediği bilinmiyor.",
+        "Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
     )
 
     def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
@@ -30,12 +30,16 @@ class FailedLoginBurst:
                         contributing_event_ids=tuple(e.event_id for e in burst.events),
                         context_event_ids=(),
                         windows=burst.windows,
-                        description=(
-                            f"{actor} / {asset_id}: {config.window_seconds} sn içinde "
-                            f"{burst.n} başarısız giriş (en yoğun pencere; "
-                            f"{len(burst.windows)} pencere)."
-                        ),
+                        description=describe(config.window_seconds, burst.n, len(burst.windows)),
                         missing_context=self.missing_context,
                     )
                 )
         return findings
+
+
+def describe(window_seconds: int, n: int, window_count: int) -> str:
+    """K-113; actor and asset are written by the report heading, not here."""
+    text = f"{window_seconds} sn içinde {n} başarısız giriş"
+    if window_count > 1:
+        text += f" (en yoğun pencere; toplam {window_count:,} pencere)".replace(",", ".")
+    return text + "."

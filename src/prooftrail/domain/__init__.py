@@ -21,6 +21,7 @@ from prooftrail.domain.correlation import (
 from prooftrail.domain.events import EVENT_FIELDS, TEXT_FIELDS, Event, format_utc
 from prooftrail.domain.findings import Finding, Signal, SignalType, Window
 from prooftrail.domain.imports import Counters, ImportRecord, ImportWarning, RowIssue
+from prooftrail.domain.report import ComponentLevels, ReportFormat, ReportInput
 from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "MERGING_RELATIONS",
     "TEXT_FIELDS",
     "ComponentEvidence",
+    "ComponentLevels",
     "CorrelationResult",
     "Counters",
     "Event",
@@ -43,6 +45,8 @@ __all__ = [
     "JobErrorCode",
     "JobStatus",
     "RelationType",
+    "ReportFormat",
+    "ReportInput",
     "RiskLevel",
     "RiskResult",
     "RowIssue",

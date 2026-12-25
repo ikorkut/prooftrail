@@ -47,7 +47,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "analysis": LEAF,
     "correlation": LEAF,
     "risk": LEAF,
-    "reporting": LEAF,
+    "reporting": frozenset({"domain"}),  # K-109: only the domain
     "persistence": frozenset({"domain"}),
     # "core tüm modülleri birleştirir" — every unit except the API above it.
     "core": frozenset(UNITS) - {"core", "api"},
@@ -57,12 +57,11 @@ ALLOWED: dict[str, frozenset[str]] = {
     "logging_setup": frozenset({ROOT}),
 }
 
-# Imports that break the §3.3 table but exist in the code. Each one is named exactly
-# (importing module, imported module) and waits for the project owner's decision.
-PENDING: frozenset[tuple[str, str]] = frozenset(
+# Exceptions to the table, each one named exactly (importing module, imported module).
+EXCEPTIONS: frozenset[tuple[str, str]] = frozenset(
     {
-        # Analysis Engine runs plugins, so it needs their interface (AnalysisPlugin,
-        # PluginConfig). Not written in §3.3; asked in session 3, part 2.
+        # K-108: Analysis Engine runs plugins, so it may import their interface only
+        # (AnalysisPlugin, PluginConfig); not the Plugin Manager or a plugin.
         ("prooftrail.analysis.engine", "prooftrail.plugins.base"),
     }
 )
@@ -125,7 +124,7 @@ def violations(files: list[Path]) -> list[str]:
             if not internal(target):
                 continue
             other = unit_of(target)
-            if other == unit or other in ALLOWED[unit] or (this, target) in PENDING:
+            if other == unit or other in ALLOWED[unit] or (this, target) in EXCEPTIONS:
                 continue
             found.append(f"{where}: {unit} → {target}")
     return found
@@ -144,10 +143,10 @@ def test_imports_follow_the_dependency_table() -> None:
     assert violations(source_files()) == []
 
 
-def test_pending_exceptions_still_exist() -> None:
-    """An exception that is no longer in the code must be removed from PENDING."""
+def test_exceptions_still_exist() -> None:
+    """An exception that is no longer in the code must be removed from EXCEPTIONS."""
     seen = {(module_name(p), t) for p in source_files() for _, t in imported_modules(p)}
-    assert seen >= PENDING
+    assert seen >= EXCEPTIONS
 
 
 # --- the checker itself finds what §3.3 forbids --------------------------------------------
@@ -176,6 +175,8 @@ FORBIDDEN = [
     ("risk/x.py", "from prooftrail.correlation import correlate", "risk → prooftrail.correlation"),
     ("reporting/x.py", "from prooftrail.persistence import Database", "reporting → prooftrail."),
     ("reporting/x.py", "from prooftrail.core import JobService", "reporting → prooftrail.core"),
+    ("reporting/x.py", "from prooftrail.config import Settings", "reporting → prooftrail.config"),
+    ("reporting/x.py", "from prooftrail.risk import level_for", "reporting → prooftrail.risk"),
     (
         "persistence/x.py",
         "from prooftrail.config import Settings",
@@ -212,7 +213,7 @@ def test_checker_reports_forbidden_imports(
 def test_checker_accepts_allowed_imports(fake_src: Path) -> None:
     path = fake_src / "reporting" / "x.py"
     path.write_text(
-        "import json\nfrom prooftrail.domain import Finding\nfrom prooftrail.config import S\n"
+        "import json\nfrom prooftrail.domain import Finding\n"
         "from . import y\nfrom .y import z\nfrom prooftrail.reporting.y import w\n",
         encoding="utf-8",
     )

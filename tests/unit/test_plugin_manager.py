@@ -21,7 +21,7 @@ def test_builtin_plugins_load_sorted_by_name() -> None:
 
 def test_rule_set_version() -> None:
     assert (
-        rule_set_version(load_plugins(BUILTIN)) == "CriticalSeverity@1.0.0,FailedLoginBurst@1.0.0"
+        rule_set_version(load_plugins(BUILTIN)) == "CriticalSeverity@1.1.0,FailedLoginBurst@1.1.0"
     )
 
 

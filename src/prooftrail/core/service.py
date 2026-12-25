@@ -27,7 +27,8 @@ from prooftrail.core.errors import (
     ShuttingDownError,
 )
 from prooftrail.core.pipeline import Pipeline, Upload
-from prooftrail.domain import FileFormat, JobErrorCode, JobStatus
+from prooftrail.core.report import render_report, report_input
+from prooftrail.domain import FileFormat, JobErrorCode, JobStatus, ReportFormat
 from prooftrail.ingest import precheck
 from prooftrail.logging_setup import error_location, get_logger, log_event
 from prooftrail.persistence import DATABASE_ERRORS, Database, InvalidTransitionError, JobRecord
@@ -141,6 +142,10 @@ class JobService:
         if record.status is not JobStatus.COMPLETED:
             raise JobNotFinishedError(job_id)
         return record
+
+    def report(self, job_id: str, report_format: ReportFormat) -> bytes:
+        """The three-layer report of a completed job (K-109, K-110); 409 cases as above."""
+        return render_report(report_input(self._db, self.require_completed(job_id)), report_format)
 
     def _effective(self, record: JobRecord) -> JobRecord:
         with self._lock:

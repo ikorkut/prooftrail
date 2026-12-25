@@ -559,3 +559,19 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   istisna olarak geçiriyor ve karar proje sahibine soruldu.
 - **Eksik test denetimi:** Gereksinimlerdeki 53 testin her biri gerçek testlerle eşleştirildi.
   2. oturumdan eksik kalan tek test buydu. "2. oturum tamamlandı" ifadesi bu yüzden düzeltildi.
+
+### 2. parça B: üç katmanlı rapor
+
+- **Üç katman:** Rapor aynı bilgiyi üç düzeyde veriyor. *Yönetici özeti* kısa: kaç satır
+  okundu, kaç olay grubu bulundu, en yüksek puan ne, neyin doğrulanması gerekiyor. *Teknik
+  analiz* her olay grubu için ne gözlendiğini, ne çıkarıldığını ve neyin bilinmediğini anlatıyor.
+  *Doğrulama* bölümünde bütün kanıt kimlikleri, kesin değerler ve hash'ler var.
+- **Hesap tekrarlanmıyor:** Üç katman da aynı kayıtlardan yazılıyor; puanlar ve seviyeler
+  kopyalanıyor, yeniden hesaplanmıyor. Bir test bütün örneklerde üçünün aynı olduğunu sınıyor.
+- **Bulgu yoksa:** "Tanımlı kurallara uyan bulgu yok" yazılıyor. "Güvenli" ya da "sorun yok"
+  denmiyor, çünkü kuralların görmediği bir şey olabilir.
+- **Dil:** Rapor saldırı ya da "şu, şuna yol açtı" gibi bir iddia içermiyor; bir test bunu
+  yasak kelimelerle denetliyor.
+- **CSV ve Excel:** Dosyanın başında Excel'in Türkçe karakterleri doğru göstermesini sağlayan
+  bir işaret (BOM) var. Formül gibi başlayan hücrelerin başına `'` ekleniyor. Çok uzun kimlik
+  listeleri Excel'in hücre sınırında kesiliyor ve bu ayrı bir sütunda yazıyor; tam liste JSON'da.
