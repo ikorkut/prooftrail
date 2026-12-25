@@ -258,3 +258,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 678 passed; ruff ve mypy temiz. Yeni: `tests/integration/test_core_jobs.py` (18), persistence'a 3, `tests/unit/test_logging_setup.py` (4), config'e 4 doğrulama durumu. |
 | Gözlem | T-36'nın import sınır testi (`ast` taraması, K-56) depoda yok; 2. oturum hedeflerindeydi. Bu parçanın kapsamı dışında, proje sahibine bildirildi. |
 | Commit | Commit A (bu kayıtla aynı commit; testler, ruff ve mypy temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
+
+## Kayıt 018 — 25 Aralık 2026 · 3. oturum, 1. parça B: açılış, kilit, çökme ve süreç testleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Açılış sırası (klasör, kilit, tmp denetimi, şema, kurtarma, geçici dosya temizliği, işçi), çıkış kodları, düzgün kapanışta kilidin bırakılması. T-15, T-47, T-48 gerçek ayrı süreçlerle. |
+| Kararlar | Kayıt 017'deki onaylar; açılış K-106 olarak işlendi. Kilit tanıtıcısının süreç boyunca açık tutulması **Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi): tanıtıcı ham dosya tanımlayıcısı (int), çöp toplayıcı kapatamıyor; bunu gösteren test var (referanslar silinip `gc.collect()` çağrıldıktan sonra başka bir süreç kilidi alamıyor). |
+| Test düzeni | `tests/integration/core_harness.py` uygulamayı API'siz, giriş noktasının kullanacağı `start_or_exit` ile ayrı bir süreç olarak açıyor (SIGTERM → düzgün kapanış). İşi `running`'de tutmak için bir test eklentisi (`blocking_plugin.py`), süreçler arasında bir işaret klasörüyle bekliyor. Durumlar test tarafında salt okunur sqlite3 bağlantısıyla okunuyor. |
+| Hata / düzeltme | (1) Süreç içi testler 5 kez çalıştırılınca bir kez düştü. Kök neden yapay gecikmeyle gösterildi: `job_queued` logu iş işçiye verildikten sonra yazılıyordu, işçinin `job_started` logu önce düşebiliyordu (A'daki kod hatası, log sırası yanıltıcıydı). Log artık işçiye vermeden önce, kilit altında yazılıyor; aynı gecikmeyle test geçiyor. (2) 40 tekrarda 2 düşüş daha: son durum veritabanına yazıldıktan hemen sonra yükleme dosyası silinmeden test dosyaya bakıyordu (test hatası; K-16 "iş sonunda silinir" diyor). Üç iddia "dosya silinene kadar bekle" yapıldı; silme yapay olarak 0,3 sn geciktirilince de geçiyor. (3) T-15 testinin yardımcısı `upload-folder.tmp` klasörünü yükleme dosyası sayıyordu; test düzeltildi. (4) Ruff: liste birleştirme. |
+| Doğrulama | İki bilinçli bozma denendi ve geri alındı: kilit alınmayınca T-47 ve çöp toplayıcı testi; kurtarma ve temizlik kilitten önce yapılınca T-47 düştü. |
+| Kararlılık | Süreç testleri (`test_core_process.py`, 5 test) art arda 5 kez: 5/5, 5/5, 5/5, 5/5, 5/5 (5,51-6,61 sn). Süreç içi core testleri (`test_core_jobs.py` + `test_core_startup.py`, 25 test) düzeltmeden sonra art arda 20 kez: 20'de 20 geçti (3,91-18,59 sn; süre farkı çoğunlukla T-30'un yoğun verisi ve makinedeki yük). |
+| Test | `.venv/bin/pytest` → 690 passed; ruff ve mypy temiz. |
+| Commit | Commit B (bu kayıtla aynı commit; testler, ruff ve mypy temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |

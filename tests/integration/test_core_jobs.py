@@ -124,7 +124,8 @@ def test_job_runs_to_completed(
     record = core.wait(job_id)
     assert record.status is JobStatus.COMPLETED and record.error_code is None
     assert record.rule_set_version and record.config_hash == core.settings.config_hash
-    assert not upload.exists()  # deleted at the end of the job (K-16)
+    # Deleted at the end of the job (K-16), just after the final status is written.
+    wait_until(lambda: not upload.exists(), what="upload deleted")
     stored = core.db.load_analysis(job_id)
     assert [r.score for r in stored.risk.incidents] == [Decimal("80.50")]
     assert core.db.get_batch(record.batch_id or 0).counters.new_events == 5
@@ -176,7 +177,7 @@ def test_t14_database_error_fails_the_job(
     assert record.status is JobStatus.FAILED
     assert (record.error_code, record.error_detail) == ("DATABASE_ERROR", "OperationalError")
     assert result_rows_of(core.db, job_id) == 0
-    assert not upload.exists()
+    wait_until(lambda: not upload.exists(), what="upload deleted")
     assert "disk is full" not in logs.text and "UPDATE" not in logs.text
 
 
@@ -314,7 +315,7 @@ def test_graceful_shutdown_closes_queued_now_and_running_at_next_step(
     stopper.start()
     # The queued job is closed at once; the running one is still in its step.
     assert core.wait(queued).error_code == JobErrorCode.INTERRUPTED
-    assert not queued_upload.exists()
+    wait_until(lambda: not queued_upload.exists(), what="queued upload deleted")
     assert core.service.job_status(running).status is JobStatus.RUNNING
     release(gate)
     stopper.join(timeout=30)

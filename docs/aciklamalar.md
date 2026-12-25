@@ -529,3 +529,21 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Loglar:** Hangi işte ne olduğu ve hatanın türü yazılıyor. Olayların içeriği (kullanıcı adı,
   zaman gibi) ve hata mesajları yazılmıyor. İç hatalarda hatanın kodda hangi satırda olduğu da
   yazılıyor.
+
+### 1. parça B: açılış, kilit ve çökme
+
+- **Açılış sırası:** Önce ayarlar ve eklentiler okunuyor; bir sorun varsa diske hiç dokunmadan
+  anlaşılır bir mesajla kapanıyor. Sonra veritabanı klasörü hazırlanıyor ve bir kilit alınıyor.
+  Kilit alındıktan sonra yarım kalmış işler "kesildi" olarak işaretleniyor ve geçici klasördeki
+  artık yükleme dosyaları siliniyor.
+- **Kilit neden var?** Aynı veritabanıyla ikinci bir kopya açılırsa birincinin çalışan işini
+  "kesildi" yapabilir ve dosyalarını silebilirdi. Kilit bunu önlüyor: ikinci kopya hiçbir şeye
+  dokunmadan "Bu veritabanını başka bir ProofTrail kopyası kullanıyor" diyerek kapanıyor.
+- **Kilit kendiliğinden düşmüyor:** Kilit, Python'un çöp toplayıcısının kapatamayacağı bir
+  biçimde tutuluyor; uygulama çalıştığı sürece kilit de duruyor. Uygulama çökerse işletim sistemi
+  kilidi bırakıyor ve uygulama yeniden açılabiliyor.
+- **Geçici klasör:** Yalnızca uygulamanın kendi `tmp/` klasöründeki `upload-...tmp` dosyaları
+  siliniyor. `tmp/` başka bir yere giden bir kısayolsa (sembolik bağ) uygulama açılmıyor; böylece
+  başka bir klasördeki dosyalar yanlışlıkla silinmiyor.
+- **Testler gerçek süreçlerle:** Uygulama ayrı bir süreç olarak başlatılıp `kill -9` ile
+  öldürüldü, yeniden açıldı, ikinci kopya denendi. Bu testler art arda 5 kez çalıştırıldı.

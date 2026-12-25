@@ -95,6 +95,8 @@ class JobService:
             with self._lock:
                 self._refuse_if_needed()  # again: the state may have changed during precheck
                 job_id = self._db.create_job()
+                # Logged before the hand-over, so it always precedes the worker's job_started.
+                log_event(_log, logging.INFO, "job_queued", job_id)
                 try:
                     future = self._executor.submit(self._run, job_id, upload)
                 except Exception as exc:
@@ -113,7 +115,6 @@ class JobService:
         except BaseException:
             _delete(upload_path)
             raise
-        log_event(_log, logging.INFO, "job_queued", job_id)
         return job_id
 
     def _refuse_if_needed(self) -> None:
