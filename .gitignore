@@ -5,3 +5,17 @@ revizyon.txt
 
 # Organizatörün harici veri paketi
 data/external/
+
+# Çalışma verisi: veritabanı, kilit dosyası, geçici yüklemeler (K-53, K-62). Yalnızca kökteki data/.
+/data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

@@ -104,3 +104,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | K-09, K-21, K-29, K-41, K-53 değişti (eski metin korundu); K-01, K-13, K-30, K-36 netleşti; K-58…K-63 eklendi. T-25 değişti; T-38…T-53 eklendi. T-46 (300. saniye sınırı) Claude Code'un önerisidir, revizyonda ayrı bir test olarak geçmiyordu. Tasarım dondu (K-63). |
 | Test | Kod yok, otomatik test yok. |
 | Commit | Revizyon belge commit'i (proje sahibinin diff onayından sonra). |
+
+## Kayıt 006 — 25 Aralık 2026 · 2. oturum, 1. parça: proje iskeleti (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Python sürümünü K-20 ile karşılaştırmak; sanal ortam, `pyproject.toml`, sabit bağımlılıklar ve §3.2'deki boş paket yapısını kurmak; pytest, ruff ve mypy'yi çalışır hale getirmek. Analiz kodu yazılmayacak. |
+| Prompt özeti | Önce dört belgeyi oku, kısa planı göster ve onay bekle; emin olunmayan değeri tahmin etme, sor; iki ayrı commit öner (iskelet, beklenen sonuçlar). |
+| Claude Code'un sorduğu | Plandan önce sekiz soru: Python sürümü (3.12 yok; 3.13 ve 3.14.7 var), türetilmiş beklenen değerler, S/F context kümesi, çevrilen zaman sayımı, fazla alan uyarısı, neden kodları, "veri yok" uyarısı, branch. |
+| Karar | Proje sahibi planı onayladı. Python 3.14 seçildi, K-20 güncellendi (Docker ve CI da 3.14). httpx yerine httpx2 2.18.2 kullanılacak (aşağıdaki httpx2 satırı). Diğer yanıtlar 2. commit'te (beklenen sonuçlar) K-64 ve sonrası olarak işlenecek. `.gitignore`'da `data/` yerine `/data/` istendi. İki commit de main'e. |
+| Öneri / değişiklik | `ruff format`, Markdown belgelerindeki kod bloklarını da biçimlendirmek istedi; `*.md` ruff kapsamı dışına alındı. İki uzun docstring kısaltıldı. |
+| httpx2 | Kurulumda Starlette'in `TestClient`'ı httpx ile kullanımdan kaldırma uyarısı verdi ("install `httpx2` instead"). Claude Code httpx'i değiştirmeyip konuyu 3. oturuma bırakmayı önerdi. Claude sohbetindeki inceleme (Claude uygulaması; model kaydedilmedi) bunu "sürüm uyumsuzluğu" olarak sundu: Starlette 1.11.2 httpx için `>=0.27.0,<0.29.0` istiyor, bizim 0.29.0 dışarıda. Claude Code paket bilgisini okuyunca bu kısıtın yalnızca `starlette[full]` ekinde (`extra == 'full'`) geçtiğini buldu; o ek kurulu değildi, `pip check` sorun bulmadı, yani gerçek bir çakışma yoktu. Ayrıca doğrulandı: httpx2 2.18.2 PyPI'da (kaynak github.com/pydantic/httpx2, 23.12.2026'da yayımlandı); başka hiçbir paket httpx'e zorunlu bağlı değil; httpx2'nin getirdiği httpcore2 ve truststore yalnızca geliştirme grubundan geliyor (yalnızca çalışma bağımlılıklarıyla kurulan ayrı bir ortamda yoklar). Geçiş gerekçesi: kullanımdan kaldırma uyarısı ve Starlette'in httpx2'ye geçmesi. Kararı proje sahibi verdi. |
+| Test | Temiz `.venv` sıfırdan kuruldu (`pip install -e ".[dev]"`). `.venv/bin/pytest` → 13 passed; `.venv/bin/ruff check .` → All checks passed; `.venv/bin/ruff format --check .` → 18 files already formatted; `.venv/bin/mypy` → Success: no issues found in 18 source files; `pip check` → No broken requirements found. `python -W error` ile TestClient denemesi: kullanılan kütüphane httpx2, uyarı yok. |
+| Commit | İskelet commit'i (proje sahibinin diff onayından sonra). |

@@ -216,7 +216,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 
 | Rehber alanı | ProofTrail karşılığı | Kanıt |
 |---|---|---|
-| Python / OOP | Python 3.12, tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
+| Python / OOP | Python 3.14 (K-20, 2. oturumda değişti), tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
 | REST API | FastAPI, §5.6 uçları, sabit hata gövdesi (K-40) | T-16 |
 | Veritabanı | SQLite + SQLAlchemy 2.x, kalıcı geçmiş ve tekrar kontrolü | T-02, T-11 |
 | Eklenti mimarisi | 3 eklenti, Protocol arayüzü, TOML ile yükleme (K-39) | T-28 |

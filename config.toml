@@ -1,0 +1,21 @@
+# ProofTrail configuration (ARCHITECTURE.md §10, K-39).
+# [analysis] and [plugins] affect results and are hashed into config_hash (K-44).
+
+[server]
+host = "127.0.0.1"       # In Docker 0.0.0.0; the port is published only on 127.0.0.1 (K-38)
+port = 8000
+max_upload_mb = 10       # K-37
+
+[database]
+url = "sqlite:///./data/prooftrail.db"   # lock: ./data/prooftrail.lock, temp dir: ./data/tmp/ (K-53, K-62)
+
+[analysis]
+window_seconds = 300
+failed_login_threshold = 3
+
+[plugins]
+enabled = [
+  "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
+  "prooftrail.plugins.critical_severity:CriticalSeverity",
+  "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
+]

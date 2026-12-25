@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prooftrail"
+version = "0.1.0.dev0"
+description = "Local analysis platform for synthetic security events with explainable, evidence-backed risk scores."
+requires-python = ">=3.14,<3.15"
+# K-20: only approved runtime dependencies, pinned exactly.
+# Transitive pins live in constraints.txt.
+dependencies = [
+    "fastapi==0.168.4",
+    "uvicorn==0.58.0",
+    "sqlalchemy==2.1.10",
+    "python-multipart==0.0.37",
+]
+
+[project.optional-dependencies]
+# K-20: approved development dependencies, pinned exactly.
+dev = [
+    "pytest==9.2.0",
+    "httpx2==2.18.2",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+markers = [
+    "slow: long-running tests such as the 10 MB timing test (K-57); deselect with -m 'not slow'",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+src = ["src", "tests"]
+# Design documents are not code; keep their snippets out of lint and format.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"

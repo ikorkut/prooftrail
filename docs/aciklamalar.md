@@ -47,8 +47,8 @@ tek kullanıcı, küçük dosyalar ve 10 gün var. Bu yüzden **modüler monolit
 Modüller birbirine sıkı bağlı olmadığından gerekirse ileride ayrılabilir.
 
 ### Teknoloji seçimleri
-- **Python 3.12, FastAPI, SQLite + SQLAlchemy (K-20):** FastAPI gelen veriyi kendisi
-  doğruluyor ve API belgesini otomatik üretiyor. SQLite ayrı bir sunucu istemiyor, tek
+- **Python, FastAPI, SQLite + SQLAlchemy (K-20):** Python sürümü 2. oturumda 3.12'den 3.14'e
+  değişti (2. oturum bölümüne bakın). FastAPI gelen veriyi kendisi doğruluyor ve API belgesini otomatik üretiyor. SQLite ayrı bir sunucu istemiyor, tek
   dosyada çalışıyor. SQLAlchemy ileride PostgreSQL'e geçmeyi kolaylaştırıyor.
 - **Arka planda tek işçi (K-21):** Dosya yüklenince kullanıcı beklemiyor, hemen bir iş numarası
   alıyor. Analizi uygulamanın içindeki tek bir işçi sırayla yapıyor; aynı anda en fazla bir
@@ -286,3 +286,34 @@ Ayrıntılar:
 - **Puanlar yeniden hesaplandı:** Revizyondaki sekiz örneğin puanları formülle tek tek yeniden
   hesaplandı; hepsi tuttu. Bir uyarı: 10:05'teki kritik olay bir "başarısız giriş" olsaydı
   denemelere katılır ve puan 91,88 çıkardı. Bu yüzden testlerde olay türü açıkça yazılıyor.
+
+## 2. oturum — 25 Aralık 2026
+
+### 1. parça: proje iskeleti
+
+- **Python 3.14 (K-20 değişti):** Tasarımda Python 3.12 yazıyordu, ama geliştirme makinesinde
+  3.12 yok, 3.14.7 var. Onaylı paketlerin hepsi 3.14'te kuruldu; kısa bir denemeyle FastAPI'ye
+  dosya yükleme ve SQLite bağlantısı çalıştırıldı. Proje sahibi 3.14'ü seçti; Docker ve CI da
+  aynı sürümü kullanacak. Tasarım donmuş olduğu için bu değişiklik karar kaydına eski metniyle
+  birlikte işlendi.
+- **Sanal ortam (`.venv`):** Projenin paketleri bilgisayarın geneline değil, proje klasöründeki
+  ayrı bir ortama kuruldu. Böylece başka projelerle karışmıyor. Klasör git'e girmiyor.
+- **Sabit sürümler:** `pyproject.toml` yalnızca onaylı paketleri (K-20) tam sürümleriyle yazıyor.
+  Bu paketlerin kendi ihtiyaç duyduğu paketler (`constraints.txt`) de sabitlendi. Böylece aynı
+  kurulum bir ay sonra da aynı sürümleri getiriyor. Kurulum komutu:
+  `pip install -e ".[dev]" -c constraints.txt`.
+- **Boş paket yapısı:** `src/prooftrail` altında mimarideki on modülün klasörü açıldı. İçlerinde
+  yalnızca ne iş yapacaklarını söyleyen birer satır var; analiz kodu yok. `config.toml`
+  mimarideki örnekle aynı.
+- **Araçlar:** `pytest` testleri çalıştırıyor, `ruff` kod biçimini ve olası hataları, `mypy` tip
+  tutarlılığını denetliyor. Şimdilik tek test, bütün modüllerin içe aktarılabildiğini sınıyor.
+  Belgelerdeki kod örnekleri `ruff` denetiminin dışında tutuldu; onlar çalışan kod değil.
+- **httpx yerine httpx2 (K-20 değişti):** Testlerde API'yi gerçek bir sunucu açmadan çağıran
+  "test istemcisi" httpx adlı pakete dayanıyordu. Starlette (FastAPI'nin altındaki kütüphane)
+  bu pakete artık "kullanımdan kalktı, httpx2 kurun" uyarısı veriyor. Proje sahibi httpx2'ye
+  geçmeye karar verdi. httpx2'nin yanında gelen iki paket (httpcore2, truststore) yalnızca
+  geliştirme ortamına kuruluyor; çalışan uygulamada yok. Bu ayrı bir boş ortamda denenerek
+  doğrulandı. Geçişten sonra uyarı kayboldu.
+- **`.gitignore`:** Çalışma sırasında oluşan veritabanı ve geçici dosyalar kökteki `data/`
+  klasöründe. `/data/` yazıldı; böylece alt klasörlerde `data` adlı başka bir klasör varsa
+  etkilenmiyor.
