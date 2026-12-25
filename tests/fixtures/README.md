@@ -38,8 +38,9 @@ cases[]                       bir testin alt durumları (örn. 300s / 301s)
   eklenti, sinyal ve kanıt kimlikleriyle eşleştirir.
 - **İlişkiler** `{a, b, type, merges, shared_event_ids | gap_seconds}`. Liste tamdır ve sırasız
   karşılaştırılır: listede olmayan doğrudan ilişki beklenmez (K-59).
-- **Puanlar** iki ondalıklı metindir (`"80.50"`, Decimal, K-33). Seviye adları belgedeki gibidir
-  (düşük / orta / yüksek, K-34). `score_without` S, F, Q sırayla sıfırlanınca çıkan puanlardır.
+- **Puanlar** iki ondalıklı metindir (`"80.50"`, Decimal, K-33). Seviyeler kod ve API değerleriyle
+  yazılır: `low` / `medium` / `high`; rapor metnindeki karşılıkları düşük / orta / yüksek (K-34).
+  `score_without` S, F, Q sırayla sıfırlanınca çıkan puanlardır.
 - **risk_evidence** S, F, Q için `{value, contributing, context}`. S ve F'de context her zaman
   boştur (K-65). F'nin `value`'su F = 1 − 2^(−(n−1)/2) değeridir (n = 3 → 0.5).
 - Bir alan yoksa o değer o testte beklenmiyor demektir; test yalnızca yazılan alanları karşılaştırır.

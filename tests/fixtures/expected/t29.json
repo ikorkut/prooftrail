@@ -10,19 +10,19 @@
       "levels": [
         {
           "score": "39.99",
-          "level": "düşük"
+          "level": "low"
         },
         {
           "score": "40.00",
-          "level": "orta"
+          "level": "medium"
         },
         {
           "score": "69.99",
-          "level": "orta"
+          "level": "medium"
         },
         {
           "score": "70.00",
-          "level": "yüksek"
+          "level": "high"
         }
       ],
       "provenance": {

@@ -17,7 +17,7 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 EXPECTED = sorted((FIXTURES / "expected").glob("*.json"))
 COUNTERS = ("new_events", "reused_events", "duplicate_rows", "invalid_rows", "conflict_rows")
 PROVENANCE = {"doc", "derived"}
-LEVELS = {"düşük", "orta", "yüksek"}
+LEVELS = {"low", "medium", "high"}  # K-34: code/API values
 SIGNALS = {"none", "frequency", "sequence"}
 RELATIONS = {
     "shared_evidence",

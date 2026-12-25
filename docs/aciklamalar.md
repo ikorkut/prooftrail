@@ -342,3 +342,10 @@ Ayrıntılar:
   eşit mi, CSV ile JSON aynı mı, bulgular gerçekten var olan olaylara mı dayanıyor. Analiz kodunu
   sınamıyor; o kod henüz yok.
 
+### 2. parça: seviye adları
+
+- **Seviyeler iki dilde (K-34 netleşti):** Kodda ve API'de risk seviyeleri İngilizce yazılıyor:
+  `low`, `medium`, `high`. Kullanıcının okuduğu rapor metninde Türkçe karşılıkları (düşük, orta,
+  yüksek) görünüyor. Bu, "kod İngilizce, metin Türkçe" kuralıyla (K-43) uyumlu. Beklenen sonuç
+  dosyalarında yalnızca etiketin adı değişti; hiçbir puan veya sınır değişmedi.
+

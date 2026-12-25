@@ -64,14 +64,14 @@
                   "B"
                 ],
                 "score": "51.25",
-                "level": "orta"
+                "level": "medium"
               },
               {
                 "findings": [
                   "K"
                 ],
                 "score": "70.00",
-                "level": "yüksek"
+                "level": "high"
               }
             ]
           }

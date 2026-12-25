@@ -59,14 +59,14 @@
                   "ManualA"
                 ],
                 "score": "35.00",
-                "level": "düşük"
+                "level": "low"
               },
               {
                 "findings": [
                   "ManualB"
                 ],
                 "score": "35.00",
-                "level": "düşük"
+                "level": "low"
               }
             ]
           }
