@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from decimal import Decimal
+from decimal import Context, Decimal
 from enum import StrEnum
 
 from prooftrail.domain.findings import Finding
@@ -26,11 +26,14 @@ MERGING_RELATIONS = frozenset(
 )
 
 
+_EXACT = Context(prec=40)
+
+
 def seconds_between(earlier: datetime, later: datetime) -> Decimal:
     """Exact difference in seconds, microseconds kept (K-84): 120 s -> Decimal('120')."""
     delta: timedelta = later - earlier
     micro = (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
-    return Decimal(micro) / Decimal(1_000_000)
+    return _EXACT.divide(Decimal(micro), Decimal(1_000_000))  # independent of the global context
 
 
 @dataclass(frozen=True, slots=True)

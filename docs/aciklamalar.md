@@ -462,3 +462,19 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Test:** Önceden onaylanan beklenen sonuçlardaki 44 ilişkinin ve 37 incident'ın hepsi tuttu;
   beklenen dosyalara dokunulmadı.
 
+### 4. parça D: risk puanı
+
+- **Ne yapıyor?** Her incident'a 0-100 arasında bir puan veriyor. Puan üç şeyden oluşuyor: olayların
+  en yüksek önem derecesi (S), deneme sıklığı (F) ve "başarısız denemelerden sonra başarılı giriş"
+  var mı (Q). Puan bir saldırı olasılığı değil; neden o kadar olduğu açıklanabilen bir endeks.
+- **Açıklanabilirlik:** Her parçanın hangi olaylara dayandığı ayrı ayrı tutuluyor. Ayrıca "bu parça
+  olmasaydı puan ne olurdu" sorusunun cevabı da hesaplanıyor. Rehberdeki örnekte (E01-E04) puan
+  80,50; sıra bilgisi olmasaydı 51,25, sıklık olmasaydı 74,00, önem derecesi olmasaydı 70,00.
+- **Kesin hesap:** Ondalık sayılar bilgisayarın yaklaşık sayılarıyla değil, kesin ondalık
+  aritmetikle (`Decimal`) hesaplanıyor; yuvarlama okulda öğrenilen yöntemle yapılıyor (…,5 yukarı).
+  Programın başka bir yeri ondalık ayarlarını değiştirse bile sonuç değişmiyor.
+- **Güvence:** Puanın dayandığı her olayın gerçekten bu analizde ve bu incident'ta olup olmadığı
+  denetleniyor; tutmazsa sonuç hiç yazılmıyor (bu bir program hatası sayılıyor).
+- **Ölçüm:** 10 MB'lık dört farklı yoğun veriyle okuma, eklentiler, korelasyon ve risk süreleri
+  ölçüldü (veritabanı yok). En ağır durum her satırın kritik olduğu veri: 174 bin bulgu, 350 bin ilişki.
+

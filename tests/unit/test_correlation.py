@@ -216,3 +216,12 @@ def test_other_actor_or_asset_is_never_related() -> None:
     )
     result = correlate([a, b], [fd("A", ("E1",)), finding_b])
     assert len(result.incidents) == 2 and result.relations == ()
+
+
+def test_gap_ignores_global_decimal_context() -> None:
+    import decimal
+
+    events = [ev("E1", 0, sev=4), ev("E2", 1.5, sev=4)]
+    with decimal.localcontext(prec=1):
+        gap = correlate(events, [fd("A", ("E1",)), fd("B", ("E2",))]).relations[0].gap_seconds
+    assert str(gap) == "1.5"

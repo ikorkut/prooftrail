@@ -196,3 +196,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 561 passed; ruff ve mypy temiz. Fixture'larda 77 bulgu, 44 ilişki, 37 incident karşılaştırıldı (risk alanları D'de). |
 | Commit | Commit C (bu kayıtla aynı commit; temiz olunca commit edilmesi önceden onaylandı). Push proje sahibinde. |
 
+## Kayıt 013 — 25 Aralık 2026 · 2. oturum, 4. parça D: risk (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | S/F/Q ve bileşen kanıtları, puan, seviye (T-29), "olmasaydı" puanları, bulgunun kendi puanı, kanıt doğrulaması. Decimal + ROUND_HALF_UP. Ölçüm ingest'ten riske kadar, dört veriyle. |
+| Kararlar | Onaylanan 7-10 numaralı öneriler K-91…K-94 olarak işlendi. Ölçümdeki (c′) verisini Claude Code önerdi (Kayıt 012). |
+| Hata / düzeltme | (1) Genel Decimal duyarlığı 3'e düşürülünce `quantize` genel bağlamı kullandığı için `InvalidOperation` verdi; yuvarlama ve korelasyondaki saniye bölmesi açık bağlama bağlandı, ikisine de test eklendi. (2) Ruff: docstring'deki `×`, `−`, `·` ASCII'ye çevrildi. (3) Bir yuvarlama testi iki yöntemin aynı sonucu verdiği bir değeri (59,375) kullanıyordu; gerçekten ayrışan 38,125 ile değiştirildi. |
+| Doğrulama | §6.6'daki 9 doğrulanmış puan gerçek koddan aynı çıktı. Beklenen dosyalarda 37 incident puanı, 15 seviye, 13 "olmasaydı" dökümü, 4 tam kanıt dökümü ve 18 bulgu puanı ilk çalıştırmada eşleşti; T-45 ve T-29 dahil. Beklenen dosyalar değişmedi. |
+| Ölçüm (10 MiB her biri; sn) | a (yoğun login_failed sev 2): ön kontrol 4,00; parse 10,10; classify 0,57; eklentiler 1,70; korelasyon 1,18; risk 1,88; toplam 19,44; 257 MiB. b (hepsi sev 4): 1,31 / 6,26 / 0,43 / 4,04 / 12,92 / 3,55; toplam 28,50; 478 MiB; 174.762 bulgu, 1 incident, 349.521 ilişki. b ikinci çalıştırma: 0,65 / 5,57 / 0,49 / 2,86 / 6,61 / 2,75; toplam 18,93. c (5 başarısız + 1 başarılı, saniyede bir): toplam 9,89; 240 MiB; 2 bulgu. c′ (gruplar arası 301 sn): toplam 13,97; 261 MiB; 58.092 bulgu, 29.046 incident, 29.046 ilişki. Veritabanı süresi yok. Korelasyon (b) tek başına GC kapalıyken bulgu başına 13-18 µs, doğrusal; tam hattaki fazlası GC ve makinedeki dalgalanma. Komut: `.venv/bin/python scripts/measure_core.py 10`. |
+| Not | Ölçüm betiği pencere JSON'unu artık anahtarsız dizi olarak yazıyor; bu yüzden (a)'daki 15,47 MiB, Kayıt 009'daki 24,96 MiB ile (anahtarlı nesne) karşılaştırılamaz. Saklanacak biçim K-83 ile veritabanı adımında kesinleşir. |
+| Test | `.venv/bin/pytest` → 584 passed; ruff ve mypy temiz. |
+| Commit | Commit D (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
+

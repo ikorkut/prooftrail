@@ -10,7 +10,7 @@ Türkiye saati, UTC+3). Son geliştirme günü 3 Ocak 2027.
 | Oturum | Rehber fazı (gün) | Tarih | Çıktı | Bitti sayılması için | Durum |
 |---|---|---|---|---|---|
 | 1. Tasarım | 01 Gereksinimler (1-2) + 02 Mimari (3-4) | 25 Ara | REQUIREMENTS, ARCHITECTURE, ROADMAP, AI_GUIDELINES, AI_USAGE_LOG, docs/aciklamalar.md | Kod yok; 11. bölümdeki kararlar kapanmış | Tamamlandı (commit `bbe9b88`). Mimari revizyon v0.4 aynı gün işlendi; tasarım donduruldu (K-63) |
-| 2. Çekirdek | 03 Çekirdek ve modüller (5-8) | 26-28 Ara | İçe aktarım, eklentiler, korelasyon, risk, veritabanı | T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 geçiyor | Devam ediyor (25 Ara başladı): iskelet; beklenen sonuçlar (K-46); domain ve ingest; eklentiler ve Analysis Engine; korelasyon. T-29 risk adımında (K-77) |
+| 2. Çekirdek | 03 Çekirdek ve modüller (5-8) | 26-28 Ara | İçe aktarım, eklentiler, korelasyon, risk, veritabanı | T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 geçiyor | Devam ediyor (25 Ara başladı): iskelet; beklenen sonuçlar (K-46); domain ve ingest; eklentiler ve Analysis Engine; korelasyon; risk. T-29 risk adımında (K-77) |
 | 3. Entegrasyon | 04 Entegrasyon (9-10) | 29-30 Ara | API, arka plan işleri, rapor, Docker | T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 geçiyor | Başlamadı |
 | 4. Kalite | 05 Kalite ve güvenlik (11-12) | 31 Ara-1 Oca | CI, güvenlik kontrolleri, refactoring, TEST_REPORT, SECURITY | CI yeşil, rapor gerçek çıktılı | Başlamadı |
 | 5. Teslim | 06 Teslim (13-14) | 2-3 Oca | README, CHANGELOG, sürüm etiketi, 2-3 sayfa PDF, 3-5 dk demo | Sıfırdan kurulum denenmiş | Başlamadı |

@@ -18,11 +18,13 @@ from prooftrail.domain.correlation import (
 from prooftrail.domain.events import EVENT_FIELDS, TEXT_FIELDS, Event, format_utc
 from prooftrail.domain.findings import Finding, Signal, SignalType, Window
 from prooftrail.domain.imports import Counters, ImportWarning, RowIssue
+from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
 
 __all__ = [
     "EVENT_FIELDS",
     "MERGING_RELATIONS",
     "TEXT_FIELDS",
+    "ComponentEvidence",
     "CorrelationResult",
     "Counters",
     "Event",
@@ -32,8 +34,10 @@ __all__ = [
     "FindingRelation",
     "ImportWarning",
     "Incident",
+    "IncidentRisk",
     "RelationType",
     "RiskLevel",
+    "RiskResult",
     "RowIssue",
     "RowIssueCode",
     "Signal",

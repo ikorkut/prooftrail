@@ -4,7 +4,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from prooftrail.domain import CorrelationResult, Event, Finding, Signal, SignalType, format_utc
+from prooftrail.domain import (
+    ComponentEvidence,
+    CorrelationResult,
+    Event,
+    Finding,
+    RiskResult,
+    Signal,
+    SignalType,
+    format_utc,
+)
 
 FindingKey = tuple[str, str, int | None, tuple[str, ...], tuple[str, ...]]
 
@@ -29,8 +38,10 @@ def finding_key(finding: Finding) -> FindingKey:
     )
 
 
-def render(result: CorrelationResult, labels: dict[FindingKey, str]) -> dict[str, Any]:
-    """Findings, relations and incidents with expected-file labels in place of numbers."""
+def render(
+    result: CorrelationResult, risk: RiskResult, labels: dict[FindingKey, str]
+) -> dict[str, Any]:
+    """Findings, relations, incidents and risk with expected-file labels in place of numbers."""
     label = [labels[finding_key(f)] for f in result.findings]
     findings = [
         {
@@ -40,6 +51,7 @@ def render(result: CorrelationResult, labels: dict[FindingKey, str]) -> dict[str
             "contributing": list(f.contributing_event_ids),
             "context": list(f.context_event_ids),
             "windows": len(f.windows),
+            "standalone_score": str(risk.standalone_scores[k]),
         }
         for k, f in enumerate(result.findings)
     ]
@@ -63,8 +75,16 @@ def render(result: CorrelationResult, labels: dict[FindingKey, str]) -> dict[str
             "last_ts": format_utc(inc.last_ts),
             "duration_seconds": inc.duration_seconds,
             "event_count": inc.event_count,
+            "score": str(r.score),
+            "level": r.level.value,
+            "score_without": {
+                "S": str(r.score_without_s),
+                "F": str(r.score_without_f),
+                "Q": str(r.score_without_q),
+            },
+            "risk_evidence": {"S": _component(r.s), "F": _component(r.f), "Q": _component(r.q)},
         }
-        for inc in result.incidents
+        for inc, r in zip(result.incidents, risk.incidents, strict=True)
     ]
     return {"findings": findings, "relations": relations, "incidents": incidents}
 
@@ -155,3 +175,11 @@ def _matches(expected: Any, actual: Any) -> bool:
     except AssertionError:
         return False
     return True
+
+
+def _component(component: ComponentEvidence) -> dict[str, Any]:
+    return {
+        "value": str(component.value),
+        "contributing": list(component.contributing),
+        "context": list(component.context),
+    }

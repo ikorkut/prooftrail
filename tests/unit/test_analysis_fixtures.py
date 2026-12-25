@@ -1,4 +1,4 @@
-"""Plugins + correlation against the analysis part of every expected file (K-46).
+"""Plugins + correlation + risk against the analysis part of every expected file (K-46).
 
 Findings are matched to their labels by (plugin, signal, contributing, context) and compared by
 label, not by position. Relations are compared as a set (the files group them by type; the
@@ -6,6 +6,7 @@ K-55 order is checked in test_correlation). Incidents are compared in number ord
 """
 
 import json
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -14,6 +15,7 @@ from prooftrail.analysis import run_analysis
 from prooftrail.config import load_config
 from prooftrail.correlation import correlate
 from prooftrail.plugins.manager import load_plugins
+from prooftrail.risk import assess, level_for
 from tests.analysis_view import (
     assert_matches,
     expected_finding_key,
@@ -24,16 +26,6 @@ from tests.support import FIXTURES, ROOT, expected_files, ingest_uploads, load_e
 
 SETTINGS = load_config(ROOT / "config.toml")
 PLUGINS = load_plugins(SETTINGS.plugins.enabled)
-RISK_KEYS = {"score", "level", "score_without", "risk_evidence", "standalone_score"}
-
-
-def without_risk(value: Any) -> Any:
-    """Commit C compares correlation only; risk keys are compared from commit D on."""
-    if isinstance(value, dict):
-        return {k: without_risk(v) for k, v in value.items() if k not in RISK_KEYS}
-    if isinstance(value, list):
-        return [without_risk(v) for v in value]
-    return value
 
 
 def plugin_cases() -> list[Any]:
@@ -56,8 +48,9 @@ def test_analysis_matches_expected(case: dict[str, Any]) -> None:
         labels = {expected_finding_key(f): f["label"] for f in expected["findings"]}
         assert len(labels) == len(expected["findings"])
         findings = run_analysis(result.events, PLUGINS, SETTINGS.analysis)
-        actual = render(correlate(result.events, findings), labels)
-        assert_matches(without_risk(expected), actual)
+        correlation = correlate(result.events, findings)
+        actual = render(correlation, assess(result.events, correlation), labels)
+        assert_matches(expected, actual)
 
 
 @pytest.mark.parametrize("name", ["context_only", "contributing_once"])
@@ -69,5 +62,12 @@ def test_t45_hand_built_findings(name: str) -> None:
     expected = case["uploads"][0]["analysis"]
     events, findings = manual_findings(data, name)
     labels = {expected_finding_key(f): f["label"] for f in expected["findings"]}
-    actual = render(correlate(events, findings), labels)
-    assert_matches(without_risk(expected), actual)
+    correlation = correlate(events, findings)
+    actual = render(correlation, assess(events, correlation), labels)
+    assert_matches(expected, actual)
+
+
+def test_t29_level_bounds() -> None:
+    (case,) = load_expected(FIXTURES / "expected/t29.json")["cases"]
+    for item in case["levels"]:
+        assert level_for(Decimal(item["score"])).value == item["level"]
