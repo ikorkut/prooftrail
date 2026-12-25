@@ -10,8 +10,8 @@ Türkiye saati, UTC+3). Son geliştirme günü 3 Ocak 2027.
 | Oturum | Rehber fazı (gün) | Tarih | Çıktı | Bitti sayılması için | Durum |
 |---|---|---|---|---|---|
 | 1. Tasarım | 01 Gereksinimler (1-2) + 02 Mimari (3-4) | 25 Ara | REQUIREMENTS, ARCHITECTURE, ROADMAP, AI_GUIDELINES, AI_USAGE_LOG, docs/aciklamalar.md | Kod yok; 11. bölümdeki kararlar kapanmış | Tamamlandı (commit `bbe9b88`). Mimari revizyon v0.4 aynı gün işlendi; tasarım donduruldu (K-63) |
-| 2. Çekirdek | 03 Çekirdek ve modüller (5-8) | 26-28 Ara | İçe aktarım, eklentiler, korelasyon, risk, veritabanı | T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 geçiyor | Devam ediyor (25 Ara başladı): iskelet; beklenen sonuçlar (K-46); domain ve ingest; eklentiler ve Analysis Engine; korelasyon; risk; persistence. T-29 risk adımında (K-77) |
-| 3. Entegrasyon | 04 Entegrasyon (9-10) | 29-30 Ara | API, arka plan işleri, rapor, Docker | T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 geçiyor | Başlamadı |
+| 2. Çekirdek | 03 Çekirdek ve modüller (5-8) | 26-28 Ara | İçe aktarım, eklentiler, korelasyon, risk, veritabanı | T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 geçiyor | Tamamlandı (son commit `f6db100`): iskelet; beklenen sonuçlar (K-46); domain ve ingest; eklentiler ve Analysis Engine; korelasyon; risk; persistence. T-29 risk adımında (K-77) |
+| 3. Entegrasyon | 04 Entegrasyon (9-10) | 29-30 Ara | API, arka plan işleri, rapor, Docker | T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 geçiyor | Devam ediyor (25 Ara başladı): core (iş hattı, işçi, açılış) |
 | 4. Kalite | 05 Kalite ve güvenlik (11-12) | 31 Ara-1 Oca | CI, güvenlik kontrolleri, refactoring, TEST_REPORT, SECURITY | CI yeşil, rapor gerçek çıktılı | Başlamadı |
 | 5. Teslim | 06 Teslim (13-14) | 2-3 Oca | README, CHANGELOG, sürüm etiketi, 2-3 sayfa PDF, 3-5 dk demo | Sıfırdan kurulum denenmiş | Başlamadı |
 
@@ -50,13 +50,15 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
   (K-41, K-59).
 - Ön kontrol threadpool'da, JSON derinlik sınırı (K-54, T-35); veritabanı klasörünün altındaki
   geçici klasör ve açılış temizliği (K-53, T-15).
-- 10 MB süre testi (K-57, T-34).
+- 10 MB süre testi (K-57, T-34): (a) verisi 3 kez ölçülür, ortanca ≤ 30 sn; en düşük, ortanca ve
+  en yüksek süre yazılır.
 - Yapılandırmadan yeni eklenti ekleme kanıtı (T-28). Uçtan uca API testi (T-16).
 - Dockerfile; port yalnızca 127.0.0.1'e açılır (K-38).
 
 ### 4. Kalite (31 Aralık-1 Ocak)
 - GitHub Actions: ruff, mypy, pytest.
 - Hata senaryoları, regresyon testleri, refactoring.
+- İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57).
 - `TEST_REPORT.md` (gerçek komut ve çıktı), `SECURITY.md`.
 
 ### 5. Teslim (2-3 Ocak)
@@ -100,6 +102,7 @@ ilerleme notu yazılır: tamamlanan iş, kanıt, sonraki adım, varsa engel.
 | Kimlik doğrulama yok | Yerel kullanım varsayılıyor | 127.0.0.1 bind (K-17, K-38) |
 | Açılış kilidi `fcntl` kullanır (K-62) | Windows'ta doğrudan çalışmaz | Windows'ta yalnızca Docker; README'de yazılır |
 | Korelasyon kuralları daha sıkı (v0.4) | Yakın ama kanıtsız bulgular ayrı incident kalır | temporal_proximity notu raporda gösterilir (K-58) |
+| En kötü durum verisi (b) yavaş ve bellek yoğun: 70,37 sn, 1.033 MiB (Kayıt 015) | Her satırı kritik 10 MB dosya 30 sn'yi aşar | Sınır konmaz, bilinen sınırlama olarak raporlanır; 4. oturumun iyileştirme adayı (K-57) |
 | 2. oturuma 12 yeni test eklendi (v0.4) | Zaten kısa olan 2. oturum yüklendi | Testler küçük sentetik veriyle; bonus özellik yok |
 
 ## 6. Tasarım dondurma ve fikir listesi (K-63)

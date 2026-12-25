@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu).
+2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu). 3. oturumda K-57 ve T-34 netleşti.
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -279,7 +279,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-31 | Olay alanları `=1+1`, `+A`, `-A`, `@A`, sekmeyle ve `\r` ile başlayan metinler içerir; CSV rapor alınır | Bu hücreler `'` ile başlar; puan ve severity sütunları değişmez; JSON rapordaki değerler değişmez (K-49) |
 | T-32 | `file` alanı olmadan POST; queued/running işin raporu; failed işin raporu | 422 + VALIDATION_ERROR sabit gövdede; 409 + JOB_NOT_FINISHED; 409 + JOB_FAILED (K-40) |
 | T-33 | Aynı actor'ün NFC (`é` tek karakter) ve NFD (`e` + birleşik işaret) yazılışı | Aynı saklanan değer ve aynı hash; olaylar aynı aktöre ait sayılır (K-50) |
-| T-34 | ~10 MB yoğun CSV (test sırasında üretilir): tek aktör ve varlık, saniyede bir login_failed | İçe aktarım dahil analiz CI'da ≤ 30 sn; pencereler iki işaretçiyle; gerçek süre TEST_REPORT'a (K-52, K-57) |
+| T-34 | ~10 MB yoğun CSV (test sırasında üretilir): tek aktör ve varlık, saniyede bir login_failed | *(3. oturumda netleşti)* İçe aktarım dahil analiz 3 kez ölçülür; ortanca CI'da ≤ 30 sn; pencereler iki işaretçiyle; en düşük, ortanca ve en yüksek süre TEST_REPORT'a (K-52, K-57). *Önceki: "İçe aktarım dahil analiz CI'da ≤ 30 sn; … gerçek süre TEST_REPORT'a"* |
 | T-35 | İç içelik derinliği 33 olan JSON; bir kaydın zorunlu alanında (örn. `actor`) iç içe değer; bir kaydın fazladan anahtarında iç içe değer; büyük JSON ön kontrolü sürerken health isteği | İlki 400 INVALID_FILE, iş yok, çökme yok; ikincide o satır geçersiz, diğerleri işlenir; üçüncüde satır geçerli, anahtar yok sayılır, uyarı sayılır, hash değişmez; health yanıt verir (K-24, K-54) |
 | T-36 | `src/prooftrail` import'ları `ast` ile taranır | §3.3 dışı her import testi düşürür; örn. `ingest` → `persistence` yasak (K-51, K-56) |
 | T-37 | Aynı dosya aynı ayarla iki kez analiz edilir; iki JSON rapor karşılaştırılır | job_id, zaman alanları, new_events, reused_events çıkarılınca iki rapor aynı; numaralar 1'den başlar, veritabanı kimliği yok (K-55) |
@@ -318,5 +318,7 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 - Açılış kilidi `fcntl` kullanır; Windows'ta yalnızca Docker ile çalıştırma desteklenir (K-62).
 - İlişki nedensellik iddiası değildir. Zamanca yakın ama kanıtla bağlanamayan bulgular ayrı
   incident kalır; bu, gerçekte ilişkili iki davranışın ayrı görünmesine yol açabilir (K-58).
-- Performans hedefi (10 MB / 30 sn) çekirdek yazılınca ilk kez ölçülür; o zamana kadar bir
-  hedeftir (K-57).
+- Süre sınırı (10 MB / 30 sn) yoğun `login_failed` verisinin (a) 3 ölçümünün ortancasına
+  uygulanır; tek ölçümler dalgalanır (2. oturumda veritabanı dahil 32,88 sn ve 18,96 sn). Her
+  satırın kritik olduğu en kötü durumda (b) analiz 70,37 sn ve 1.033 MiB sürdü; buna sınır
+  konmaz, 4. oturumun iyileştirme adayıdır (K-57).

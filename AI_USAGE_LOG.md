@@ -234,3 +234,12 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 649 passed; ruff ve mypy temiz; beklenen dosyalar değişmedi. |
 | Commit | Commit E (bu kayıtla aynı commit; testler temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
 
+## Kayıt 016 — 25 Aralık 2026 · 3. oturum başlangıcı: süre ölçümü kararı (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibinin 3. oturum, 1. parça promptu. Kayıt 015'teki (a) ölçümü bir çalıştırmada 32,88 sn, ikincisinde 18,96 sn çıkmıştı. |
+| Karar | (1) 2. oturum tamamlandı. (2) T-34: (a) verisi 3 kez ölçülür, ortanca ≤ 30 sn olmalı; en düşük, ortanca ve en yüksek süre yazılır. 32,88 sn'lik ölçüm kayıtta kalır. (3) (b)'nin süresi ve belleği bilinen sınırlama, 4. oturumun iyileştirme adayı. K-57'ye not, T-34'e eski metinle not; ROADMAP ve REQUIREMENTS §8 güncellendi. |
+| Claude Code'un yaptığı | Belgeleri güncelledi; kod değişmedi. |
+| Commit | Belge commit'i (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |

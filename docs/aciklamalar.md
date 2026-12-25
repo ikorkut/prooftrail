@@ -498,3 +498,15 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   "kısaltıldı" bilgisi de tutuluyor.
 - **Test:** Bütün örnek dosyalar veritabanına yazılıp geri okundu; sonuçlar bellektekiyle aynı.
 
+## 3. oturum — 25 Aralık 2026
+
+### Süre ölçümü nasıl yapılacak? (T-34)
+
+- **Sorun:** Aynı 10 MB'lık dosyanın analizi bir çalıştırmada 32,88 saniye, bir sonrakinde
+  18,96 saniye sürdü. Makinenin o anki yüküne göre süre dalgalanıyor; tek ölçüme bakarak
+  "geçti" ya da "kaldı" demek yanıltıcı.
+- **Karar:** Ölçüm 3 kez yapılır. Ortadaki değer (ortanca) 30 saniyeyi geçmemeli. En kısa,
+  ortanca ve en uzun süre rapora yazılır. 32,88 saniyelik ilk ölçüm de kayıtta kalır.
+- **En kötü durum:** Dosyadaki her satır kritikse analiz 70 saniye ve yaklaşık 1 GB bellek
+  tuttu. Buna sınır konmadı; bilinen bir sınırlama olarak yazıldı ve 4. oturumda iyileştirilmeye
+  aday.
