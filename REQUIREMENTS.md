@@ -1,11 +1,12 @@
 # ProofTrail — Gereksinimler
 
-Sürüm 0.3 · 25 Aralık 2026 · Operation Phantom, Challenge 002 (Phantom Core)
+Sürüm 0.4 · 25 Aralık 2026 · Operation Phantom, Challenge 002 (Phantom Core)
 
 Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları birleştirir.
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
-eklenmiştir. Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
+eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
+Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
 ## 1. Amaç
@@ -114,7 +115,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 - **FR-01** CSV ve JSON dosyalarını aynı kurallarla okur. Aynı içerik iki biçimde de aynı sonucu verir (T-01).
 - **FR-02** Bozuk bir satır dosyayı düşürmez; satır numarası ve neden koduyla raporlanır (K-04).
   JSON sözdizimi bozuksa dosyanın tamamı reddedilir.
-- **FR-03** Her olay bir kez saklanır. Her analiz kullandığı olaylara bağlanır (K-01).
+- **FR-03** Her olay bir kez saklanır. Her analiz kullandığı olaylara bağlanır (K-01). Analiz
+  başarısız olsa da kaydedilen olaylar ve bağları korunur, sonraki analizde yeniden kullanılır.
 - **FR-04** Tekrar ve çakışmalar §3'teki kurallarla ayrılır. Kayıtlı bir olay hiçbir zaman değiştirilmez (K-02, K-03, K-27).
 - **FR-05** 0 baytlık dosya, sözdizimi bozuk JSON ya da zorunlu sütunu eksik CSV başlığı
   POST anında 400 ile reddedilir ve iş oluşturulmaz. Geçerli ama veri satırı olmayan dosya
@@ -123,8 +125,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   reddedilir. 3-32 arasında K-24 geçerlidir: iç içe değer zorunlu alandaysa satır geçersiz,
   fazladan anahtardaysa yok sayılır, uyarı sayılır, satır geçerli kalır (K-54).
 - **FR-06** Dosya boyutu sınırı varsayılan 10 MB'dir ve ayardan değiştirilebilir. Aşılırsa 413 döner (K-37).
-  Yüklenen dosya yalnızca uygulamanın kendi geçici klasörüne yazılır; ani kapanmadan kalan
-  dosyalar açılışta yalnızca o klasörden silinir (K-53).
+  Yüklenen dosya yalnızca uygulamanın kendi geçici klasörüne (veritabanı klasörünün altındaki
+  `tmp/`) yazılır; ani kapanmadan kalan dosyalar açılışta yalnızca o klasörden silinir (K-53).
 - **FR-06a** Data Collector veritabanını bilmez. Kayıtlı hash'leri core persistence'tan okur ve
   sınıflandırıcıya parametre olarak verir (K-51).
 
@@ -145,12 +147,24 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   giriş kanıt olur.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir.
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
-  adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36).
+  adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36). Finding,
+  FindingEvidence, Incident, FindingRelation ve RiskBreakdown yazılmaz. Aynı dosyanın yeniden
+  yüklenmesi yeni bir iş oluşturur; olaylar çoğalmaz (T-49).
 
 ### 5.3 Korelasyon
-- **FR-14** Aynı aktör ve varlıktaki bulgular, ortak olayları varsa ya da kanıt zaman
-  aralıkları arasında en fazla 300 sn varsa tek incident altında toplanır. Bağlantı geçişlidir
-  (K-09, K-29).
+- **FR-14** *(v0.4'te değişti)* Aynı aktör ve varlıktaki bulgular yalnızca birleştiren bir
+  ilişkiyle aynı incident'a girer: `shared_evidence` (ortak olay, en az birinde contributing),
+  `behavioral_sequence` (SEQUENCE bulgusunun login_success'inden kesin olarak sonra ≤ 300 sn
+  içinde kritik kanıt), `repeated_critical_behavior` (aynı event_type'ta ardışık iki kritik kanıt
+  arası ≤ 300 sn, toplam süre sınırı yok). Kritik kanıt, severity 4 olan contributing olaydır.
+  300. saniye dahildir. Bağlantı geçişlidir (K-09, K-29, K-61). *Önceki metin: "…ortak olayları
+  varsa ya da kanıt zaman aralıkları arasında en fazla 300 sn varsa tek incident altında toplanır."*
+- **FR-14a** Yalnızca zamanca yakın (≤ 300 sn) ama ilişkisi olmayan incident'lar ayrı kalır, puan
+  etkilenmez; ardışık çift için `temporal_proximity` kaydedilir ve raporda "yakın zamanda oldu,
+  ilişkisi kanıtlanmadı" yazılır (K-58).
+- **FR-14b** İlişkiler FindingRelation tablosunda saklanır (K-60). Rapor yalnızca doğrudan
+  ilişkileri gerekçesiyle gösterir; ilişki nedensellik iddiası değildir (K-59). Eklenti adlarına
+  bakılmaz.
 - **FR-15** Birleştirme hiçbir şeyi silmez (K-10). Tek başına kalan bulgu da bir incident'tır (K-11).
 
 ### 5.4 Risk
@@ -161,17 +175,22 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   (`standalone_score`, K-31). Bulgu puanları toplanmaz; raporda bu bir cümleyle belirtilir (K-48).
 - **FR-18** Hesap Decimal ile yapılır, sonuç ROUND_HALF_UP ile iki ondalığa yuvarlanır (K-33).
 - **FR-19** Seviyeler: puan < 40 düşük, 40–69,99 orta, ≥ 70 yüksek (K-34).
-- **FR-20** Kanıtlar her bileşen için ayrı tutulur: contributing ve context (K-13, K-30).
+- **FR-20** Kanıtlar her bileşen için ayrı tutulur: contributing ve context (K-13, K-30). Aynı
+  bileşende bir olay iki rolde olamaz; farklı bileşenlerde olabilir. Bütün kanıtlar o analizin
+  olayları ve incident'ın bulgularının kanıtlarıdır. Q kanıtı incident'taki bütün SEQUENCE
+  bulgularının birleşimidir. İhlal → failed + INTERNAL_ERROR, sonuç yazılmaz (T-50…T-53).
 
 ### 5.5 Rapor
-- **FR-21** Her incident üç bölümle açıklanır: OBSERVED, INFERRED, UNKNOWN (K-14).
+- **FR-21** Her incident üç bölümle açıklanır: OBSERVED, INFERRED, UNKNOWN (K-14). Her incident
+  için başlangıç, bitiş, süre ve olay sayısı gösterilir (K-59).
   UNKNOWN bölümü eklentilerin `missing_context` alanından üretilir.
 - **FR-22** "Olmasaydı" puanları: her bileşen sırayla sıfırlanır ve puan yeniden hesaplanır.
 - **FR-23** Rapor sayaçları, uyarıları, hatalı ve çakışan satırları (ham içerik olmadan; K-42)
   ve K-05'teki sürüm bilgilerini içerir. Incident ve bulgu numaraları her analizde 1'den başlar;
   veritabanı kimliği gösterilmez. Aynı dosyanın iki raporu yalnızca job_id, zamanlar ve
   new_events/reused_events alanlarında farklıdır (K-55).
-- **FR-24** JSON ve CSV biçimleri vardır. CSV tek dosyadır ve `record_type` sütunu taşır (K-41).
+- **FR-24** JSON ve CSV biçimleri vardır. CSV tek dosyadır ve `record_type` sütunu taşır:
+  summary / incident / finding / relation / invalid_row / conflict (K-41, v0.4).
   `=`, `+`, `-`, `@`, `\t`, `\r` ile başlayan metin hücrelerinin başına `'` eklenir (K-49).
 
 ### 5.6 API ve işler
@@ -179,7 +198,11 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   `…/findings`, `…/report?format=json|csv`, `GET /api/v1/health` (K-45).
 - **FR-26** Analiz, süreç içindeki tek bir arka plan işçisinde çalışır. API isteği bloklanmaz (K-21).
 - **FR-27** İş durumları: queued, running, completed, failed. Açılışta `running` ve `queued`
-  kalmış işlerin ikisi de `failed` + `INTERRUPTED` yapılır (K-15).
+  kalmış işlerin ikisi de `failed` + `INTERRUPTED` yapılır (K-15). `failed` genel durumdur,
+  `INTERRUPTED` başarısızlığın nedenidir (hata kodu).
+- **FR-27a** Açılışta, kurtarma ve geçici dosya temizliğinden önce, veritabanı klasöründeki kilit
+  dosyasında `fcntl.flock` ile kilit alınır. Alınamazsa uygulama hiçbir şeye dokunmadan anlaşılır
+  bir mesajla çıkar. Windows'ta yalnızca Docker desteklenir (K-62).
 - **FR-28** Hatalar sabit bir JSON gövdesiyle döner (K-40). FastAPI'nin 422 doğrulama yanıtı da
   bu gövdeye çevrilir (HTTP 422, `VALIDATION_ERROR`). Bitmemiş işin sonucu istenirse 409 +
   `JOB_NOT_FINISHED`, başarısız işin sonucu istenirse 409 + `JOB_FAILED` döner.
@@ -236,7 +259,7 @@ Her testte sayaç toplamı veri satırı sayısına eşit olmalıdır. Örnek 7 
 | T-22 | CSV başlığında zorunlu sütun eksik; ayrıca fazladan sütunlu geçerli dosya | İlki POST'ta 400; ikincisi işlenir, fazla sütun uyarı olarak sayılır, hash değişmez (K-24) |
 | T-23 | 0 baytlık dosya; yalnızca başlık içeren CSV | İlki 400, iş yok; ikincisi completed, sayaçlar 0, "veri yok" uyarısı (K-26) |
 | T-24 | E01-E04 bulgu puanları | Burst kendi puanı 51,25; FailedThenSuccessfulLogin kendi puanı 74,00; incident 80,50 (K-31) |
-| T-25 | Aynı aktör ve varlıkta: burst 10:00-10:02, kritik olay 10:06, kritik olay 10:10 | Bağlantı geçişli olduğu için tek incident (K-29) |
+| T-25 | *(v0.4'te değişti)* E01-E04 + 10:05 `file_changed` severity 4 + 10:09 `file_changed` severity 4 | 1 incident, puan 91,00 (geçişlilik). Raporda doğrudan ilişkiler: burst – sıra (shared_evidence), sıra – 10:05 (behavioral_sequence, 120 sn), 10:05 – 10:09 (repeated, 240 sn). 10:09 ile burst ve sıra bulgusu arasında doğrudan ilişki gösterilmez (K-29, K-59). *Önceki: burst 10:00-10:02, kritik 10:06, kritik 10:10 → zaman yakınlığıyla tek incident.* |
 | T-26 | 10:00, 10:01, 10:02 başarısız ve 10:02'de başarılı giriş | Sıra sinyali yok (aynı saniye sayılmaz); yalnızca burst, puan 51,25 (K-08) |
 | T-27 | 10 MB'yi aşan dosya; desteklenmeyen uzantı | 413 FILE_TOO_LARGE; 415 UNSUPPORTED_FORMAT (K-37, K-25) |
 | T-28 | Yapılandırmaya yeni bir eklenti eklenir | Çekirdek kod değişmeden yüklenir ve bulgu üretir; sinyali puana yansır (K-32, K-39) |
@@ -249,18 +272,40 @@ Her testte sayaç toplamı veri satırı sayısına eşit olmalıdır. Örnek 7 
 | T-35 | İç içelik derinliği 33 olan JSON; bir kaydın zorunlu alanında (örn. `actor`) iç içe değer; bir kaydın fazladan anahtarında iç içe değer; büyük JSON ön kontrolü sürerken health isteği | İlki 400 INVALID_FILE, iş yok, çökme yok; ikincide o satır geçersiz, diğerleri işlenir; üçüncüde satır geçerli, anahtar yok sayılır, uyarı sayılır, hash değişmez; health yanıt verir (K-24, K-54) |
 | T-36 | `src/prooftrail` import'ları `ast` ile taranır | §3.3 dışı her import testi düşürür; örn. `ingest` → `persistence` yasak (K-51, K-56) |
 | T-37 | Aynı dosya aynı ayarla iki kez analiz edilir; iki JSON rapor karşılaştırılır | job_id, zaman alanları, new_events, reused_events çıkarılınca iki rapor aynı; numaralar 1'den başlar, veritabanı kimliği yok (K-55) |
+| T-38 | E01-E03 + 10:04 `file_changed` severity 4 | 2 incident: 51,25 ve 70,00. temporal_proximity kaydı (120 sn, birleştirmez); raporda "yakın zamanda oldu, ilişkisi kanıtlanmadı"; JSON ve CSV'de `relation` satırı (K-41, K-58) |
+| T-39 | E01-E04 + 10:05 `file_changed` severity 4 | 1 incident, puan 91,00; behavioral_sequence (10:03 → 10:05, 120 sn) (K-29) |
+| T-40 | E01-E04 + 10:02:30 `file_changed` severity 4 | 2 incident: 80,50 ve 70,00; kritik olay başarılı girişten önce olduğu için behavioral_sequence yok; temporal_proximity var (K-29, K-58) |
+| T-41 | 3'lü burst, üçüncü deneme severity 4, diğerleri severity 2 | 1 incident, puan 77,50; burst ile kritik bulgu shared_evidence ile bağlı (K-29) |
+| T-42 | 10:00, 10:04, 10:08 aynı türde severity 4 | 1 incident, puan 70,00; toplam 480 sn olsa da ardışık aralıklar 240 sn (K-29, K-61) |
+| T-43 | 10:00, 10:04, 10:09:01 aynı türde severity 4 | 2 incident: 70,00 ve 70,00; 301 sn bağ kurmaz; temporal_proximity de yok (K-29, K-58) |
+| T-44 | 1 dakika içinde 3 farklı türde severity 4 | 3 incident, hepsi 70,00; yalnızca ardışık incident çiftleri için 2 temporal_proximity kaydı (3 değil) (K-58) |
+| T-45 | Yalnızca context ortaklığı: elle kurulmuş iki bulgu (korelasyon birim testi), ortak olay ikisinde de context; ardından aynı olay birinde contributing | İlkinde birleşmez, ikincisinde shared_evidence ile birleşir. Not: yerleşik üç eklenti bu durumu üretmez, test bulgu nesneleriyle yazılır (K-29) |
+| T-46 | 300. saniye sınırı: başarılı giriş 10:03:00, `file_changed` severity 4 10:08:00; aynı veri 10:08:01 ile | 10:08:00'de 1 incident (91,00); 10:08:01'de 2 incident (80,50 ve 70,00) (K-29) |
+| T-47 | Bir kopya çalışırken (bir iş running, geçici klasörde bir yükleme dosyası var) aynı veritabanıyla ikinci kopya açılır | İkinci kopya anlaşılır bir mesajla ve sıfırdan farklı kodla çıkar; veritabanı dosyası, iş durumları ve geçici dosyalar değişmez (K-62) |
+| T-48 | Düzgün kapanıştan sonra; süreç SIGKILL ile öldürüldükten sonra yeniden açılış | İki durumda da uygulama açılır; kilit dosyası yerinde durur (K-62) |
+| T-49 | Bir eklenti hata verir; ardından aynı dosya hatasız eklentilerle yeniden yüklenir | İlk iş failed + PLUGIN_ERROR; Event ve AnalysisJobEvent kayıtları var, bu işin Finding, FindingEvidence, Incident, FindingRelation ve RiskBreakdown kaydı yok. İkinci yükleme yeni iş; new_events = 0, reused_events = 5; tam sonuç (E01-E04 80,50) (K-01, K-36) |
+| T-50 | S kanıtı: T-41 verisi | S contributing yalnızca severity 4 olay; aynı olay F contributing'de de var (izinli); S'de contributing ∩ context = ∅ (K-13, K-30) |
+| T-51 | F kanıtı: T-09 verisi (2 dakika arayla 5 deneme) | F contributing = en erken en yoğun pencere (0., 2., 4. dakika); F'de contributing ∩ context = ∅; aynı olaylar S contributing'de de bulunabilir (izinli) (K-13) |
+| T-52 | Q kanıtı: 10:00-10:02 başarısız, 10:03 başarılı; 10:20-10:22 başarısız, 10:23 başarılı; 10:05'ten 10:25'e 4 dakika arayla `file_changed` severity 4 | 1 incident, puan 91,00; Q contributing = iki başarılı giriş; Q context = altı başarısız deneme; ayrık (K-13) |
+| T-53 | Risk sonucuna analiz dışı bir olay; ayrıca aynı bileşende hem contributing hem context olan bir olay enjekte edilir | İki durumda da iş failed + INTERNAL_ERROR; bu iş için sonuç tablolarında kayıt yok (K-13, K-36) |
 
-Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36 → 2. oturum; T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37 → 3. oturum
+Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
+T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
 (ayrıntı `ROADMAP.md`).
 
 ## 8. Bilinen sınırlar
 
-- Puan bir olasılık değil, açıklanabilir bir risk endeksidir. 80,50 "yüzde 80,5 saldırı" demek değildir.
+- Puan bir saldırı olasılığı değil, açıklanabilir bir risk endeksidir. 80,50 "yüzde 80,5 saldırı" demek değildir.
 - Ağırlıklar (0,7 / 0,5 / 0,6) deneyseldir, gerçek veriyle kalibre edilmemiştir.
 - Bileşenlerin birbirinden bağımsız olduğu kanıtlanmamıştır.
 - Belirsizlik puana karışmaz, raporda ayrı gösterilir.
 - Analiz yalnızca yüklenen dosyanın olaylarını kullanır. İki dosyaya bölünmüş bir burst görülmez (K-35).
 - Arka plan işçisi tektir. İşler sırayla çalışır, yatay ölçekleme yoktur (K-21).
-- Uygulama tek süreç olarak çalışmalıdır (`uvicorn --workers 1`). Aynı veritabanı ve geçici
-  klasörle ikinci bir kopya açılırsa, açılış kurtarması ilk kopyanın çalışan işlerini
-  INTERRUPTED yapabilir ve geçici dosyalarını silebilir (K-15, K-21, K-53).
+- Uygulama tek süreç olarak çalışır (`uvicorn --workers 1`). Aynı veritabanıyla ikinci bir kopya
+  açılış kilidi yüzünden açılmaz (K-21, K-62). *v0.3'teki not: ikinci kopya ilkinin işlerini
+  INTERRUPTED yapabilir ve geçici dosyalarını silebilirdi; kilitle giderildi.*
+- Açılış kilidi `fcntl` kullanır; Windows'ta yalnızca Docker ile çalıştırma desteklenir (K-62).
+- İlişki nedensellik iddiası değildir. Zamanca yakın ama kanıtla bağlanamayan bulgular ayrı
+  incident kalır; bu, gerçekte ilişkili iki davranışın ayrı görünmesine yol açabilir (K-58).
+- Performans hedefi (10 MB / 30 sn) çekirdek yazılınca ilk kez ölçülür; o zamana kadar bir
+  hedeftir (K-57).

@@ -9,6 +9,7 @@ Bilinmeyen bilgi (tarih, model) uydurulmaz, "kaydedilmedi" diye yazılır.
 |---|---|---|
 | Claude uygulaması (sohbet) | Tasarımın ve belgelerin bağımsız incelemesi, 24-25 Aralık 2026 | Claude Opus 5.6 |
 | Claude Code | Belgeleri okumak, çelişkileri listelemek, soruları sormak, belgeleri yazmak | Claude Opus 5.5 (`claude-opus-5-5`) |
+| ChatGPT | ARCHITECTURE.md v0.3'ün değerlendirilmesi, ilk revizyon önerileri (Kayıt 005) | Kaydedilmedi |
 
 Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine karşı da sınandı.
 
@@ -90,3 +91,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Ders | Claude Code'un taslağında bağımlılık kuralı ile algoritma metni birbiriyle tutarsızdı; bunu yazarken kendisi yakalamadı. Mimari kurallar otomatik bir testle (T-36) denetlenecek. |
 | Test | Kod yok, otomatik test yok. |
 | Commit | 1. oturumun belge commit'i (proje sahibinin diff onayından sonra). |
+
+## Kayıt 005 — Mimari revizyon v0.4 (25 Aralık 2026)
+
+| Alan | İçerik |
+|---|---|
+| Kaynaklar | İlk revizyon önerileri: proje sahibinin ChatGPT ile yaptığı değerlendirmelerin sonucu (tarih ve model kaydedilmedi). Netleştirmeler, `repeated_critical_behavior` kuralı ve toplam süre sınırının reddi: Claude sohbetindeki inceleme (Claude uygulaması; bu inceleme için model kaydedilmedi). Kararları proje sahibi onayladı ve `revizyon.txt` (25 Aralık 2026) olarak verdi. Dosya depoya girmez. |
+| Araç / model (belgeye işleme) | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | revizyon.txt'yi okumak; ARCHITECTURE, REQUIREMENTS ve ROADMAP'i güncellemek; değişen K maddelerinde eski metni korumak; yeni K ve T numaraları vermek; 1.6'daki puanları yeniden hesaplamak; açıklama ve günlük kaydı yazmak. Kod yazılmayacak. |
+| Claude Code'un sorduğu boşluklar | Yazmadan önce yedi soru soruldu; proje sahibi altısında önerilen seçeneği, birinde başka bir seçeneği seçti. (1) "Severity 4 kanıtı" = bulgunun severity 4 olan contributing olayı, sinyal türü önemsiz. (2) temporal_proximity, FindingRelation'da iki incident'ın uç bulguları arasında saklanır. (3) Kilit veritabanı klasöründe olduğu için ortak bir temp_dir korunmuyordu: proje sahibi önerilen ikinci kilit yerine **temp_dir ayarını kaldırıp geçici klasörü veritabanı klasörünün altına bağlamayı** seçti (K-53 değişti). (4) CSV'ye `incident` ve `relation` satır türleri (K-41 değişti). (5) Q kanıtı bütün SEQUENCE bulgularının birleşimi; doğrulama ihlali → INTERNAL_ERROR. (6) Eski T-25 yeni kurallarla çelişiyordu (burst, başarılı giriş olmadan kritik olaylarla birleşmez); zincirli senaryoyla değiştirildi. (7) Kilit dosyası silinmez (yarış durumu). |
+| Doğrulama | 1.6'daki sekiz senaryonun puanları geçici bir betikle (Decimal, ROUND_HALF_UP) yeniden hesaplandı. Komut: `python3 -I check_rev.py` (geçici klasörde, depoya girmedi). Gerçek çıktı: 80.50; 51.25 ve 70.00; 91.00; 80.50 ve 70.00; 77.50; 70.00; 70.00 ve 70.00; 70.00 ×3. Hepsi revizyondaki değerlerle eşleşti. Ardışık aralıklar 240/240 ve 240/301 sn olarak hesaplandı. Ek bulgu: 3. senaryodaki 10:05 olayı `login_failed` olsaydı burst'e katılır ve puan 91.88 olurdu; testlerde tür açıkça `file_changed` yazıldı. |
+| Sonuç | K-09, K-21, K-29, K-41, K-53 değişti (eski metin korundu); K-01, K-13, K-30, K-36 netleşti; K-58…K-63 eklendi. T-25 değişti; T-38…T-53 eklendi. T-46 (300. saniye sınırı) Claude Code'un önerisidir, revizyonda ayrı bir test olarak geçmiyordu. Tasarım dondu (K-63). |
+| Test | Kod yok, otomatik test yok. |
+| Commit | Revizyon belge commit'i (proje sahibinin diff onayından sonra). |

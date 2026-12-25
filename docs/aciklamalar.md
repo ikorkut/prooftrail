@@ -182,3 +182,107 @@ K-08'deki hata ve aşağıdaki 8. madde o incelemede bulundu. Kararları proje s
 - **Mimari kurallar testle korunuyor (K-56):** Hangi modülün hangisini kullanabileceği bir
   testte yazılı. Biri kurala aykırı bir bağlantı eklerse test hemen kırılıyor.
 
+
+## Mimari revizyon (v0.4) — 25 Aralık 2026
+
+Proje sahibi, ARCHITECTURE.md v0.3'ü bir kez daha değerlendirdi ve kararları `revizyon.txt`
+dosyasında topladı (dosya depoya girmiyor). Kararları proje sahibi onayladı. Bu revizyondan
+sonra tasarım donduruldu: yeni fikirler yol haritasındaki listeye yazılıyor, tasarım yalnızca
+gerçek bir hata bulunursa değişiyor (K-63).
+
+### Neden korelasyon değişti?
+
+Eski kural, aynı kişi ve aynı makinedeki bulguları birbirine 5 dakikadan yakınsa aynı gruba
+(incident) koyuyordu. Ama iki şeyin aynı anda olması, birbiriyle ilgili oldukları anlamına
+gelmez. Örneğin birinin parolasını üç kez yanlış yazması ile iki dakika sonra bir dosyanın
+değişmesi tamamen bağımsız olabilir. Artık bulgular yalnızca bir **kanıt** varsa birleşiyor.
+Bu kanıtın üç türü var. Üçü de yalnızca aynı kişi (actor) ve aynı makine (asset_id) için
+geçerli; 300. saniye sınırın içinde sayılıyor.
+
+**1. Ortak kanıt (shared_evidence).** İki bulgu aynı olayı kullanıyorsa birleşir. Şart: o olay
+bulgulardan en az birinin asıl kanıtı (contributing) olmalı. İki bulgunun yalnızca "arka plan
+bilgisi" (context) olarak aynı olaya bakması yetmez.
+*Örnek:* 10:00, 10:01, 10:02'de üç başarısız giriş var; üçüncüsü kritik (severity 4). "Üç
+başarısız giriş" bulgusu da, "kritik olay" bulgusu da 10:02'deki olayı asıl kanıt olarak
+kullanıyor. İkisi tek incident oluyor, puan 77,50.
+
+**2. Davranış sırası (behavioral_sequence).** Birisi başarısız denemelerden sonra sisteme
+girmişse ve girişten sonraki 5 dakika içinde kritik bir olay olmuşsa, bu kritik olay o girişe
+bağlanır. Kritik olay girişten **sonra** olmalı; önce olan sayılmaz. Arada birden çok giriş
+varsa en yakın önceki girişe bağlanır. Yalnızca başarısız denemeler (giriş yok) bu kuralı
+çalıştırmaz.
+*Örnek:* 10:00-10:02 üç başarısız giriş, 10:03 başarılı giriş, 10:05 kritik bir dosya
+değişikliği. Kritik olay girişten 2 dakika sonra geldiği için hepsi tek incident, puan 91,00.
+Dosya değişikliği 10:02:30'da, yani girişten önce olsaydı, iki ayrı incident olurdu (80,50 ve
+70,00).
+
+**3. Tekrarlayan kritik davranış (repeated_critical_behavior).** Aynı türden kritik olaylar
+arka arkaya geliyorsa ve **her iki komşu olay arasında** en fazla 5 dakika varsa birleşir.
+Toplam süreye bakılmaz.
+*Örnek:* Aynı türden kritik olay 10:00, 10:04 ve 10:08'de geliyor. Aralar 4'er dakika; toplam 8
+dakika olsa da tek incident. Üçüncüsü 10:09:01'de gelseydi arada 5 dakika 1 saniye olurdu ve o
+olay ayrı bir incident olurdu.
+*Neden toplam süre sınırı yok?* Bunu da düşündük ve reddettik (K-61). 20 dakika boyunca dakikada
+bir gelen aynı olay tek bir davranıştır; toplam süreyi 5 dakikayla sınırlasaydık yapay olarak
+4 parçaya bölünürdü.
+
+**Birleşmeyen yakınlık.** İki incident birbirine 5 dakikadan yakın ama aralarında yukarıdaki
+kanıtlardan hiçbiri yoksa ayrı kalıyor, puanları etkilenmiyor. Raporda yalnızca "yakın zamanda
+oldu, ilişkisi kanıtlanmadı" notu çıkıyor. Bu not her incident için yalnızca zamanca bir
+sonraki incident'a yazılıyor; bütün çiftler tek tek saklanmıyor (K-58).
+
+**Zincirleme.** A ile B, B ile C kanıtla bağlıysa üçü de aynı incident'a girer. Ama rapor A ile
+C arasında doğrudan bir ilişki varmış gibi yazmaz; yalnızca gerçekten var olan bağları
+gerekçesiyle gösterir. Ayrıca "ilişki", "biri diğerine sebep oldu" demek değildir; raporda bu da
+yazılıyor (K-59). İlişkiler yeni bir tabloda (FindingRelation) saklanıyor (K-60).
+
+Bu kuralların tam tanımında birkaç boşluk vardı; proje sahibine soruldu:
+- "Kritik kanıt", bir bulgunun severity 4 olan **asıl** kanıtıdır; arka plan bilgisi sayılmaz.
+- "Yakın ama ilişkisiz" kaydı, iki incident'ın birbirine en yakın uçlarındaki bulgular arasında
+  tutuluyor.
+- CSV rapora iki yeni satır türü eklendi: `incident` (başlangıç, bitiş, süre, olay sayısı) ve
+  `relation` (ilişki ve gerekçesi) (K-41).
+
+### Startup lock (açılış kilidi) nedir?
+
+Sorun: Uygulama açılırken, önceki kapanıştan yarım kalmış işleri "kesildi" olarak işaretliyor ve
+geçici klasörü temizliyor. Biri yanlışlıkla uygulamayı ikinci kez açarsa, ikinci kopya birincinin
+**şu anda çalışan** işini "kesildi" sanıp bozar ve kullandığı dosyayı siler.
+
+Çözüm: Uygulama açılır açılmaz, başka hiçbir şey yapmadan önce, veritabanı klasöründeki
+`prooftrail.lock` dosyasına bir kilit koyar. Bunu bir odanın kapısına "dolu" levhası asmak gibi
+düşünebilirsiniz; ama levhayı işletim sistemi tutuyor. İkinci kopya kilidi alamazsa
+veritabanına ve dosyalara hiç dokunmadan "Bu veritabanını başka bir ProofTrail kopyası
+kullanıyor" diyerek kapanır.
+
+*Örnek:* Uygulama bir analiz yaparken aynı klasörde ikinci bir terminalden uygulama tekrar
+başlatılıyor. İkinci kopya hemen bir hata mesajıyla kapanıyor; birinci kopyanın analizi
+etkilenmeden bitiyor.
+
+Ayrıntılar:
+- Kilit, dosyanın var olup olmamasına değil, işletim sisteminin kilidine bakar. Elektrik
+  giderse veya program çökerse işletim sistemi kilidi kendisi kaldırır; uygulama yeniden
+  açılabilir. Bu yüzden kilit dosyası kapanışta silinmiyor; silmek, iki kopyanın aynı anda
+  farklı dosyalara kilit koymasına yol açabilirdi.
+- Geçici klasör artık her zaman veritabanı klasörünün altında (`data/tmp/`); ayrı bir ayar yok.
+  Böylece aynı kilit geçici dosyaları da koruyor (K-53).
+- Bu kilit yöntemi (`fcntl`) Windows'ta yok. Windows'ta uygulama Docker ile çalıştırılacak;
+  README'de yazılacak (K-62).
+
+### Diğer netleştirmeler
+
+- **Analiz yarıda kalırsa (K-01, K-36):** Olaylar veritabanına yazıldıktan sonra bir eklenti
+  hata verirse olaylar silinmiyor ama hiçbir bulgu, incident, ilişki veya puan da yazılmıyor.
+  Yarım bir sonuç gösterilmiyor. Aynı dosya yeniden yüklenince yeni bir analiz başlıyor; olaylar
+  zaten kayıtlı olduğu için çoğalmıyor.
+- **Puan kanıtları denetleniyor (K-13, K-30):** Puanın her parçası (kritiklik S, sıklık F, sıra Q)
+  için hangi olayların asıl kanıt, hangilerinin arka plan olduğu ayrı tutuluyor. Bir olay aynı
+  parçada iki rolde olamaz, ama farklı parçalarda yer alabilir. Bir incident'ta birden çok
+  "başarısız denemeden sonra giriş" bulgusu varsa hepsinin girişleri Q'nun kanıtı oluyor. Bu
+  kurallar bozulursa bu bir program hatasıdır: analiz "başarısız" olur ve hiçbir sonuç yazılmaz.
+- **Açıkça yazılanlar:** Puan ağırlıkları deneyseldir, puan saldırı olasılığı değildir.
+  "failed" işin genel durumudur; "INTERRUPTED" ise nedenidir. 10 MB / 30 saniye bir hedeftir;
+  çekirdek yazılınca ilk kez ölçülecek.
+- **Puanlar yeniden hesaplandı:** Revizyondaki sekiz örneğin puanları formülle tek tek yeniden
+  hesaplandı; hepsi tuttu. Bir uyarı: 10:05'teki kritik olay bir "başarısız giriş" olsaydı
+  denemelere katılır ve puan 91,88 çıkardı. Bu yüzden testlerde olay türü açıkça yazılıyor.
