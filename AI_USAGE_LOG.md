@@ -174,3 +174,12 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 504 passed; ruff ve mypy temiz. |
 | Commit | Commit B (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
 
+## Kayıt 011 — 25 Aralık 2026 · Pencere listesi kararı (tasarım değişikliği, K-63)
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | Claude Code ölçümle üç sorun getirdi (Kayıt 009-010): pencere listesi JSON'u 24,96 MiB; ön kontrol dosyayı iki kez okutuyor; burst bulgusunda 174.761 kanıt. Kararlar **Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi); proje sahibi verdi. |
+| Karar | (1) Eklenti ve doğrulama bütün pencerelerle çalışır; saklanan ve raporlanan listede zamanca ilk 100 pencere + en yoğun pencere, `window_count`, `windows_truncated`; rapor kısaltmayı açıkça söyler; uygulama veritabanı adımında (K-83; K-10 değişti, eski metin korundu; K-52 ve §7'ye not). (2) K-77 kalır. (3) Kanıtların tamamı saklanır. |
+| Claude Code'un yaptığı | Belgeleri güncelledi; kod değişmedi. "En yoğun pencere"de eşitlik için F bileşeniyle aynı kural (en erken) yazıldı. |
+| Commit | Belge commit'i (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
+

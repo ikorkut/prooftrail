@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 değişti; K-23, K-34, K-59 netleşti; K-64…K-82 boşluk doldurma olarak eklendi (K-63 notu).
+2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu).
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -144,7 +144,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 - **FR-09** **FailedLoginBurst (K-06, K-28):** Aynı aktör ve varlıkta, 300 saniye içinde (300.
   saniye dahil) en az 3 `login_failed` varsa bulgu üretir. Pencere tanımı K-28'dedir. Pencereler
   iki işaretçiyle O(n) hesaplanır ve olay listesi değil ilk/son event_id, ilk/son zaman ve sayı
-  olarak saklanır (K-52). 10 MB'lık yoğun veride analiz ≤ 30 sn (K-57).
+  olarak saklanır (K-52). Saklanan liste zamanca ilk 100 pencere + en yoğun pencereyle sınırlıdır;
+  toplam sayı ve kısaltma bilgisi tutulur (K-83). 10 MB'lık yoğun veride analiz ≤ 30 sn (K-57).
 - **FR-10** **CriticalSeverity (K-07):** `severity = 4` olan her olay için bir gözlem bulgusu
   üretir. Bu bir saldırı iddiası değildir.
 - **FR-11** **FailedThenSuccessfulLogin (K-08, v0.3):** Bir `login_success` olayı için, bu
