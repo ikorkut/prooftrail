@@ -210,3 +210,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 584 passed; ruff ve mypy temiz. |
 | Commit | Commit D (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
 
+## Kayıt 014 — 25 Aralık 2026 · Korelasyon sınırı ayara taşındı (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Kaynak | Claude Code, korelasyonun 300 sn sınırını kodda sabit tuttuğunu bildirip sordu (Kayıt 012). Proje sahibi karar verdi. |
+| Karar | `[analysis].correlation_window_seconds = 300`; `config_hash`'e girer, > 0 doğrulanır (bool ve ondalık reddedilir), `window_seconds`'tan bağımsızdır. K-29 ve K-84'e not düşüldü, FR-12'ye eklendi. Ayrıca: K-57/T-34'ün 30 sn sınırı (a) verisi içindir; (b) en kötü durum olarak ölçülüp raporlanır, sınır konmaz; şimdilik optimizasyon yapılmaz (K-57 notu). |
+| Claude Code'un yaptığı | `correlate` sınırı zorunlu bir parametre olarak alıyor (varsayılan yok; ayarı atlayan çağrı olamaz). Birim testlerde 300 sn veren küçük bir yardımcı kullanılıyor, fixture testleri ve ölçüm betiği ayardan okuyor. |
+| Hata / düzeltme | `"window_seconds = 300"` metni artık `"correlation_window_seconds = 300"` içinde de geçtiği için config testlerindeki satır değiştirmeleri satır başına sabitlendi (yardımcı, metnin tam bir kez geçtiğini zaten denetliyordu). |
+| Test | `.venv/bin/pytest` → 591 passed; ruff ve mypy temiz. |
+| Commit | Bu kayıtla aynı commit (testler temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
+

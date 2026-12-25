@@ -43,6 +43,7 @@ class AnalysisSettings:
 
     window_seconds: int
     failed_login_threshold: int
+    correlation_window_seconds: int  # correlation only, independent of window_seconds (K-84)
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +63,9 @@ class Settings:
 _SCHEMA: dict[str, frozenset[str]] = {
     "server": frozenset({"host", "port", "max_upload_mb"}),
     "database": frozenset({"url"}),
-    "analysis": frozenset({"window_seconds", "failed_login_threshold"}),
+    "analysis": frozenset(
+        {"window_seconds", "failed_login_threshold", "correlation_window_seconds"}
+    ),
     "plugins": frozenset({"enabled"}),
 }
 
@@ -95,6 +98,7 @@ def parse_config(text: str) -> Settings:
         failed_login_threshold=_integer(
             data, "analysis", "failed_login_threshold", low=MIN_THRESHOLD
         ),
+        correlation_window_seconds=_integer(data, "analysis", "correlation_window_seconds", low=1),
     )
     plugins = PluginSettings(enabled=_plugin_paths(data["plugins"]["enabled"]))
     return Settings(server, database, analysis, plugins, config_hash(analysis, plugins))
@@ -107,6 +111,7 @@ def config_hash(analysis: AnalysisSettings, plugins: PluginSettings) -> str:
     """
     canonical = {
         "analysis": {
+            "correlation_window_seconds": analysis.correlation_window_seconds,
             "failed_login_threshold": analysis.failed_login_threshold,
             "window_seconds": analysis.window_seconds,
         },

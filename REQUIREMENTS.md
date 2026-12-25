@@ -153,7 +153,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   [L−300 sn, L] aralığında en az 3 `login_failed` olmalıdır. Birden çok uygun L varsa en
   sonuncusu alınır. Aynı saniyedeki deneme sayılmaz. Her burst zinciri için ilk uygun başarılı
   giriş kanıt olur.
-- **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir.
+- **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir. Korelasyonun süre sınırı (300 sn) ayrı bir ayardır:
+  `correlation_window_seconds` (K-84).
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
   adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36). Geçersiz bulgu tanımı K-81'de,
   hata ayrıntısında yalnızca istisna sınıfının bulunması K-82'dedir. Finding,

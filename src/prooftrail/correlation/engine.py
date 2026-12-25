@@ -9,7 +9,8 @@ Findings are never compared pair by pair. Each rule uses its own index:
 * temporal_proximity: per actor/asset, incidents sorted by (first_ts, incident_no).
 
 Merging relations are joined with an iterative union-find; every component is an incident.
-All rules work inside one actor + asset_id only; the 300th second is included.
+All rules work inside one actor + asset_id only. The limit (300 s by default) is
+``[analysis].correlation_window_seconds``, independent of ``window_seconds``; it is included (K-84).
 """
 
 from bisect import bisect_left
@@ -30,9 +31,7 @@ from prooftrail.domain import (
     seconds_between,
 )
 
-CORRELATION_SECONDS = 300  # K-29, K-58: fixed by the design, not the [analysis] window
 CRITICAL_SEVERITY = 4
-_LIMIT = timedelta(seconds=CORRELATION_SECONDS)
 _TYPE_ORDER = {relation_type: number for number, relation_type in enumerate(RelationType)}
 
 EventKey = tuple[datetime, str]
@@ -62,8 +61,15 @@ class UnionFind:
         self.size[root_a] += self.size[root_b]
 
 
-def correlate(events: Sequence[Event], findings: Sequence[Finding]) -> CorrelationResult:
-    """Build relations, incidents and analysis-local numbers for validated findings."""
+def correlate(
+    events: Sequence[Event], findings: Sequence[Finding], window_seconds: int
+) -> CorrelationResult:
+    """Build relations, incidents and analysis-local numbers for validated findings.
+
+    ``window_seconds`` is ``[analysis].correlation_window_seconds`` (K-84); no default, so a
+    caller cannot bypass the configuration.
+    """
+    limit = timedelta(seconds=window_seconds)
     index = {event.event_id: event for event in events}
     items = list(findings)
     evidence = [
@@ -72,8 +78,8 @@ def correlate(events: Sequence[Event], findings: Sequence[Finding]) -> Correlati
     rank = _ranks(items, evidence)
 
     shared = _shared_evidence(items)
-    behavioral = _behavioral_sequence(items, index, rank)
-    repeated = _repeated_critical(items, index, set(shared))
+    behavioral = _behavioral_sequence(items, index, rank, limit)
+    repeated = _repeated_critical(items, index, set(shared), limit)
 
     union = UnionFind(len(items))
     for pair in (*shared, *behavioral, *repeated):
@@ -114,7 +120,7 @@ def correlate(events: Sequence[Event], findings: Sequence[Finding]) -> Correlati
         relations.append(
             _relation(number[i], number[j], RelationType.REPEATED_CRITICAL_BEHAVIOR, gap=gap)
         )
-    relations.extend(_temporal_proximity(incidents, items, evidence, order))
+    relations.extend(_temporal_proximity(incidents, items, evidence, order, limit))
     relations.sort(key=lambda r: (r.finding_a, r.finding_b, _TYPE_ORDER[r.type]))
 
     return CorrelationResult(
@@ -197,9 +203,9 @@ def _critical(items: list[Finding], index: dict[str, Event]) -> list[tuple[int, 
 
 
 def _behavioral_sequence(
-    items: list[Finding], index: dict[str, Event], rank: list[int]
+    items: list[Finding], index: dict[str, Event], rank: list[int], limit: timedelta
 ) -> dict[tuple[int, int], Decimal]:
-    """Critical evidence t_s < t_e <= t_s + 300 after the nearest preceding SEQUENCE start.
+    """Critical evidence t_s < t_e <= t_s + limit after the nearest preceding SEQUENCE start.
 
     Start = the latest contributing event of the SEQUENCE finding (by time, id). Plugin names
     and event types are not read. Same start time: larger event_id is nearer; same start event:
@@ -227,15 +233,18 @@ def _behavioral_sequence(
             continue
         start_ts, _ = keys[position]
         j = owners[position]
-        if j != i and event.timestamp - start_ts <= _LIMIT:
+        if j != i and event.timestamp - start_ts <= limit:
             _keep_min(found, _pair(i, j), seconds_between(start_ts, event.timestamp))
     return found
 
 
 def _repeated_critical(
-    items: list[Finding], index: dict[str, Event], shared_pairs: set[tuple[int, int]]
+    items: list[Finding],
+    index: dict[str, Event],
+    shared_pairs: set[tuple[int, int]],
+    limit: timedelta,
 ) -> dict[tuple[int, int], Decimal]:
-    """Consecutive critical events of one event_type, <= 300 s apart, in different findings.
+    """Consecutive critical events of one event_type, <= limit apart, in different findings.
 
     Every finding holding the first event is linked to every finding holding the second; pairs
     already linked by shared_evidence are not written again (K-86).
@@ -249,7 +258,7 @@ def _repeated_critical(
     for by_event in holders.values():
         keys = sorted(by_event)
         for previous, current in pairwise(keys):
-            if current[0] - previous[0] > _LIMIT:
+            if current[0] - previous[0] > limit:
                 continue
             gap = seconds_between(previous[0], current[0])
             for i in by_event[previous]:
@@ -284,8 +293,9 @@ def _temporal_proximity(
     items: list[Finding],
     evidence: list[list[Event]],
     order: list[int],
+    limit: timedelta,
 ) -> list[FindingRelation]:
-    """Time-adjacent incidents of one actor/asset, gap <= 300 s; does not merge (K-58, K-88)."""
+    """Time-adjacent incidents of one actor/asset, gap <= limit; does not merge (K-58, K-88)."""
     by_group: dict[tuple[str, str], list[Incident]] = defaultdict(list)
     for incident in incidents:
         by_group[(incident.actor, incident.asset_id)].append(incident)
@@ -293,7 +303,7 @@ def _temporal_proximity(
     for group in by_group.values():
         group.sort(key=lambda inc: (inc.first_ts, inc.incident_no))
         for a, b in pairwise(group):
-            if b.first_ts - a.last_ts > _LIMIT:
+            if b.first_ts - a.last_ts > limit:
                 continue
             gap = seconds_between(a.last_ts, b.first_ts) if b.first_ts > a.last_ts else Decimal(0)
             latest = max(a.finding_nos, key=lambda k: (evidence[order[k - 1]][-1].timestamp, -k))

@@ -5,14 +5,20 @@ import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from prooftrail.correlation import UnionFind, correlate
-from prooftrail.domain import Event, Finding, RelationType, Signal, SignalType
+from prooftrail.correlation import UnionFind
+from prooftrail.correlation import correlate as _correlate
+from prooftrail.domain import CorrelationResult, Event, Finding, RelationType, Signal, SignalType
 
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 SHARED = RelationType.SHARED_EVIDENCE
 BEHAVIORAL = RelationType.BEHAVIORAL_SEQUENCE
 REPEATED = RelationType.REPEATED_CRITICAL_BEHAVIOR
 TEMPORAL = RelationType.TEMPORAL_PROXIMITY
+
+
+def correlate(events: list[Event], findings: list[Finding]) -> CorrelationResult:
+    """The repository default limit, 300 s (config.toml)."""
+    return _correlate(events, findings, 300)
 
 
 def ev(eid: str, second: float, sev: int = 2, etype: str = "file_changed") -> Event:
@@ -225,3 +231,11 @@ def test_gap_ignores_global_decimal_context() -> None:
     with decimal.localcontext(prec=1):
         gap = correlate(events, [fd("A", ("E1",)), fd("B", ("E2",))]).relations[0].gap_seconds
     assert str(gap) == "1.5"
+
+
+def test_limit_comes_from_the_caller() -> None:
+    """K-84: 400 s apart is no link with 300, a link with correlation_window_seconds = 600."""
+    events = [ev("E1", 0, sev=4), ev("E2", 400, sev=4)]
+    findings = [fd("A", ("E1",)), fd("B", ("E2",))]
+    assert _correlate(events, findings, 300).relations == ()
+    assert [r.type for r in _correlate(events, findings, 600).relations] == [REPEATED]

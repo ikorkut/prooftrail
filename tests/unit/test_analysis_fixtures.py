@@ -26,6 +26,7 @@ from tests.support import FIXTURES, ROOT, expected_files, ingest_uploads, load_e
 
 SETTINGS = load_config(ROOT / "config.toml")
 PLUGINS = load_plugins(SETTINGS.plugins.enabled)
+LIMIT = SETTINGS.analysis.correlation_window_seconds
 
 
 def plugin_cases() -> list[Any]:
@@ -48,7 +49,7 @@ def test_analysis_matches_expected(case: dict[str, Any]) -> None:
         labels = {expected_finding_key(f): f["label"] for f in expected["findings"]}
         assert len(labels) == len(expected["findings"])
         findings = run_analysis(result.events, PLUGINS, SETTINGS.analysis)
-        correlation = correlate(result.events, findings)
+        correlation = correlate(result.events, findings, LIMIT)
         actual = render(correlation, assess(result.events, correlation), labels)
         assert_matches(expected, actual)
 
@@ -62,7 +63,7 @@ def test_t45_hand_built_findings(name: str) -> None:
     expected = case["uploads"][0]["analysis"]
     events, findings = manual_findings(data, name)
     labels = {expected_finding_key(f): f["label"] for f in expected["findings"]}
-    correlation = correlate(events, findings)
+    correlation = correlate(events, findings, LIMIT)
     actual = render(correlation, assess(events, correlation), labels)
     assert_matches(expected, actual)
 

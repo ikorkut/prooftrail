@@ -36,7 +36,16 @@ def test_config_hash_ignores_plugin_order_and_server() -> None:
 
 
 def test_config_hash_follows_analysis_settings() -> None:
-    changed = parse_config(with_line("window_seconds = 300", "window_seconds = 301"))
+    changed = parse_config(with_line("\nwindow_seconds = 300", "\nwindow_seconds = 301"))
+    assert changed.config_hash != parse_config(VALID).config_hash
+
+
+def test_correlation_window_is_hashed_and_independent() -> None:
+    """K-84: its own setting; window_seconds stays as it was."""
+    old, new = "correlation_window_seconds = 300", "correlation_window_seconds = 600"
+    changed = parse_config(with_line(old, new))
+    assert changed.analysis.correlation_window_seconds == 600
+    assert changed.analysis.window_seconds == 300
     assert changed.config_hash != parse_config(VALID).config_hash
 
 
@@ -44,12 +53,20 @@ BAD = {
     "threshold_1": ("failed_login_threshold = 3", "failed_login_threshold = 1"),
     "threshold_bool": ("failed_login_threshold = 3", "failed_login_threshold = true"),
     "threshold_float": ("failed_login_threshold = 3", "failed_login_threshold = 3.0"),
-    "window_0": ("window_seconds = 300", "window_seconds = 0"),
-    "window_negative": ("window_seconds = 300", "window_seconds = -5"),
-    "window_text": ("window_seconds = 300", 'window_seconds = "300"'),
-    "unknown_key": ("window_seconds = 300", "window_seconds = 300\nwindow = 5"),
+    "window_0": ("\nwindow_seconds = 300", "\nwindow_seconds = 0"),
+    "window_negative": ("\nwindow_seconds = 300", "\nwindow_seconds = -5"),
+    "window_text": ("\nwindow_seconds = 300", '\nwindow_seconds = "300"'),
+    "correlation_0": ("correlation_window_seconds = 300", "correlation_window_seconds = 0"),
+    "correlation_negative": (
+        "correlation_window_seconds = 300",
+        "correlation_window_seconds = -1",
+    ),
+    "correlation_float": ("correlation_window_seconds = 300", "correlation_window_seconds = 300.0"),
+    "correlation_bool": ("correlation_window_seconds = 300", "correlation_window_seconds = true"),
+    "correlation_missing": ("correlation_window_seconds = 300", ""),
+    "unknown_key": ("\nwindow_seconds = 300", "\nwindow_seconds = 300\nwindow = 5"),
     "unknown_section": ("\n[analysis]\n", "\n[extra]\nx = 1\n\n[analysis]\n"),
-    "missing_key": ("window_seconds = 300\n", ""),
+    "missing_key": ("\nwindow_seconds = 300\n", "\n"),
     "missing_section": ("[server]", "[serverx]"),
     "port_0": ("port = 8000", "port = 0"),
     "port_high": ("port = 8000", "port = 70000"),

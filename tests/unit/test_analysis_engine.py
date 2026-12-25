@@ -14,7 +14,9 @@ from prooftrail.plugins.critical_severity import CriticalSeverity
 from prooftrail.plugins.failed_login_burst import FailedLoginBurst
 from tests.unit.fake_plugins import SECRET, Good, Interrupts, Mutates, Raises, ReturnsTuple
 
-CONFIG = AnalysisSettings(window_seconds=300, failed_login_threshold=3)
+CONFIG = AnalysisSettings(
+    window_seconds=300, failed_login_threshold=3, correlation_window_seconds=300
+)
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 
 

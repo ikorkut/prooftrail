@@ -6,8 +6,16 @@ from decimal import Decimal
 
 import pytest
 
-from prooftrail.correlation import correlate
-from prooftrail.domain import ComponentEvidence, Event, Finding, Signal, SignalType, Window
+from prooftrail.correlation import correlate as _correlate
+from prooftrail.domain import (
+    ComponentEvidence,
+    CorrelationResult,
+    Event,
+    Finding,
+    Signal,
+    SignalType,
+    Window,
+)
 from prooftrail.risk import (
     RISK_MODEL_VERSION,
     RiskEvidenceError,
@@ -20,6 +28,11 @@ from prooftrail.risk import (
 
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 NONE = Signal(SignalType.NONE)
+
+
+def correlate(events: list[Event], findings: list[Finding]) -> CorrelationResult:
+    """The repository default limit, 300 s (config.toml)."""
+    return _correlate(events, findings, 300)
 
 
 def ev(eid: str, second: int, sev: int = 2) -> Event:

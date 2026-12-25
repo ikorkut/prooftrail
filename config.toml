@@ -12,6 +12,7 @@ url = "sqlite:///./data/prooftrail.db"   # lock: ./data/prooftrail.lock, temp di
 [analysis]
 window_seconds = 300
 failed_login_threshold = 3
+correlation_window_seconds = 300   # correlation limit (K-29, K-58, K-84); independent of window_seconds
 
 [plugins]
 enabled = [

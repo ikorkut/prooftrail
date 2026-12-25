@@ -95,7 +95,14 @@ def measure(kind: str, size_mb: float) -> dict[str, object]:
         result = timed(times, "classify", classify, parsed, {})
     events = result.events
     findings = timed(times, "plugins", run_analysis, events, plugins, settings.analysis)
-    correlation = timed(times, "correlation", correlate, events, findings)
+    correlation = timed(
+        times,
+        "correlation",
+        correlate,
+        events,
+        findings,
+        settings.analysis.correlation_window_seconds,
+    )
     risk = timed(times, "risk", assess, events, correlation)
     widest = max(findings, key=lambda f: len(f.windows), default=None)
     windows_json = json.dumps(

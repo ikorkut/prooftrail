@@ -7,7 +7,9 @@ from prooftrail.config import AnalysisSettings
 from prooftrail.domain import Event
 from prooftrail.plugins.failed_then_success import FailedThenSuccessfulLogin
 
-CONFIG = AnalysisSettings(window_seconds=300, failed_login_threshold=3)
+CONFIG = AnalysisSettings(
+    window_seconds=300, failed_login_threshold=3, correlation_window_seconds=300
+)
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 
 
