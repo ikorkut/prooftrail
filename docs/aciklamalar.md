@@ -430,3 +430,16 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   eklenti sürelerini, en yüksek bellek kullanımını ve pencere sayısını ölçüyor. Dosya geçici bir
   klasörde üretilip siliniyor, depoya girmiyor.
 
+### 3. parça B: üçüncü eklenti, çekirdeğe dokunmadan (T-28'in ön kanıtı)
+
+- **FailedThenSuccessfulLogin:** Bir kullanıcı birkaç kez yanlış girip hemen ardından girmeyi
+  başarırsa bunu işaretliyor. Başarılı girişten en fazla 5 dakika önceki son uygun başarısız
+  denemeye bakıyor; o denemenin öncesindeki 5 dakikada en az 3 başarısız giriş olmalı. Aynı
+  saniyedeki başarılı giriş sayılmıyor. Bir deneme dizisi için yalnızca ilk başarılı giriş
+  bulgu oluyor.
+- **Neden ayrı commit?** Eklenti sisteminin gerçekten çalıştığını göstermek için. `src` altında
+  yalnızca yeni eklentinin dosyası eklendi; çekirdek koda (yönetici, engine, pencere fonksiyonu,
+  domain) dokunulmadı. Eklenti, ayar dosyasına tek satır yazılarak etkinleştirildi.
+- **Sonuç:** Önceden onaylanan beklenen sonuçlardaki 17 sıra bulgusunun hepsi ilk denemede
+  tuttu; beklenen dosyalar değiştirilmedi.
+

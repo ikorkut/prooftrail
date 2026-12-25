@@ -77,3 +77,16 @@ def test_t13_plugin_order_permutations() -> None:
     baseline = run_analysis(result.events, PLUGINS, SETTINGS.analysis)
     for order in itertools.permutations(PLUGINS):
         assert run_analysis(result.events, list(order), SETTINGS.analysis) == baseline
+
+
+def test_every_fixture_plugin_is_enabled() -> None:
+    """After commit B all findings in the fixtures are expected (only T-45 is hand-built)."""
+    in_fixtures = {
+        f["plugin"]
+        for path in expected_files()
+        for case in load_expected(path)["cases"]
+        if all("status" in u for u in case.get("uploads", []))
+        for u in case.get("uploads", [])
+        for f in u.get("analysis", {}).get("findings", [])
+    }
+    assert in_fixtures == ENABLED

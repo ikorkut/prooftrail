@@ -162,3 +162,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 496 passed; ruff ve mypy temiz (commit öncesi). |
 | Commit | Commit A (bu kayıtla aynı commit). Push proje sahibinde. |
 
+## Kayıt 010 — 25 Aralık 2026 · 2. oturum, 3. parça B: FailedThenSuccessfulLogin (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Üçüncü eklentiyi ayrı commit'te, `src` altında yalnızca yeni dosya ekleyerek yazmak (T-28'in ön kanıtı). Çekirdekte değişiklik gerekirse durup sormak. |
+| Sonuç | `src` altında yalnızca `plugins/failed_then_success.py` eklendi; çekirdekte değişiklik gerekmedi. A'daki `find_bursts` zincir olaylarını verdiği için "her zincire bir bulgu" kuralı eklenti içinde kuruldu. `config.toml`'a bir satır eklendi. Fixture'lardaki 17 sıra bulgusu ilk çalıştırmada eşleşti; beklenen dosyalara dokunulmadı. |
+| Hata / düzeltme | Ruff, bir test docstring'indeki eksi işaretini (U+2212) karışabilir karakter saydı; düz tireyle değiştirildi. |
+| Ölçüm (10 MB, 174.761 satır, üç eklenti) | Ön kontrol 2,60 sn; parse_file 7,33 sn; classify 0,86 sn; ingest toplam 10,79 sn. CriticalSeverity 0,32; FailedLoginBurst 1,54; FailedThenSuccessfulLogin 0,33; engine (üç eklenti + doğrulama) 1,49 sn. Ingest + engine 12,28 sn. En yüksek bellek 238 MiB. Pencere listesi JSON 24,96 MiB (174.461 pencere). Not: parse_file A'daki ölçümde 5,46 sn idi; aynı kod, makinedeki dalgalanma. Bu veride başarılı giriş olmadığı için üçüncü eklenti zorlanmıyor. |
+| Test | `.venv/bin/pytest` → 504 passed; ruff ve mypy temiz. |
+| Commit | Commit B (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
+
