@@ -39,3 +39,32 @@ class RiskLevel(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
+
+
+class JobStatus(StrEnum):
+    """Job states (K-15). ``failed`` is the state; the error code says why (§9)."""
+
+    QUEUED = "queued"
+    RUNNING = "running"
+    COMPLETED = "completed"
+    FAILED = "failed"
+
+
+# Allowed state changes (K-95): anything else is refused and changes nothing.
+JOB_TRANSITIONS = frozenset(
+    {
+        (JobStatus.QUEUED, JobStatus.RUNNING),
+        (JobStatus.RUNNING, JobStatus.COMPLETED),
+        (JobStatus.RUNNING, JobStatus.FAILED),
+        (JobStatus.QUEUED, JobStatus.FAILED),
+    }
+)
+
+
+class JobErrorCode(StrEnum):
+    """Why a job failed (§9)."""
+
+    PLUGIN_ERROR = "PLUGIN_ERROR"
+    DATABASE_ERROR = "DATABASE_ERROR"
+    INTERRUPTED = "INTERRUPTED"
+    INTERNAL_ERROR = "INTERNAL_ERROR"

@@ -1,8 +1,10 @@
 """Import results shared by ingest, persistence and reporting (K-27, K-42, K-68)."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from prooftrail.domain.codes import RowIssueCode, WarningCode
+from prooftrail.domain.codes import FileFormat, RowIssueCode, WarningCode
+from prooftrail.domain.events import Event
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,3 +46,23 @@ class RowIssue:
 class ImportWarning:
     code: WarningCode
     field: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ImportRecord:
+    """What persistence stores in transaction 1 (§4 step 8, K-96).
+
+    Persistence may import only the domain (§3.3), so core builds this from the ingest result.
+    """
+
+    filename: str
+    file_format: FileFormat
+    size_bytes: int
+    counters: Counters
+    row_issues: tuple[RowIssue, ...]
+    warnings: tuple[ImportWarning, ...]
+    converted_timestamp_count: int
+    dataset_hash: str
+    new_events: tuple[Event, ...]
+    content_hashes: Mapping[str, str]  # at least every new event
+    event_ids: tuple[str, ...]  # the analysis' events: new + reused (AnalysisJobEvent)

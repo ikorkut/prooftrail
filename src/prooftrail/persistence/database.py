@@ -1,0 +1,693 @@
+"""Database Manager (ARCHITECTURE §4, §7, §9; K-01, K-36, K-47, K-51, K-83, K-95…K-99).
+
+Every public method opens its own Session and transaction and returns only domain objects or
+plain values; ORM objects never leave this module, so Sessions are never shared between
+threads (K-47). Only the Engine (connection pool) is shared.
+
+Connection settings were checked against the SQLAlchemy 2.1.10 documentation shipped with the
+installed package (``sqlalchemy.dialects.sqlite.pysqlite``, "Threading/Pooling Behavior";
+``sqlalchemy.dialects.sqlite.base``, "Foreign Key Support"): a file database uses QueuePool and
+``check_same_thread=False`` by default; both are stated explicitly here. PRAGMAs are set in a
+``connect`` event with the driver's autocommit switched on, as the documentation shows.
+"""
+
+import json
+import sqlite3
+import uuid
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import Engine, create_engine, event, insert, select, update
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import ConnectionPoolEntry, QueuePool
+
+from prooftrail.domain import (
+    JOB_TRANSITIONS,
+    ComponentEvidence,
+    CorrelationResult,
+    Counters,
+    Event,
+    FileFormat,
+    Finding,
+    FindingRelation,
+    ImportRecord,
+    ImportWarning,
+    Incident,
+    IncidentRisk,
+    JobStatus,
+    RelationType,
+    RiskLevel,
+    RiskResult,
+    RowIssue,
+    RowIssueCode,
+    Signal,
+    SignalType,
+    WarningCode,
+    Window,
+    format_utc,
+)
+from prooftrail.persistence.models import (
+    AnalysisJobEventRow,
+    AnalysisJobRow,
+    Base,
+    EventRow,
+    FindingEvidenceRow,
+    FindingRelationRow,
+    FindingRow,
+    ImportBatchRow,
+    IncidentRow,
+    RiskBreakdownRow,
+)
+
+HASH_CHUNK = 500  # bound parameters per query; below SQLite's oldest limit (999), K-98
+WINDOW_LIMIT = 100  # K-83: first 100 windows by time, plus the densest one
+BUSY_TIMEOUT_MS = 5000
+CONTRIBUTING, CONTEXT = "contributing", "context"
+_TYPE_ORDER = {relation_type: number for number, relation_type in enumerate(RelationType)}
+
+
+class InvalidTransitionError(Exception):
+    """A job state change outside K-95; nothing was changed."""
+
+
+class JobNotFoundError(Exception):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class JobRecord:
+    job_id: str
+    status: JobStatus
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    error_code: str | None
+    error_detail: str | None
+    dataset_hash: str | None
+    rule_set_version: str | None
+    risk_model_version: str | None
+    config_hash: str | None
+    batch_id: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class BatchRecord:
+    """Transaction 1 as read back (no events)."""
+
+    filename: str
+    file_format: FileFormat
+    size_bytes: int
+    counters: Counters
+    row_issues: tuple[RowIssue, ...]
+    warnings: tuple[ImportWarning, ...]
+    converted_timestamp_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class StoredAnalysis:
+    """Transaction 2 as read back. ``findings`` carry the stored (K-83) window list."""
+
+    correlation: CorrelationResult
+    risk: RiskResult
+    window_counts: tuple[int, ...]  # [k - 1] for finding number k
+    windows_truncated: tuple[bool, ...]
+
+
+def stored_windows(windows: Sequence[Window]) -> tuple[Window, ...]:
+    """K-83: the first 100 windows by (first_ts, first_event_id), plus the densest window
+    (ties: the earliest) if it is not already among them; never written twice."""
+    ordered = sorted(windows, key=lambda w: (w.first_ts, w.first_event_id))
+    kept = ordered[:WINDOW_LIMIT]
+    if len(ordered) > WINDOW_LIMIT:
+        densest = min(ordered, key=lambda w: (-w.count, w.first_ts, w.first_event_id))
+        if densest not in kept:
+            kept.append(densest)
+    return tuple(kept)
+
+
+class Database:
+    def __init__(self, path: Path) -> None:
+        """``path`` is the database file; its folder must exist (created at startup, K-62)."""
+        self.path = path
+        self.engine: Engine = create_engine(
+            f"sqlite:///{path}",
+            poolclass=QueuePool,  # the documented default for a file database
+            connect_args={"check_same_thread": False},  # likewise the documented default
+            hide_parameters=True,  # SQL parameters are event data: keep them out of errors (K-18)
+            json_serializer=lambda value: json.dumps(value, ensure_ascii=False),
+        )
+        event.listen(self.engine, "connect", _set_pragmas)
+        self._sessions = sessionmaker(self.engine, expire_on_commit=False)
+
+    def create_schema(self) -> None:
+        Base.metadata.create_all(self.engine)
+
+    def close(self) -> None:
+        self.engine.dispose()
+
+    @contextmanager
+    def _transaction(self) -> Iterator[Session]:
+        with self._sessions.begin() as session:
+            yield session
+
+    # --- jobs -------------------------------------------------------------------------------
+
+    def create_job(self, now: datetime | None = None) -> str:
+        job_id = str(uuid.uuid4())
+        with self._transaction() as session:
+            session.add(
+                AnalysisJobRow(job_id=job_id, status=JobStatus.QUEUED, created_at=_now(now))
+            )
+        return job_id
+
+    def start_job(
+        self,
+        job_id: str,
+        rule_set_version: str,
+        risk_model_version: str,
+        config_hash: str,
+        now: datetime | None = None,
+    ) -> None:
+        """queued -> running; the versions are written with it (§4 step 4, K-05)."""
+        with self._transaction() as session:
+            _transition(
+                session,
+                job_id,
+                JobStatus.QUEUED,
+                JobStatus.RUNNING,
+                started_at=_now(now),
+                rule_set_version=rule_set_version,
+                risk_model_version=risk_model_version,
+                config_hash=config_hash,
+            )
+
+    def fail_job(
+        self, job_id: str, error_code: str, error_detail: str | None, now: datetime | None = None
+    ) -> None:
+        """queued or running -> failed. Results are never written for a failed job (K-36)."""
+        with self._transaction() as session:
+            current = _status(session, job_id)
+            _transition(
+                session,
+                job_id,
+                current,
+                JobStatus.FAILED,
+                finished_at=_now(now),
+                error_code=error_code,
+                error_detail=error_detail,
+            )
+
+    def get_job(self, job_id: str) -> JobRecord:
+        with self._transaction() as session:
+            row = session.get(AnalysisJobRow, job_id)
+            if row is None:
+                raise JobNotFoundError(job_id)
+            return JobRecord(
+                job_id=row.job_id,
+                status=JobStatus(row.status),
+                created_at=row.created_at,
+                started_at=row.started_at,
+                finished_at=row.finished_at,
+                error_code=row.error_code,
+                error_detail=row.error_detail,
+                dataset_hash=row.dataset_hash,
+                rule_set_version=row.rule_set_version,
+                risk_model_version=row.risk_model_version,
+                config_hash=row.config_hash,
+                batch_id=row.batch_id,
+            )
+
+    # --- ingest -----------------------------------------------------------------------------
+
+    def stored_hashes(self, event_ids: Iterable[str]) -> dict[str, str]:
+        """{event_id: content_hash} for the stored ones among ``event_ids`` (§4 step 6, K-51).
+
+        Read in chunks so a large file never exceeds SQLite's bound-parameter limit (K-98).
+        """
+        ids = sorted(set(event_ids))
+        found: dict[str, str] = {}
+        with self._transaction() as session:
+            for start in range(0, len(ids), HASH_CHUNK):
+                chunk = ids[start : start + HASH_CHUNK]
+                rows = session.execute(
+                    select(EventRow.event_id, EventRow.content_hash).where(
+                        EventRow.event_id.in_(chunk)
+                    )
+                )
+                found.update((event_id, content_hash) for event_id, content_hash in rows)
+        return found
+
+    def save_import(self, job_id: str, record: ImportRecord) -> int:
+        """Transaction 1 (§4 step 8): batch, new events, AnalysisJobEvent links, dataset_hash."""
+        with self._transaction() as session:
+            if _status(session, job_id) is not JobStatus.RUNNING:
+                raise InvalidTransitionError("import needs a running job")
+            batch_id = session.execute(
+                insert(ImportBatchRow).returning(ImportBatchRow.id),
+                [_batch_values(record)],
+            ).scalar_one()
+            if record.new_events:
+                session.execute(
+                    insert(EventRow),
+                    [_event_values(e, record.content_hashes, batch_id) for e in record.new_events],
+                )
+            if record.event_ids:
+                session.execute(
+                    insert(AnalysisJobEventRow),
+                    [{"job_id": job_id, "event_id": e} for e in record.event_ids],
+                )
+            changed = session.execute(
+                update(AnalysisJobRow)
+                .where(
+                    AnalysisJobRow.job_id == job_id,
+                    AnalysisJobRow.status == JobStatus.RUNNING,
+                    AnalysisJobRow.batch_id.is_(None),
+                )
+                .values(batch_id=batch_id, dataset_hash=record.dataset_hash)
+            )
+            if changed.rowcount != 1:  # type: ignore[attr-defined]
+                raise InvalidTransitionError("job already has an import")
+        return batch_id
+
+    def get_batch(self, batch_id: int) -> BatchRecord:
+        with self._transaction() as session:
+            row = session.get(ImportBatchRow, batch_id)
+            if row is None:
+                raise LookupError(batch_id)
+            return BatchRecord(
+                filename=row.filename,
+                file_format=FileFormat(row.format),
+                size_bytes=row.size_bytes,
+                counters=Counters(
+                    row.new_events,
+                    row.reused_events,
+                    row.duplicate_rows,
+                    row.invalid_rows,
+                    row.conflict_rows,
+                ),
+                row_issues=tuple(
+                    RowIssue(i["line"], i["event_id"], i["field"], RowIssueCode(i["code"]))
+                    for i in row.row_issues
+                ),
+                warnings=tuple(
+                    ImportWarning(WarningCode(w["code"]), w["field"]) for w in row.warnings
+                ),
+                converted_timestamp_count=row.converted_timestamp_count,
+            )
+
+    def load_events(self, job_id: str) -> tuple[Event, ...]:
+        """The analysis' events (AnalysisJobEvent), in (timestamp, event_id) order."""
+        with self._transaction() as session:
+            rows = session.scalars(
+                select(EventRow)
+                .join(AnalysisJobEventRow, AnalysisJobEventRow.event_id == EventRow.event_id)
+                .where(AnalysisJobEventRow.job_id == job_id)
+            ).all()
+            events = [
+                Event(
+                    r.event_id, r.timestamp, r.source, r.asset_id, r.event_type, r.severity, r.actor
+                )
+                for r in rows
+            ]
+        return tuple(sorted(events, key=lambda e: (e.timestamp, e.event_id)))
+
+    # --- results ----------------------------------------------------------------------------
+
+    def save_results(
+        self,
+        job_id: str,
+        correlation: CorrelationResult,
+        risk: RiskResult,
+        now: datetime | None = None,
+    ) -> None:
+        """Transaction 2 (§4 step 12): all results and ``completed`` together, or nothing."""
+        with self._transaction() as session:
+            incident_rows = [
+                _incident_values(job_id, incident, risk.incidents[incident.incident_no - 1])
+                for incident in correlation.incidents
+            ]
+            incident_ids = _insert_returning_ids(session, IncidentRow, incident_rows)
+            finding_rows = [
+                _finding_values(
+                    job_id,
+                    number,
+                    finding,
+                    incident_ids[correlation.incident_of[number - 1] - 1],
+                    risk.standalone_scores[number - 1],
+                )
+                for number, finding in enumerate(correlation.findings, start=1)
+            ]
+            finding_ids = _insert_returning_ids(session, FindingRow, finding_rows)
+            evidence = [
+                row
+                for finding_id, finding in zip(finding_ids, correlation.findings, strict=True)
+                for row in _evidence_values(finding_id, finding)
+            ]
+            if evidence:
+                session.execute(insert(FindingEvidenceRow), evidence)
+            if correlation.relations:
+                session.execute(
+                    insert(FindingRelationRow),
+                    [_relation_values(job_id, r, finding_ids) for r in correlation.relations],
+                )
+            breakdown = [
+                row
+                for incident_id, item in zip(incident_ids, risk.incidents, strict=True)
+                for row in _breakdown_values(incident_id, item)
+            ]
+            if breakdown:
+                session.execute(insert(RiskBreakdownRow), breakdown)
+            _transition(
+                session, job_id, JobStatus.RUNNING, JobStatus.COMPLETED, finished_at=_now(now)
+            )
+
+    def load_analysis(self, job_id: str) -> StoredAnalysis:
+        with self._transaction() as session:
+            job = session.get(AnalysisJobRow, job_id)
+            if job is None:
+                raise JobNotFoundError(job_id)
+            incidents = session.scalars(
+                select(IncidentRow)
+                .where(IncidentRow.job_id == job_id)
+                .order_by(IncidentRow.incident_no)
+            ).all()
+            findings = session.scalars(
+                select(FindingRow)
+                .where(FindingRow.job_id == job_id)
+                .order_by(FindingRow.finding_no)
+            ).all()
+            incident_by_id = {row.id: row for row in incidents}
+            number_by_id = {row.id: row.finding_no for row in findings}
+            evidence: dict[int, dict[str, list[tuple[int, str]]]] = {
+                row.id: {CONTRIBUTING: [], CONTEXT: []} for row in findings
+            }
+            for finding_id, event_id, role, position in session.execute(
+                select(
+                    FindingEvidenceRow.finding_id,
+                    FindingEvidenceRow.event_id,
+                    FindingEvidenceRow.role,
+                    FindingEvidenceRow.position,
+                )
+                .join(FindingRow, FindingRow.id == FindingEvidenceRow.finding_id)
+                .where(FindingRow.job_id == job_id)
+            ):
+                evidence[finding_id][role].append((position, event_id))
+            relations = session.scalars(
+                select(FindingRelationRow).where(FindingRelationRow.job_id == job_id)
+            ).all()
+            breakdown = {
+                (row.incident_id, row.component): row
+                for row in session.scalars(
+                    select(RiskBreakdownRow)
+                    .join(IncidentRow, IncidentRow.id == RiskBreakdownRow.incident_id)
+                    .where(IncidentRow.job_id == job_id)
+                )
+            }
+            members: dict[int, list[int]] = {row.id: [] for row in incidents}
+            for row in findings:
+                members[row.incident_id].append(row.finding_no)
+
+            correlation = CorrelationResult(
+                findings=tuple(
+                    _finding(row, incident_by_id[row.incident_id], evidence[row.id])
+                    for row in findings
+                ),
+                incident_of=tuple(incident_by_id[row.incident_id].incident_no for row in findings),
+                incidents=tuple(
+                    Incident(
+                        incident_no=row.incident_no,
+                        actor=row.actor,
+                        asset_id=row.asset_id,
+                        finding_nos=tuple(sorted(members[row.id])),
+                        first_ts=row.first_ts,
+                        last_ts=row.last_ts,
+                        event_count=row.event_count,
+                    )
+                    for row in incidents
+                ),
+                relations=tuple(
+                    sorted(
+                        (_relation(row, number_by_id) for row in relations),
+                        key=lambda r: (r.finding_a, r.finding_b, _TYPE_ORDER[r.type]),
+                    )
+                ),
+            )
+            risk = RiskResult(
+                risk_model_version=job.risk_model_version or "",
+                incidents=tuple(_incident_risk(row, breakdown) for row in incidents),
+                standalone_scores=tuple(row.standalone_score for row in findings),
+            )
+            return StoredAnalysis(
+                correlation=correlation,
+                risk=risk,
+                window_counts=tuple(row.window_count for row in findings),
+                windows_truncated=tuple(row.windows_truncated for row in findings),
+            )
+
+
+def _set_pragmas(dbapi_connection: sqlite3.Connection, record: ConnectionPoolEntry) -> None:
+    """WAL, busy_timeout and foreign keys on every new connection (K-47)."""
+    autocommit = dbapi_connection.autocommit
+    dbapi_connection.autocommit = True
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+    dbapi_connection.autocommit = autocommit
+
+
+def _now(now: datetime | None) -> datetime:
+    return now if now is not None else datetime.now(UTC)
+
+
+def _status(session: Session, job_id: str) -> JobStatus:
+    status = session.scalar(select(AnalysisJobRow.status).where(AnalysisJobRow.job_id == job_id))
+    if status is None:
+        raise JobNotFoundError(job_id)
+    return JobStatus(status)
+
+
+def _transition(
+    session: Session, job_id: str, current: JobStatus, new: JobStatus, **values: Any
+) -> None:
+    """K-95: only the allowed changes; the update is conditional on the current state."""
+    if (current, new) not in JOB_TRANSITIONS:
+        raise InvalidTransitionError(f"{current} -> {new}")
+    changed = session.execute(
+        update(AnalysisJobRow)
+        .where(AnalysisJobRow.job_id == job_id, AnalysisJobRow.status == current)
+        .values(status=new, **values)
+    )
+    if changed.rowcount != 1:  # type: ignore[attr-defined]
+        raise InvalidTransitionError(f"job is not {current}")
+
+
+def _insert_returning_ids(
+    session: Session, model: type[IncidentRow] | type[FindingRow], rows: list[dict[str, Any]]
+) -> list[int]:
+    """Bulk insert; ids come back in parameter order (``sort_by_parameter_order``, K-99)."""
+    if not rows:
+        return []
+    statement = insert(model).returning(model.id, sort_by_parameter_order=True)
+    return list(session.execute(statement, rows).scalars())
+
+
+def _batch_values(record: ImportRecord) -> dict[str, Any]:
+    c = record.counters
+    issues = [
+        {
+            "line": i.line,
+            "event_id": i.event_id,
+            "field": i.field,
+            "code": i.code.value,
+            "kind": "conflict" if i.code is RowIssueCode.ID_CONFLICT else "invalid",
+        }
+        for i in record.row_issues
+    ]
+    return {
+        "filename": record.filename,
+        "format": record.file_format.value,
+        "size_bytes": record.size_bytes,
+        "new_events": c.new_events,
+        "reused_events": c.reused_events,
+        "duplicate_rows": c.duplicate_rows,
+        "invalid_rows": c.invalid_rows,
+        "conflict_rows": c.conflict_rows,
+        "warning_count": len(record.warnings),
+        "converted_timestamp_count": record.converted_timestamp_count,
+        "row_issues": issues,
+        "warnings": [{"code": w.code.value, "field": w.field} for w in record.warnings],
+    }
+
+
+def _event_values(event: Event, hashes: Mapping[str, str], batch_id: int) -> dict[str, Any]:
+    return {
+        "event_id": event.event_id,
+        "timestamp": event.timestamp,
+        "source": event.source,
+        "asset_id": event.asset_id,
+        "event_type": event.event_type,
+        "severity": event.severity,
+        "actor": event.actor,
+        "content_hash": hashes[event.event_id],
+        "first_batch_id": batch_id,
+    }
+
+
+def _incident_values(job_id: str, incident: Incident, risk: IncidentRisk) -> dict[str, Any]:
+    return {
+        "job_id": job_id,
+        "incident_no": incident.incident_no,
+        "actor": incident.actor,
+        "asset_id": incident.asset_id,
+        "first_ts": incident.first_ts,
+        "last_ts": incident.last_ts,
+        "event_count": incident.event_count,
+        "score": risk.score,
+        "level": risk.level.value,
+    }
+
+
+def _window_json(window: Window) -> dict[str, Any]:
+    return {
+        "first_event_id": window.first_event_id,
+        "last_event_id": window.last_event_id,
+        "first_ts": format_utc(window.first_ts),
+        "last_ts": format_utc(window.last_ts),
+        "count": window.count,
+    }
+
+
+def _finding_values(
+    job_id: str, number: int, finding: Finding, incident_id: int, standalone: Decimal
+) -> dict[str, Any]:
+    kept = stored_windows(finding.windows)
+    return {
+        "job_id": job_id,
+        "finding_no": number,
+        "incident_id": incident_id,
+        "plugin_name": finding.plugin_name,
+        "plugin_version": finding.plugin_version,
+        "signal_type": finding.signal.type.value,
+        "signal_n": finding.signal.n,
+        "description": finding.description,
+        "windows": [_window_json(w) for w in kept],
+        "window_count": len(finding.windows),
+        "windows_truncated": len(kept) < len(finding.windows),
+        "missing_context": list(finding.missing_context),
+        "standalone_score": standalone,
+    }
+
+
+def _evidence_values(finding_id: int, finding: Finding) -> Iterator[dict[str, Any]]:
+    for role, ids in (
+        (CONTRIBUTING, finding.contributing_event_ids),
+        (CONTEXT, finding.context_event_ids),
+    ):
+        for position, event_id in enumerate(ids):
+            yield {
+                "finding_id": finding_id,
+                "event_id": event_id,
+                "role": role,
+                "position": position,
+            }
+
+
+def _relation_values(
+    job_id: str, relation: FindingRelation, finding_ids: list[int]
+) -> dict[str, Any]:
+    shared = relation.type is RelationType.SHARED_EVIDENCE
+    return {
+        "job_id": job_id,
+        "finding_a_id": finding_ids[relation.finding_a - 1],
+        "finding_b_id": finding_ids[relation.finding_b - 1],
+        "relation_type": relation.type.value,
+        "merges": relation.merges,
+        "shared_event_ids": list(relation.shared_event_ids) if shared else None,
+        "gap_seconds": relation.gap_seconds,
+    }
+
+
+def _breakdown_values(incident_id: int, risk: IncidentRisk) -> Iterator[dict[str, Any]]:
+    for name, component, without in (
+        ("S", risk.s, risk.score_without_s),
+        ("F", risk.f, risk.score_without_f),
+        ("Q", risk.q, risk.score_without_q),
+    ):
+        yield {
+            "incident_id": incident_id,
+            "component": name,
+            "value": component.value,
+            "contributing_event_ids": list(component.contributing),
+            "context_event_ids": list(component.context),
+            "score_without_component": without,
+        }
+
+
+def _finding(
+    row: FindingRow, incident: IncidentRow, evidence: dict[str, list[tuple[int, str]]]
+) -> Finding:
+    return Finding(
+        plugin_name=row.plugin_name,
+        plugin_version=row.plugin_version,
+        actor=incident.actor,
+        asset_id=incident.asset_id,
+        signal=Signal(SignalType(row.signal_type), row.signal_n),
+        contributing_event_ids=tuple(e for _, e in sorted(evidence[CONTRIBUTING])),
+        context_event_ids=tuple(e for _, e in sorted(evidence[CONTEXT])),
+        windows=tuple(
+            Window(
+                w["first_event_id"],
+                w["last_event_id"],
+                _parse_ts(w["first_ts"]),
+                _parse_ts(w["last_ts"]),
+                w["count"],
+            )
+            for w in row.windows
+        ),
+        description=row.description,
+        missing_context=tuple(row.missing_context),
+    )
+
+
+def _parse_ts(text: str) -> datetime:
+    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=UTC)
+
+
+def _relation(row: FindingRelationRow, number_by_id: Mapping[int, int]) -> FindingRelation:
+    return FindingRelation(
+        finding_a=number_by_id[row.finding_a_id],
+        finding_b=number_by_id[row.finding_b_id],
+        type=RelationType(row.relation_type),
+        merges=row.merges,
+        shared_event_ids=tuple(row.shared_event_ids or ()),
+        gap_seconds=row.gap_seconds,
+    )
+
+
+def _incident_risk(
+    row: IncidentRow, breakdown: Mapping[tuple[int, str], RiskBreakdownRow]
+) -> IncidentRisk:
+    def component(name: str) -> ComponentEvidence:
+        item = breakdown[(row.id, name)]
+        return ComponentEvidence(
+            item.value, tuple(item.contributing_event_ids), tuple(item.context_event_ids)
+        )
+
+    return IncidentRisk(
+        incident_no=row.incident_no,
+        score=row.score,
+        level=RiskLevel(row.level),
+        s=component("S"),
+        f=component("F"),
+        q=component("Q"),
+        score_without_s=breakdown[(row.id, "S")].score_without_component,
+        score_without_f=breakdown[(row.id, "F")].score_without_component,
+        score_without_q=breakdown[(row.id, "Q")].score_without_component,
+    )

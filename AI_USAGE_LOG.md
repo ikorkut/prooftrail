@@ -221,3 +221,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 591 passed; ruff ve mypy temiz. |
 | Commit | Bu kayıtla aynı commit (testler temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
 
+## Kayıt 015 — 25 Aralık 2026 · 2. oturum, 5. parça E: persistence (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | §7 tabloları (FindingRelation ve K-83 pencere alanları dahil), iki kısa işlem, WAL/busy_timeout/foreign_keys, Session kuralları, parçalı hash okuma, toplu yazma, K-50 zaman. API, işçi ve açılış kilidi yok. |
+| Doğrulama | SQLAlchemy havuz ve PRAGMA ayarları, kurulu SQLAlchemy 2.1.10'un kendi belge metninden (dialect modüllerinin docstring'leri) okundu: dosya veritabanında QueuePool ve `check_same_thread=False` varsayılan; foreign_keys için `connect` olayı ve autocommit tarifi. `Insert.returning(sort_by_parameter_order=True)` ve `create_engine(hide_parameters=True)` da aynı kaynaktan doğrulandı. |
+| Kararlar | Claude Code'un 1-9 numaralı önerileri onaylandı. Ek kararlar: (1) `hide_parameters=True` ve olay verisinin hata mesajında bulunmadığını gösteren test; (2) durum geçişlerinin denetlenmesi, güncellemenin mevcut durumu koşul olarak kullanması; (3) kaydet/oku eşitliğinin tanımı (K-83 kuralı, en yoğun pencere iki kez yazılmaz, event_count aynı). **Bu üç ek Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi). Hepsi K-95…K-100 olarak işlendi. |
+| Hata / düzeltme | (1) İki testin beklentisi yanlıştı: rehber dosyasında E05'in severity'si 3, kritik bulgu yok, tek incident (80,50) oluşur; kod değil test düzeltildi. (2) Geri alma testi ilk yazımda aynı dosyaya ikinci bir Database açıp kapatmıyordu; sadeleştirildi (sonuç tablolarının satır sayıları değişmemeli). (3) mypy: lambda listesinin tipi. |
+| Ölçüm (10 MiB, veritabanı dahil; sn) | a: ön kontrol 1,77; parse 7,36; hash okuma 0,62; classify 0,68; işlem 1 16,35; eklentiler 1,02; korelasyon 0,51; risk 0,91; işlem 2 3,66; **toplam 32,88**; 426 MiB; veritabanı 58,0 MiB (kapatmadan önce WAL 47,3 MiB). a ikinci çalıştırma: 1,14 / 4,64 / 0,46 / 0,91 / 6,07 / 1,40 / 0,51 / 0,92 / 2,90; **toplam 18,96**. b (en kötü durum, sınır yok): 0,85 / 5,05 / 0,42 / 0,72 / 5,50 / 2,95 / 10,65 / 3,73 / 40,52; **toplam 70,37**; 1.033 MiB; veritabanı 148,8 MiB (WAL 102,5 MiB); 174.762 bulgu, 349.522 kanıt satırı, 349.521 ilişki. Proje sahibinin isteğiyle optimizasyon yapılmadı. Komut: `.venv/bin/python scripts/measure_core.py 10 a b`. |
+| Test | `.venv/bin/pytest` → 649 passed; ruff ve mypy temiz; beklenen dosyalar değişmedi. |
+| Commit | Commit E (bu kayıtla aynı commit; testler temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
+

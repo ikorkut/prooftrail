@@ -478,3 +478,23 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Ölçüm:** 10 MB'lık dört farklı yoğun veriyle okuma, eklentiler, korelasyon ve risk süreleri
   ölçüldü (veritabanı yok). En ağır durum her satırın kritik olduğu veri: 174 bin bulgu, 350 bin ilişki.
 
+### 5. parça E: veritabanı (persistence)
+
+- **Ne yapıyor?** Olayları, analiz işlerini ve sonuçları bir SQLite dosyasına yazıyor ve geri
+  okuyor. Uygulamanın veritabanına dokunan tek parçası bu.
+- **İki kısa işlem:** Önce olaylar ve dosya bilgisi yazılıyor. Analiz bittikten sonra sonuçlar
+  (incident'lar, bulgular, kanıtlar, ilişkiler, puan dökümü) tek seferde yazılıyor. İkinci yazma
+  yarıda hata verirse yazdığı her şey geri alınıyor; olaylar kalıyor, sonraki analizde yeniden
+  kullanılıyor.
+- **İş durumları:** Bir iş yalnızca izin verilen sırayla ilerleyebiliyor (sırada → çalışıyor →
+  tamamlandı ya da başarısız). Bitmiş bir işi yeniden başlatmak gibi hatalı bir istek reddediliyor
+  ve kayıt değişmiyor.
+- **Güvenlik:** Veritabanı hata verdiğinde hata mesajına olay verisi (kullanıcı adı, zaman gibi)
+  yazılmıyor.
+- **Büyük dosyalar:** Kayıtlı olaylar 500'erli gruplar halinde sorgulanıyor; SQLite'ın tek
+  sorguda kabul ettiği değer sayısı sınırına takılmıyor. Yazma toplu yapılıyor.
+- **Kesinlik:** Puanlar ve zamanlar metin olarak saklanıyor; okununca birebir aynı çıkıyor.
+  Çok uzun pencere listelerinin yalnızca ilk 100'ü ve en yoğun pencere saklanıyor, toplam sayı ve
+  "kısaltıldı" bilgisi de tutuluyor.
+- **Test:** Bütün örnek dosyalar veritabanına yazılıp geri okundu; sonuçlar bellektekiyle aynı.
+

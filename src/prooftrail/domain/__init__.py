@@ -1,8 +1,11 @@
 """Pure data types (Event, Finding, Incident, Signal, ...). No I/O, no internal imports."""
 
 from prooftrail.domain.codes import (
+    JOB_TRANSITIONS,
     FileErrorCode,
     FileFormat,
+    JobErrorCode,
+    JobStatus,
     RiskLevel,
     RowIssueCode,
     WarningCode,
@@ -17,11 +20,12 @@ from prooftrail.domain.correlation import (
 )
 from prooftrail.domain.events import EVENT_FIELDS, TEXT_FIELDS, Event, format_utc
 from prooftrail.domain.findings import Finding, Signal, SignalType, Window
-from prooftrail.domain.imports import Counters, ImportWarning, RowIssue
+from prooftrail.domain.imports import Counters, ImportRecord, ImportWarning, RowIssue
 from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
 
 __all__ = [
     "EVENT_FIELDS",
+    "JOB_TRANSITIONS",
     "MERGING_RELATIONS",
     "TEXT_FIELDS",
     "ComponentEvidence",
@@ -32,9 +36,12 @@ __all__ = [
     "FileFormat",
     "Finding",
     "FindingRelation",
+    "ImportRecord",
     "ImportWarning",
     "Incident",
     "IncidentRisk",
+    "JobErrorCode",
+    "JobStatus",
     "RelationType",
     "RiskLevel",
     "RiskResult",
