@@ -8,7 +8,9 @@ Order:
      another copy holds it, stop without touching the database or the temp files;
   4. the temp folder ``tmp/`` is checked (a symbolic link or a non-folder stops startup) before
      the database is changed;
-  5. ``create_all``; 6. queued and running jobs -> failed + INTERRUPTED;
+  5. the schema version is checked read-only (K-118: another version stops startup and the
+     file is not touched), then ``create_all`` and ``user_version``;
+  6. queued and running jobs -> failed + INTERRUPTED;
   7. ``tmp/upload-*.tmp`` files are deleted, nothing else; 8. the worker starts.
 
 The lock is held through a raw file descriptor (an int), not a Python file object, so the
@@ -28,7 +30,7 @@ from prooftrail.config import ConfigError, Settings, load_config
 from prooftrail.core.errors import AlreadyRunningError, StartupError
 from prooftrail.core.service import UPLOAD_PREFIX, UPLOAD_SUFFIX, JobService
 from prooftrail.logging_setup import get_logger, log_event
-from prooftrail.persistence import DATABASE_ERRORS, Database
+from prooftrail.persistence import DATABASE_ERRORS, SCHEMA_VERSION, Database, SchemaVersionError
 from prooftrail.plugins.manager import PluginLoadError, load_plugins
 
 LOCK_NAME = "prooftrail.lock"
@@ -113,6 +115,8 @@ def start_application(settings: Settings) -> Application:
         try:
             db.create_schema()
             recovered = db.interrupt_unfinished()
+        except SchemaVersionError as exc:
+            raise StartupError(_old_database_message(exc)) from None
         except DATABASE_ERRORS as exc:
             raise StartupError(
                 f"Veritabanı açılamadı: {settings.database.path.absolute()} ({type(exc).__name__})"
@@ -143,6 +147,22 @@ def start_or_exit(config_path: Path) -> Application:
     except (ConfigError, StartupError) as exc:
         print(exc, file=sys.stderr)
         raise SystemExit(EXIT_STARTUP_ERROR) from None
+
+
+def _old_database_message(exc: SchemaVersionError) -> str:
+    """K-118: which file, why, and what to do; the file itself is never deleted."""
+    path = exc.path.absolute()
+    found = (
+        "şema sürümü yazılmamış (eski bir ProofTrail sürümü)"
+        if exc.found == 0
+        else f"şema sürümü {exc.found}"
+    )
+    return (
+        f"Veritabanı dosyası bu ProofTrail sürümüyle uyumlu değil: {path} ({found}; beklenen "
+        f"{SCHEMA_VERSION}). Dosyaya dokunulmadı. Dosyayı (varsa yanındaki {path.name}-wal ve "
+        f"{path.name}-shm dosyalarıyla birlikte) başka bir klasöre taşıyın ya da silin, sonra "
+        "ProofTrail'i yeniden başlatın; yeni ve boş bir veritabanı kurulur."
+    )
 
 
 def _checked_temp_dir(path: Path) -> Path:

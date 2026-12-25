@@ -69,6 +69,9 @@ from prooftrail.persistence.models import (
 HASH_CHUNK = 500  # bound parameters per query; below SQLite's oldest limit (999), K-98
 WINDOW_LIMIT = 100  # K-83: first 100 windows by time, plus the densest one
 BUSY_TIMEOUT_MS = 5000
+# K-118: written to PRAGMA user_version. Raise it whenever a table changes; there is no
+# migration tool (K-20), so a file with another version is refused, never changed.
+SCHEMA_VERSION = 1
 CONTRIBUTING, CONTEXT = "contributing", "context"
 _TYPE_ORDER = {relation_type: number for number, relation_type in enumerate(RelationType)}
 
@@ -80,6 +83,44 @@ DATABASE_ERRORS: tuple[type[Exception], ...] = (SQLAlchemyError, sqlite3.Error)
 
 class InvalidTransitionError(Exception):
     """A job state change outside K-95; nothing was changed."""
+
+
+class SchemaVersionError(Exception):
+    """The database file was made by another schema version (K-118). The file is untouched."""
+
+    def __init__(self, path: Path, found: int) -> None:
+        super().__init__(f"schema version {found}, expected {SCHEMA_VERSION}")
+        self.path = path
+        self.found = found
+
+
+def check_schema_version(path: Path) -> None:
+    """Read-only check before any connection that could write (WAL, tables, version; K-118).
+
+    A missing or empty file, or one without tables and with version 0, is a new database.
+    A file with tables and version 0 (made before K-118) or another version is refused.
+    """
+    if not path.exists() or path.stat().st_size == 0:
+        return
+    wal = path.with_name(path.name + "-wal")
+    if wal.exists() and wal.stat().st_size > 0:
+        # After a crash the tables and the version may still be only in the WAL: read through
+        # it. Read-only: the database and the WAL are not changed; SQLite may update -shm.
+        uri = f"{path.absolute().as_uri()}?mode=ro"
+    else:
+        # immutable: SQLite creates no -wal or -shm file, nothing on disk changes.
+        uri = f"{path.absolute().as_uri()}?mode=ro&immutable=1"
+    connection = sqlite3.connect(uri, uri=True)
+    try:
+        (found,) = connection.execute("PRAGMA user_version").fetchone()
+        (tables,) = connection.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table'"
+        ).fetchone()
+    finally:
+        connection.close()
+    if found == SCHEMA_VERSION or (found == 0 and tables == 0):
+        return
+    raise SchemaVersionError(path, found)
 
 
 class JobNotFoundError(Exception):
@@ -152,7 +193,11 @@ class Database:
         self._sessions = sessionmaker(self.engine, expire_on_commit=False)
 
     def create_schema(self) -> None:
+        """Checks the schema version first, so a refused file is never written to (K-118)."""
+        check_schema_version(self.path)
         Base.metadata.create_all(self.engine)
+        with self.engine.begin() as connection:
+            connection.exec_driver_sql(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     def close(self) -> None:
         self.engine.dispose()

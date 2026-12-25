@@ -3,25 +3,31 @@
 from prooftrail.persistence.database import (
     DATABASE_ERRORS,
     HASH_CHUNK,
+    SCHEMA_VERSION,
     WINDOW_LIMIT,
     BatchRecord,
     Database,
     InvalidTransitionError,
     JobNotFoundError,
     JobRecord,
+    SchemaVersionError,
     StoredAnalysis,
+    check_schema_version,
     stored_windows,
 )
 
 __all__ = [
     "DATABASE_ERRORS",
     "HASH_CHUNK",
+    "SCHEMA_VERSION",
     "WINDOW_LIMIT",
     "BatchRecord",
     "Database",
     "InvalidTransitionError",
     "JobNotFoundError",
     "JobRecord",
+    "SchemaVersionError",
     "StoredAnalysis",
+    "check_schema_version",
     "stored_windows",
 ]

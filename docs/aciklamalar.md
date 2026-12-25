@@ -587,3 +587,18 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   cümleleri kullanmıyor.
 - **Sayılar elle yazılmıyor:** Rapordaki her sayı veriden ya da adı konmuş bir sabitten geliyor.
 - **Excel notu:** CSV, LibreOffice'te Türkçe ayarla denendi; gerçek Excel'de henüz denenmedi.
+
+### Şema sürümü: eski veritabanı dosyası
+
+- Veritabanı dosyasının içine bir **şema sürümü** (şu an 1) yazılıyor. Şema, tabloların
+  yapısıdır. Bu sürümde bulgu tablosuna "Neden önemli?" cümlesi için yeni bir sütun eklendi,
+  bu yüzden eski dosyalar yeni kodla uyumlu değil.
+- Uygulama açılırken dosyayı önce **yalnızca okuyarak** denetler. Sürüm tutmuyorsa dosyaya hiç
+  yazmadan durur ve şunları söyler: hangi dosya, neden açılmadı, ne yapılmalı. Dosyayı
+  (yanındaki `-wal` ve `-shm` dosyalarıyla) başka bir klasöre taşıyın ya da silin, sonra yeniden
+  başlatın.
+- Uygulama dosyayı **kendiliğinden silmez**: içinde eski işler olabilir, karar kullanıcınındır.
+- Dosya hiç yoksa ya da boşsa normal biçimde kurulur. İçinde tablolar olan ama sürüm yazılmamış
+  dosya, bu değişiklikten önce oluşturulmuştur ve eski sayılır.
+- **Şu an ne yapmalısınız:** 3. oturumun önceki sürümleriyle oluşturduğunuz
+  `data/prooftrail.db` dosyası artık açılmaz. Taşıyın ya da silin.
