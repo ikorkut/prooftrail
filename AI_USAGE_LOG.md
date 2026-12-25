@@ -148,3 +148,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 388 passed; `ruff check .` temiz; `ruff format --check .` temiz; `mypy` temiz (gerçek çıktı commit öncesi gösterildi). |
 | Commit | Bu kayıtla aynı commit (proje sahibinin onayıyla). Push proje sahibinde. |
 
+## Kayıt 009 — 25 Aralık 2026 · 2. oturum, 3. parça A: eklenti altyapısı (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Domain (Signal, Window, Finding), config.py, eklenti arayüzü, Plugin Manager, ortak pencere fonksiyonu, Analysis Engine, FailedLoginBurst ve CriticalSeverity. Üçüncü eklenti ayrı commit'te (T-28). Korelasyon, risk, veritabanı, API yok. |
+| Claude Code'un sorduğu | Dokuz boşluk: PluginConfig, eklenti adı/sürümü ve rule_set_version, config_hash'te eklenti sırası, config doğrulaması, geçersiz bulgu tanımı, açıklama ve missing_context metinleri, bulgu sırası, eklenti çalışma sırası, ölçüm testinin yeri. |
+| Karar | Proje sahibi dokuzunu onayladı. Ek kararlar: (1) `sqlite:///:memory:` ve boş yollu url reddedilir; (2) PluginError yalnızca ad, sürüm ve istisna sınıfı taşır, mesaj loga yazılmaz, yalnızca `Exception` yakalanır; (3) ölçüm betiği en yüksek belleği, pencere sayısını ve pencere listesinin JSON boyutunu da gösterir, sorun varsa tasarım değiştirilmeden sayılarla getirilir. **1-3 numaralı ekler Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi). Kararlar K-78…K-82 olarak işlendi. |
+| Kesinti | İlk 10 MB ölçümü ~10 dakika sürdü ve proje sahibi komutu durdurdu. Arta kalan bir süreç yoktu; geçici klasörde 10 MB'lık sentetik CSV kalmıştı, içeriğine bakılıp silindi. |
+| Hata / düzeltme | (1) Engine'in bulgu doğrulaması her pencere için kanıt kümesini yeniden kuruyordu; yoğun veride (174 bin pencere × 174 bin kanıt) karesel iş. Kesintinin nedeni buydu; küme bir kez kuruldu. (2) mypy, sınıf özniteliği `missing_context`'in `tuple[str]` çıkarıldığını, Protocol'ün `tuple[str, ...]` beklediğini bildirdi; tip açıkça yazıldı. (3) Bir test, `[analysis]` metni yorum satırında da geçtiği için yanlış yeri değiştiriyordu; düzeltildi. |
+| Ölçüm (10 MB, 174.761 satır) | Ön kontrol 2,25 sn; parse_file 5,46 sn; classify 0,65 sn; ingest toplam 8,36 sn. CriticalSeverity 0,24 sn; FailedLoginBurst 1,62 sn; engine (iki eklenti + doğrulama) 1,40 sn. En yüksek bellek 238 MiB. Tek burst bulgusu: n = 301, 174.461 pencere, pencere listesi JSON 24,96 MiB. Komut: `.venv/bin/python scripts/measure_core.py`. |
+| Test | `.venv/bin/pytest` → 496 passed; ruff ve mypy temiz (commit öncesi). |
+| Commit | Commit A (bu kayıtla aynı commit). Push proje sahibinde. |
+

@@ -8,6 +8,7 @@ from prooftrail.domain.codes import (
     WarningCode,
 )
 from prooftrail.domain.events import EVENT_FIELDS, TEXT_FIELDS, Event, format_utc
+from prooftrail.domain.findings import Finding, Signal, SignalType, Window
 from prooftrail.domain.imports import Counters, ImportWarning, RowIssue
 
 __all__ = [
@@ -17,10 +18,14 @@ __all__ = [
     "Event",
     "FileErrorCode",
     "FileFormat",
+    "Finding",
     "ImportWarning",
     "RiskLevel",
     "RowIssue",
     "RowIssueCode",
+    "Signal",
+    "SignalType",
     "WarningCode",
+    "Window",
     "format_utc",
 ]

@@ -1,0 +1,95 @@
+"""config.toml validation and config_hash (K-39, K-44, K-79, K-80)."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from prooftrail.config import ConfigError, load_config, parse_config
+
+ROOT = Path(__file__).resolve().parents[2]
+VALID = (ROOT / "config.toml").read_text(encoding="utf-8")
+
+
+def with_line(old: str, new: str) -> str:
+    assert VALID.count(old) == 1, old
+    return VALID.replace(old, new)
+
+
+def test_repository_config_loads() -> None:
+    settings = load_config(ROOT / "config.toml")
+    assert settings.analysis.window_seconds == 300
+    assert settings.analysis.failed_login_threshold == 3
+    assert settings.server.host == "127.0.0.1"
+    assert settings.database.path == Path("data/prooftrail.db")
+    assert re.fullmatch(r"[0-9a-f]{64}", settings.config_hash)
+
+
+def test_config_hash_ignores_plugin_order_and_server() -> None:
+    base = parse_config(VALID)
+    lines = VALID.splitlines()
+    i = next(k for k, line in enumerate(lines) if "failed_login_burst" in line)
+    lines[i], lines[i + 1] = lines[i + 1], lines[i]
+    assert parse_config("\n".join(lines)).config_hash == base.config_hash
+    other_port = parse_config(with_line("port = 8000", "port = 8001"))
+    assert other_port.config_hash == base.config_hash
+
+
+def test_config_hash_follows_analysis_settings() -> None:
+    changed = parse_config(with_line("window_seconds = 300", "window_seconds = 301"))
+    assert changed.config_hash != parse_config(VALID).config_hash
+
+
+BAD = {
+    "threshold_1": ("failed_login_threshold = 3", "failed_login_threshold = 1"),
+    "threshold_bool": ("failed_login_threshold = 3", "failed_login_threshold = true"),
+    "threshold_float": ("failed_login_threshold = 3", "failed_login_threshold = 3.0"),
+    "window_0": ("window_seconds = 300", "window_seconds = 0"),
+    "window_negative": ("window_seconds = 300", "window_seconds = -5"),
+    "window_text": ("window_seconds = 300", 'window_seconds = "300"'),
+    "unknown_key": ("window_seconds = 300", "window_seconds = 300\nwindow = 5"),
+    "unknown_section": ("\n[analysis]\n", "\n[extra]\nx = 1\n\n[analysis]\n"),
+    "missing_key": ("window_seconds = 300\n", ""),
+    "missing_section": ("[server]", "[serverx]"),
+    "port_0": ("port = 8000", "port = 0"),
+    "port_high": ("port = 8000", "port = 70000"),
+    "upload_0": ("max_upload_mb = 10", "max_upload_mb = 0"),
+    "host_empty": ('host = "127.0.0.1"', 'host = " "'),
+    "url_memory": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///:memory:"'),
+    "url_empty_path": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///"'),
+    "url_folder": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///./data/"'),
+    "url_dot": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///."'),
+    "url_query": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///x.db?mode=ro"'),
+    "url_other_db": ('"sqlite:///./data/prooftrail.db"', '"postgresql://h/db"'),
+    "url_no_path": ('"sqlite:///./data/prooftrail.db"', '"sqlite://"'),
+}
+
+
+@pytest.mark.parametrize(("old", "new"), list(BAD.values()), ids=list(BAD))
+def test_invalid_settings_are_rejected(old: str, new: str) -> None:
+    with pytest.raises(ConfigError):
+        parse_config(with_line(old, new))
+
+
+@pytest.mark.parametrize(
+    "plugins",
+    [
+        "enabled = []",
+        'enabled = "prooftrail.plugins.failed_login_burst:FailedLoginBurst"',
+        'enabled = ["no_colon_here"]',
+        'enabled = ["a.b:C", "a.b:C"]',
+        'enabled = ["a.b:C:D"]',
+        "enabled = [1]",
+    ],
+)
+def test_invalid_plugin_lists_are_rejected(plugins: str) -> None:
+    head = VALID[: VALID.index("enabled = [")]
+    with pytest.raises(ConfigError):
+        parse_config(head + plugins + "\n")
+
+
+def test_broken_toml_and_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError):
+        parse_config("[server\nhost=")
+    with pytest.raises(ConfigError):
+        load_config(tmp_path / "absent.toml")

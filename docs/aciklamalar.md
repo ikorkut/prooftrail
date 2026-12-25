@@ -400,3 +400,33 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   da "bu dosya işlenemez" diyor; başka hiçbir hata dışarı sızmıyor. Rastgelelik sabit bir
   tohumla yapıldığı için test her çalıştırmada aynı girdileri deniyor.
 
+### 3. parça: eklentiler ve Analysis Engine (A: altyapı ve ilk iki eklenti)
+
+- **Bulgu (`Finding`):** Bir eklentinin "şuna bakılmalı" dediği şey. Hangi eklentinin bulduğunu,
+  hangi aktör ve varlığa ait olduğunu, hangi olaylara dayandığını (kanıt) ve risk puanına nasıl
+  katkı vereceğini söyleyen bir "sinyal" taşıyor: sıklık (kaç deneme), sıra (başarısız denemelerden
+  sonra başarılı giriş) ya da yalnızca önem derecesi.
+- **Ayar dosyası (`config.py`):** `config.toml` açılışta okunuyor ve sıkı denetleniyor. Eksik ya
+  da tanınmayan bir ayar, 2'den küçük eşik, sıfır pencere, boş eklenti listesi, bellekte duran
+  (`:memory:`) veritabanı gibi durumlarda uygulama hiç açılmıyor ve hangi ayarın neden yanlış
+  olduğunu söylüyor. Sonucu etkileyen ayarlardan bir parmak izi (`config_hash`) çıkarılıyor;
+  eklentilerin yazılış sırası bu izi değiştirmiyor.
+- **Eklenti yöneticisi:** Ayar dosyasında adı yazan eklentileri buluyor ve "doğru biçimde mi
+  yazılmış" diye denetliyor (adı, sürümü, `analyze` metodu var mı). İki eklentinin adı aynıysa
+  açılışı durduruyor.
+- **Ortak pencere fonksiyonu:** "5 dakika içinde en az 3 başarısız giriş" kuralını hesaplayan
+  parça. İki işaretçi dizinin üzerinde yalnızca ileri gidiyor; bu yüzden olay sayısı on katına
+  çıkınca süre de yaklaşık on katına çıkıyor, daha fazla değil. İç içe geçen pencereler zincir
+  oluşturuyor ve tek bulgu sayılıyor.
+- **İki eklenti:** `FailedLoginBurst` yukarıdaki kuralı uyguluyor. `CriticalSeverity` severity 4
+  olan her olay için bir gözlem bulgusu üretiyor; bu bir saldırı iddiası değil.
+- **Analysis Engine:** Eklentileri her zaman aynı sırayla çalıştırıyor ve çıkan bulguları aynı
+  sıraya diziyor; böylece satırların ya da eklentilerin sırası sonucu değiştirmiyor. Her bulguyu
+  denetliyor: kanıt olayı bu analizde var mı, başka bir kullanıcıya mı ait, aynı olay iki kez mi
+  yazılmış gibi. Bir eklenti hata verirse ya da kurala uymayan bir bulgu döndürürse analiz
+  durduruluyor ve yalnızca eklentinin adı, sürümü ve hatanın türü kaydediliyor. Hatanın kendi
+  mesajı kaydedilmiyor, çünkü içinde olay verisi olabilir.
+- **Ölçüm betiği (`scripts/measure_core.py`):** ~10 MB'lık yoğun bir test dosyası üretip okuma ve
+  eklenti sürelerini, en yüksek bellek kullanımını ve pencere sayısını ölçüyor. Dosya geçici bir
+  klasörde üretilip siliniyor, depoya girmiyor.
+

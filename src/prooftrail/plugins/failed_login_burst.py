@@ -1,0 +1,41 @@
+"""FailedLoginBurst: at least ``threshold`` login_failed in ``window`` seconds (K-06, K-28)."""
+
+from collections.abc import Sequence
+
+from prooftrail.domain import Event, Finding, Signal, SignalType
+from prooftrail.plugins.base import PluginConfig
+from prooftrail.plugins.windows import find_bursts, group_by_actor_asset
+
+
+class FailedLoginBurst:
+    name = "FailedLoginBurst"
+    version = "1.0.0"
+    missing_context: tuple[str, ...] = (
+        "Denemelerin kaynağı (IP, cihaz) veride yok.",
+        "Parolanın veya hesabın gerçekten hedeflenip hedeflenmediği bilinmiyor.",
+    )
+
+    def analyze(self, events: Sequence[Event], config: PluginConfig) -> list[Finding]:
+        findings: list[Finding] = []
+        groups = group_by_actor_asset(events, "login_failed")
+        for (actor, asset_id), failed in groups.items():
+            for burst in find_bursts(failed, config.window_seconds, config.failed_login_threshold):
+                findings.append(
+                    Finding(
+                        plugin_name=self.name,
+                        plugin_version=self.version,
+                        actor=actor,
+                        asset_id=asset_id,
+                        signal=Signal(SignalType.FREQUENCY, burst.n),
+                        contributing_event_ids=tuple(e.event_id for e in burst.events),
+                        context_event_ids=(),
+                        windows=burst.windows,
+                        description=(
+                            f"{actor} / {asset_id}: {config.window_seconds} sn içinde "
+                            f"{burst.n} başarısız giriş (en yoğun pencere; "
+                            f"{len(burst.windows)} pencere)."
+                        ),
+                        missing_context=self.missing_context,
+                    )
+                )
+        return findings

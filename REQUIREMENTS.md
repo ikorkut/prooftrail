@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 değişti; K-23, K-34, K-59 netleşti; K-64…K-77 boşluk doldurma olarak eklendi (K-63 notu).
+2. oturumda K-20 değişti; K-23, K-34, K-59 netleşti; K-64…K-82 boşluk doldurma olarak eklendi (K-63 notu).
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -138,6 +138,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 
 ### 5.2 Tespit (Plugin Manager + Analysis Engine)
 - **FR-07** Etkin eklentiler `config.toml` içinden noktalı yol ile seçilir ve yüklenir (K-39).
+  Ayar doğrulaması ve yükleme hataları K-79'dadır.
 - **FR-08** Her eklenti ortak arayüze uyar, olayları alır ve kanıta bağlı bulgular döndürür.
   Eklentiler veritabanına bağlanmaz.
 - **FR-09** **FailedLoginBurst (K-06, K-28):** Aynı aktör ve varlıkta, 300 saniye içinde (300.
@@ -153,7 +154,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   giriş kanıt olur.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir.
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
-  adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36). Finding,
+  adı ile sürümü kaydedilir. Eksik analiz tam gibi gösterilmez (K-36). Geçersiz bulgu tanımı K-81'de,
+  hata ayrıntısında yalnızca istisna sınıfının bulunması K-82'dedir. Finding,
   FindingEvidence, Incident, FindingRelation ve RiskBreakdown yazılmaz. Aynı dosyanın yeniden
   yüklenmesi yeni bir iş oluşturur; olaylar çoğalmaz (T-49).
 
