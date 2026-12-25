@@ -133,3 +133,18 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | `.venv/bin/pytest` → 202 passed; `ruff check .` temiz; `ruff format --check .` temiz; `mypy` temiz (gerçek çıktı commit öncesi gösterildi). |
 | Commit | Beklenen sonuçlar commit'i (bu kayıtla aynı commit). Push proje sahibinde. |
 
+## Kayıt 008 — 25 Aralık 2026 · 2. oturum, 2. parça: domain ve ingest (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Seviye etiketlerini low/medium/high yapmak (K-34); domain tiplerini ve ingest'i (okuma, doğrulama, normalleştirme, content_hash, dataset_hash, sınıflandırma) yazmak. Eklenti, korelasyon, risk, veritabanı ve API kodu yazılmayacak. Beklenen dosyalar değiştirilmeyecek. |
+| Claude Code'un önerdiği | Plandan önce altı uç durum Python 3.14'te denendi (yinelenen CSV sütunu ve JSON anahtarı sessizce sonuncuyu alıyor; csv alan sınırı 131072; 4300 basamaktan uzun tam sayı `ValueError`; `\ud800` JSON'da çözülüp UTF-8'e çevrilemiyor; `line_num` satırın son satırını gösteriyor). Her biri için davranış ve a-g boşlukları önerildi. |
+| Karar | Proje sahibi altı öneriyi ve a-g'yi onayladı; T-29 risk adımına kaldı. Ek kararlar: (1) CSV severity tam olarak tek ASCII rakam 0-4 ("02" geçersiz); (2) datetime sınırını aşan değer, +99:99, 24:00:00, :60 geçersiz, yalnızca ASCII rakam; (3) geçersiz Unicode event_id raporda null; (4) EXTRA_FIELD adı kaçışlı ve en fazla 100 karakter, sayım tam adla; (5) her biri için test ve genel bozuk girdi testi. **1-4 numaralı ekler Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi). Hepsi K-70…K-77 olarak boşluk doldurma şeklinde işlendi. |
+| Claude Code'un kendi seçimi | MALFORMED_ROW satırında event_id her zaman null (sütunlar kaydığı için okunan değer güvenilir değil); K-74'e yazıldı, proje sahibine bildirildi. |
+| Adım 0 | Fixture'lardaki seviye etiketleri değişti (3 low, 7 medium, 11 high; değer değişmedi), K-34'e not düşüldü. Commit `f40303d`. |
+| Hata / düzeltme | (1) Claude Code'un ilk yazdığı `test_json_huge_integer` testi kaydı yanlış kuruyordu: severity anahtarı iki kez geçiyor, kayıt yanlış nedenle MALFORMED_ROW oluyordu; test iki olası sonucu `or` ile kabul ederek bunu gizliyordu. Test çalıştırılmadan fark edildi ve kayıt doğru kurulacak şekilde yeniden yazıldı. (2) İlk doğrulayıcı taslağında gereksiz bir yer tutucu vardı; temiz biçimde yeniden yazıldı. (3) Ruff, Türkçe hata mesajlarındaki `ı` harfini "karışabilir karakter" saydı; `allowed-confusables = ["ı"]` eklendi. |
+| Doğrulama | Fixture'ların ingest kısmı (46 durum) ilk çalıştırmada geçti; beklenen dosyalara dokunulmadı. Bozuk girdi testi: 45 fixture × 2 biçim × 40 değişiklik + 200 rastgele bayt dizisi × 2 biçim; hepsinde ya sonuç ya `FileRejectedError`. |
+| Test | `.venv/bin/pytest` → 388 passed; `ruff check .` temiz; `ruff format --check .` temiz; `mypy` temiz (gerçek çıktı commit öncesi gösterildi). |
+| Commit | Bu kayıtla aynı commit (proje sahibinin onayıyla). Push proje sahibinde. |
+

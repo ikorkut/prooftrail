@@ -349,3 +349,54 @@ Ayrıntılar:
   yüksek) görünüyor. Bu, "kod İngilizce, metin Türkçe" kuralıyla (K-43) uyumlu. Beklenen sonuç
   dosyalarında yalnızca etiketin adı değişti; hiçbir puan veya sınır değişmedi.
 
+### 2. parça: domain ve ingest (veriyi okuyan bölüm)
+
+**Domain (ortak dil).** `src/prooftrail/domain/` içinde programın her yerinde kullanılan veri
+tipleri var. En önemlisi `Event`: doğrulanmış ve düzeltilmiş tek bir olay. Bir `Event` yalnızca
+kurallara uyuyorsa oluşturulabiliyor; örneğin zamanı UTC değilse ya da severity 0-4 dışındaysa
+program hata veriyor. Ayrıca hata ve uyarı kodlarının listeleri (örn. `INVALID_TIMESTAMP`,
+`EXTRA_FIELD`) ve risk seviyeleri (`low`, `medium`, `high`) burada. Bu klasör dosya okumuyor,
+veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
+
+**Ingest (Data Collector) adım adım.** `src/prooftrail/ingest/` yüklenen dosyayı olaylara çeviriyor:
+
+1. **Ön kontrol (`precheck`):** Dosya boşsa, UTF-8 değilse, JSON bozuksa ya da çok derin iç içe
+   geçmişse, CSV başlığında zorunlu bir sütun yoksa dosya en başta reddediliyor. Bu durumda iş
+   bile oluşturulmuyor.
+2. **Okuma:** CSV ve JSON için ayrı okuyucular var. İkisi de her satırı "satır numarası +
+   alanlar" olarak veriyor. CSV'de satır numarası dosyadaki gerçek satır; bir hücrenin içinde
+   satır sonu olsa bile sonraki satırların numarası kaymıyor.
+3. **Doğrulama ve düzeltme:** Her satırın yedi alanı tek tek kontrol ediliyor. Metinlerin başındaki
+   ve sonundaki boşluk siliniyor, aynı görünen harfler tek bir yazılışa çevriliyor (NFC). Zaman
+   UTC'ye çevriliyor ve hep aynı biçimde yazılıyor. Hatalı bir satır dosyayı düşürmüyor;
+   satırdaki bütün hatalar sırayla not ediliyor.
+4. **Parmak izi (hash):** Her olayın düzeltilmiş yedi alanından bir parmak izi (`content_hash`)
+   hesaplanıyor. Aynı içerik her zaman aynı parmak izini veriyor; CSV ile JSON arasında da.
+5. **Sınıflandırma:** Her satır beş kutudan birine giriyor: yeni, daha önce kaydedilmiş,
+   dosya içi tekrar, geçersiz, çakışma. "Daha önce kaydedilmiş mi?" sorusu için ingest
+   veritabanına bakmıyor; kayıtlı parmak izleri ona dışarıdan bir liste olarak veriliyor (K-51).
+   Böylece bu bölüm veritabanı olmadan da test edilebiliyor.
+
+**Belgede yazmayan girdiler (K-70…K-75).** Program şu durumlarda çökmüyor:
+
+- CSV'de aynı sütun iki kez: zorunlu bir sütunsa hangi değerin doğru olduğu belli olmadığı için
+  dosya reddediliyor; fazladan bir sütunsa yok sayılıp bir uyarı veriliyor.
+- JSON'da aynı anahtar iki kez: Python normalde sessizce sonuncuyu alırdı. Biz bunu fark edip
+  zorunlu alansa satırı "bozuk" sayıyoruz.
+- Çok uzun CSV hücresi: Python'un varsayılan sınırı yükseltildi; dosya boyutu sınırı (10 MB)
+  belleği zaten koruyor.
+- Binlerce basamaklı sayı: Python bunu sayıya çevirmeyi reddedip bütün dosyayı düşürürdü. Biz
+  sayıyı "çok büyük" diye işaretleyip yalnızca o alanı geçersiz sayıyoruz.
+- `\ud800` gibi yarım karakter: Geçerli bir metin değil; zorunlu alandaysa satır geçersiz.
+  Bu karakter rapora ve loglara hiç taşınmıyor; olay kimliği okunamıyorsa raporda boş kalıyor.
+- Uyarılardaki alan adları güvenli biçimde yazılıyor ve en fazla 100 karakter gösteriliyor.
+
+**Testler.** Üç tür test var:
+
+- Önceden onaylanan beklenen sonuç dosyalarını okuyup ingest'in aynı sayaçları, hataları ve
+  uyarıları ürettiğini denetleyen test. Beklenen dosyalar hiç değiştirilmedi; ilk çalıştırmada geçti.
+- Her kural ve sınır durumu için küçük testler: örneğin 24:00:00, +99:99, "02".
+- Fixture dosyalarını rastgele bozan testler: binlerce bozuk girdide program ya sonuç veriyor ya
+  da "bu dosya işlenemez" diyor; başka hiçbir hata dışarı sızmıyor. Rastgelelik sabit bir
+  tohumla yapıldığı için test her çalıştırmada aynı girdileri deniyor.
+

@@ -44,6 +44,8 @@ extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+# User-facing messages are Turkish (K-43): dotless ı is intended.
+allowed-confusables = ["ı"]
 
 [tool.mypy]
 python_version = "3.14"

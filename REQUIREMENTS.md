@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 değişti; K-59 netleşti; K-64…K-69 boşluk doldurma olarak eklendi (K-63 notu).
+2. oturumda K-20 değişti; K-23, K-34, K-59 netleşti; K-64…K-77 boşluk doldurma olarak eklendi (K-63 notu).
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -56,11 +56,12 @@ Rehberdeki ortak sözleşme değiştirilmez. Her kayıtta yedi alan bulunur:
 - **K-22 Zaman damgası:** `Z` ve `+00:00` aynı kabul edilir. `+03:00` gibi bir saat farkı
   belirtilmişse değer UTC'ye çevrilir. Saat farkı olmayan ya da yalnızca tarih içeren değer
   geçersizdir. En fazla 6 basamaklı kesirli saniye kabul edilir, fazlası geçersizdir (K-50).
+  Kabul edilen biçim ve sınır durumları K-72'dedir.
   Çevrilen satırların sayısı raporda gösterilir: saat farkı sıfırdan farklı geçerli satırlar;
   `Z` ve `+00:00` sayılmaz; tekrar ve çakışma satırları dahildir (K-66).
 - **K-23 Tipler ve normalizasyon:** JSON'da `severity` gerçek bir tam sayı olmalıdır;
   `"2"`, `2.0` ve `true/false` geçersizdir. CSV'de baştaki ve sondaki boşluk kırpıldıktan
-  sonra yalnızca rakam kabul edilir. Metin alanlarında baştaki ve sondaki boşluk kırpılır,
+  sonra tam olarak tek ASCII rakam (0-4) kabul edilir (K-73). Metin alanlarında baştaki ve sondaki boşluk kırpılır,
   büyük/küçük harf korunur. İçerik hash'i bu normalize değerlerden hesaplanır.
 - **K-50 Ortak normalizasyon:** Metinler Unicode NFC'ye çevrilir. Zaman UTC'de ve tek biçimde
   yazılır: `YYYY-MM-DDTHH:MM:SS.ffffffZ` (her zaman 6 kesir basamağı). Bu normalize değer hem
@@ -117,7 +118,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 ### 5.1 İçe aktarım (Data Collector)
 - **FR-01** CSV ve JSON dosyalarını aynı kurallarla okur. Aynı içerik iki biçimde de aynı sonucu verir (T-01).
 - **FR-02** Bozuk bir satır dosyayı düşürmez; satır numarası ve neden koduyla raporlanır (K-04).
-  Neden kodları ve sıralama K-68'dedir.
+  Neden kodları ve sıralama K-68'dedir. CSV ve JSON'un belgede yazmayan girdileri (yinelenen
+  sütun/anahtar, uzun hücre, çok uzun sayı, geçersiz Unicode, tırnak içinde satır sonu) K-70…K-75'tedir.
   JSON sözdizimi bozuksa dosyanın tamamı reddedilir.
 - **FR-03** Her olay bir kez saklanır. Her analiz kullandığı olaylara bağlanır (K-01). Analiz
   başarısız olsa da kaydedilen olaylar ve bağları korunur, sonraki analizde yeniden kullanılır.
