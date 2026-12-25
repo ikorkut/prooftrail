@@ -1,0 +1,67 @@
+{
+  "test": "T-12",
+  "title": "Boş dosya, bozuk JSON, severity 7: çökme yok",
+  "decisions": [
+    "K-04",
+    "K-26",
+    "K-68"
+  ],
+  "cases": [
+    {
+      "name": "empty_json",
+      "uploads": [
+        {
+          "file": "inputs/t12_empty.json",
+          "status": "rejected",
+          "error_code": "EMPTY_FILE",
+          "job_created": false
+        }
+      ],
+      "provenance": {
+        "uploads.0": "doc"
+      }
+    },
+    {
+      "name": "broken_json",
+      "uploads": [
+        {
+          "file": "inputs/t12_broken.json",
+          "status": "rejected",
+          "error_code": "INVALID_FILE",
+          "job_created": false
+        }
+      ],
+      "provenance": {
+        "uploads.0": "doc"
+      }
+    },
+    {
+      "name": "severity_7",
+      "uploads": [
+        {
+          "file": "inputs/t12_severity_7.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "row_issues": [
+            {
+              "line": 3,
+              "event_id": "E02",
+              "field": "severity",
+              "code": "INVALID_SEVERITY"
+            }
+          ]
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.row_issues": "derived"
+      }
+    }
+  ]
+}

@@ -1,0 +1,397 @@
+{
+  "test": "T-13",
+  "title": "Satır ve eklenti sırası değişir, sonuç değişmez",
+  "decisions": [
+    "K-28",
+    "K-39"
+  ],
+  "cases": [
+    {
+      "name": "guide_shuffled",
+      "note": "T-01 ile aynı sonuç (satır numaraları hariç). Test, eklenti sırasının bütün permütasyonlarıyla da çalıştırır.",
+      "uploads": [
+        {
+          "file": "inputs/t13_guide_shuffled.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 1,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "converted_timestamp_count": 0,
+          "warnings": [],
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50",
+                "level": "yüksek",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "74.00",
+                  "Q": "51.25"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:03:00.000000Z",
+                "duration_seconds": 180,
+                "event_count": 4
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0": "derived"
+      }
+    },
+    {
+      "name": "t52_shuffled",
+      "note": "T-52 verisi ters sırada. T-52 ile aynı sonuç; eklenti sırası da değişir.",
+      "uploads": [
+        {
+          "file": "inputs/t13_t52_shuffled.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 14,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B1",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "B2",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E09",
+                  "E10",
+                  "E12"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q1",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "Q2",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E13"
+                ],
+                "context": [
+                  "E09",
+                  "E10",
+                  "E12"
+                ]
+              },
+              {
+                "label": "K1",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              },
+              {
+                "label": "K2",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E06"
+                ],
+                "context": []
+              },
+              {
+                "label": "K3",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E07"
+                ],
+                "context": []
+              },
+              {
+                "label": "K4",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E08"
+                ],
+                "context": []
+              },
+              {
+                "label": "K5",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E11"
+                ],
+                "context": []
+              },
+              {
+                "label": "K6",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E14"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B1",
+                "b": "Q1",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "a": "B2",
+                "b": "Q2",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E09",
+                  "E10",
+                  "E12"
+                ]
+              },
+              {
+                "a": "Q1",
+                "b": "K1",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 120
+              },
+              {
+                "a": "Q2",
+                "b": "K6",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 120
+              },
+              {
+                "a": "K1",
+                "b": "K2",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              },
+              {
+                "a": "K2",
+                "b": "K3",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              },
+              {
+                "a": "K3",
+                "b": "K4",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              },
+              {
+                "a": "K4",
+                "b": "K5",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              },
+              {
+                "a": "K5",
+                "b": "K6",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B1",
+                  "B2",
+                  "Q1",
+                  "Q2",
+                  "K1",
+                  "K2",
+                  "K3",
+                  "K4",
+                  "K5",
+                  "K6"
+                ],
+                "score": "91.00",
+                "level": "yüksek",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "88.00",
+                  "Q": "77.50"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:25:00.000000Z",
+                "duration_seconds": 1500,
+                "event_count": 14,
+                "risk_evidence": {
+                  "S": {
+                    "value": "1",
+                    "contributing": [
+                      "E05",
+                      "E06",
+                      "E07",
+                      "E08",
+                      "E11",
+                      "E14"
+                    ],
+                    "context": []
+                  },
+                  "F": {
+                    "value": "0.5",
+                    "contributing": [
+                      "E01",
+                      "E02",
+                      "E03"
+                    ],
+                    "context": []
+                  },
+                  "Q": {
+                    "value": "1",
+                    "contributing": [
+                      "E04",
+                      "E13"
+                    ],
+                    "context": [
+                      "E01",
+                      "E02",
+                      "E03",
+                      "E09",
+                      "E10",
+                      "E12"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0": "derived"
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "note": "Correlation unit test input (T-45): hand-built findings, not produced by plugins.",
+  "events": [
+    {
+      "event_id": "X1",
+      "timestamp": "2026-01-01T10:00:00Z",
+      "source": "app",
+      "asset_id": "LAB-01",
+      "event_type": "app_error",
+      "severity": 2,
+      "actor": "u1"
+    },
+    {
+      "event_id": "S1",
+      "timestamp": "2026-01-01T10:01:00Z",
+      "source": "app",
+      "asset_id": "LAB-01",
+      "event_type": "app_error",
+      "severity": 2,
+      "actor": "u1"
+    },
+    {
+      "event_id": "X2",
+      "timestamp": "2026-01-01T10:02:00Z",
+      "source": "app",
+      "asset_id": "LAB-01",
+      "event_type": "app_error",
+      "severity": 2,
+      "actor": "u1"
+    }
+  ],
+  "cases": {
+    "context_only": [
+      {
+        "label": "ManualA",
+        "plugin": "ManualA",
+        "signal": {
+          "type": "none",
+          "n": null
+        },
+        "contributing": [
+          "X1"
+        ],
+        "context": [
+          "S1"
+        ]
+      },
+      {
+        "label": "ManualB",
+        "plugin": "ManualB",
+        "signal": {
+          "type": "none",
+          "n": null
+        },
+        "contributing": [
+          "X2"
+        ],
+        "context": [
+          "S1"
+        ]
+      }
+    ],
+    "contributing_once": [
+      {
+        "label": "ManualA",
+        "plugin": "ManualA",
+        "signal": {
+          "type": "none",
+          "n": null
+        },
+        "contributing": [
+          "X1"
+        ],
+        "context": [
+          "S1"
+        ]
+      },
+      {
+        "label": "ManualB",
+        "plugin": "ManualB",
+        "signal": {
+          "type": "none",
+          "n": null
+        },
+        "contributing": [
+          "X2",
+          "S1"
+        ],
+        "context": []
+      }
+    ]
+  }
+}

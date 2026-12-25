@@ -317,3 +317,28 @@ Ayrıntılar:
 - **`.gitignore`:** Çalışma sırasında oluşan veritabanı ve geçici dosyalar kökteki `data/`
   klasöründe. `/data/` yazıldı; böylece alt klasörlerde `data` adlı başka bir klasör varsa
   etkilenmiyor.
+- **Push'u proje sahibi yapıyor:** İlk commit'ten sonra GitHub'a gönderme (push) denemesi kimlik
+  bilgisi olmadığı için başarısız oldu. Bundan sonra AI yalnızca commit ediyor; gönderme işini
+  proje sahibi yapıyor.
+
+### 1. parça: beklenen sonuçlar (K-46)
+
+- **Neden önce beklenen sonuçlar?** Testlerin "doğru cevabı" kod yazılmadan önce kaydedildi.
+  Böylece kod yazıldıktan sonra testleri koda uydurma imkânı kalmıyor. Bir test geçmezse
+  beklenen değeri değil kodu düzeltiyoruz; beklenen değer ancak proje sahibinin onayıyla değişir.
+- **Ne yazıldı?** `tests/fixtures/inputs/` altında 45 küçük girdi dosyası, `tests/fixtures/expected/`
+  altında 2. oturumun 37 testi için birer beklenen sonuç dosyası. Rehberdeki 7 satır hem CSV hem
+  JSON olarak var; CSV, PDF'teki metinle birebir karşılaştırıldı.
+- **"doc" ve "derived":** Her değerin yanında nereden geldiği yazıyor. "doc" belgede açıkça yazan
+  değer (örn. T-04'teki 80,50). "derived" belgede yazmayan ama kurallardan çıkan değer (örn. 5
+  denemelik dizinin puanı 51,25). Türetilmiş değerlerin hepsi önce bir tabloyla proje sahibine
+  gösterildi ve onaylandı.
+- **Boşluklar dolduruldu (K-64…K-69):** Test yazarken belgelerde bazı ayrıntıların eksik olduğu
+  görüldü. Örneğin "saat dilimi çevrilen satır" sayılırken `+00:00` sayılır mı, hatalı bir satırda
+  hangi kod yazılır. Proje sahibi bunları karara bağladı. Bunlar tasarımı değiştirmiyor, yalnızca
+  eksik kalan yerleri dolduruyor; tasarım donmuş olduğu için karar kaydına ayrıca not düşüldü.
+- **Kendini denetleyen test:** `tests/unit/test_fixtures.py` beklenen sonuç dosyalarının kendi
+  içinde tutarlı olduğunu denetliyor: her değer işaretli mi, sayaçların toplamı satır sayısına
+  eşit mi, CSV ile JSON aynı mı, bulgular gerçekten var olan olaylara mı dayanıyor. Analiz kodunu
+  sınamıyor; o kod henüz yok.
+

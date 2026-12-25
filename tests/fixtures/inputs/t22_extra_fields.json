@@ -1,0 +1,23 @@
+[
+  {
+    "event_id": "E01",
+    "timestamp": "2026-01-01T10:00:00Z",
+    "source": "auth",
+    "asset_id": "LAB-01",
+    "event_type": "login_failed",
+    "severity": 2,
+    "actor": "u1",
+    "note": "n1"
+  },
+  {
+    "event_id": "E02",
+    "timestamp": "2026-01-01T10:01:00Z",
+    "source": "auth",
+    "asset_id": "LAB-01",
+    "event_type": "login_failed",
+    "severity": 2,
+    "actor": "u1",
+    "note": "n2",
+    "tag": "t2"
+  }
+]

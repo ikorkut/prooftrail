@@ -1,0 +1,205 @@
+{
+  "test": "T-46",
+  "title": "300. saniye sınırı (behavioral_sequence)",
+  "decisions": [
+    "K-29",
+    "K-58"
+  ],
+  "cases": [
+    {
+      "name": "300s",
+      "uploads": [
+        {
+          "file": "inputs/t46_boundary_300s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "a": "Q",
+                "b": "K",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 300
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q",
+                  "K"
+                ],
+                "score": "91.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    },
+    {
+      "name": "301s",
+      "note": "10:03:00 → 10:08:01 = 301 sn: temporal_proximity de yok.",
+      "uploads": [
+        {
+          "file": "inputs/t46_boundary_301s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50"
+              },
+              {
+                "findings": [
+                  "K"
+                ],
+                "score": "70.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

@@ -282,7 +282,7 @@ gösterilmez.
 
 **Incident özeti (K-59).** Her incident için başlangıç (`first_ts`), bitiş (`last_ts`), süre
 (`last_ts − first_ts`, sn) ve olay sayısı (bulgularının contributing + context olaylarının
-ayrık sayısı) hesaplanır.
+ayrık sayısı) hesaplanır. Başlangıç ve bitişe de context olayları dahildir (K-59, 2. oturumda netleşti).
 
 **Değerlendirilip reddedilen seçenek (K-61).** Tekrarlayan kritik olaylarda toplam süreyi
 300 sn ile sınırlamak. Süren tek bir davranışı yapay olarak bölüyor: 20 dakika boyunca dakikada
@@ -320,7 +320,8 @@ Q = 1, SEQUENCE sinyali varsa; yoksa 0
 
 **Risk kanıtlarının doğrulanması (K-13, K-30; revizyonda netleşti).**
 
-- S, F ve Q için contributing ve context olayları ayrı saklanır.
+- S, F ve Q için contributing ve context olayları ayrı saklanır. S ve F'de context her zaman
+  boştur; context yalnızca Q'da bulunur (K-65).
 - Aynı bileşende bir olay hem contributing hem context olamaz.
 - Aynı olay farklı bileşenlerde bulunabilir; bu hata değildir (örn. E01-E03 hem S hem F contributing).
 - Bütün kanıtlar o analizin olayları olmalı (AnalysisJobEvent) ve incident'ın bulgularının
@@ -378,8 +379,8 @@ hepsi revizyondaki değerlerle eşleşti (§6.5 tablosu).
   formül olarak çalışmaz. Sayısal alanlar (puan, severity, sayaçlar) etkilenmez. JSON rapor değişmez.
 - Her incident'ın açıklamasında sabit bir cümle bulunur (K-48): "Bulguların kendi puanları
   toplanmaz; incident puanı tüm sinyallerden formülle bir kez hesaplanır."
-- Hatalı ve çakışan satırlar için: satır no, event_id (okunabiliyorsa), alan, neden kodu.
-  Ham satır içeriği yazılmaz.
+- Hatalı ve çakışan satırlar için: satır no, event_id (okunabiliyorsa), alan, neden kodu (K-68).
+  Ham satır içeriği yazılmaz. Uyarı kodları: `EXTRA_FIELD` (K-67), `NO_EVENTS` (K-69).
 - Rapor metinleri Türkçe, alan adları İngilizcedir (K-43).
 - **Tekrarlanabilirlik (K-55):** Incident ve bulgular analiz içi numaralarla (`incident_no`,
   `finding_no`; 1'den başlar) gösterilir. Bütün listeler deterministik sıralanır. Aynı dosyanın
@@ -576,7 +577,8 @@ Ayrıntı 4. oturumda `SECURITY.md`'ye yazılacak.
 ## 12. Karar kaydı
 
 Kaynak: T = tasarım v0.2, O = 1. oturumda proje sahibinin kararı (25.12.2026), R = mimari
-revizyon ve ona bağlı netleştirmeler, proje sahibi onayladı (25.12.2026, v0.4). Değişen
+revizyon ve ona bağlı netleştirmeler, proje sahibi onayladı (25.12.2026, v0.4), B = dondurmadan sonra
+boşluk doldurma, proje sahibinin kararı (2. oturum, 25.12.2026). Değişen
 maddelerde eski metin italik notla korunur.
 
 | No | Karar | Kaynak |
@@ -639,8 +641,14 @@ maddelerde eski metin italik notla korunur.
 | K-56 | Modül bağımlılık kuralları (§3.3), import'ları `ast` ile tarayan bir pytest testiyle denetlenir (T-36). | O |
 | K-57 | Süre testi: 10 MB'lık yoğun veriyle (test sırasında üretilir, depoya girmez) içe aktarım dahil analiz CI'da ≤ 30 sn; `slow` pytest işaretiyle ayrı da çalıştırılabilir; gerçek süre TEST_REPORT'a yazılır (T-34). | O |
 | K-58 | temporal_proximity birleştirmez: aynı actor + asset_id'de zamanca ardışık iki incident arasındaki `max(0, B.first_ts − A.last_ts)` ≤ 300 sn ise yalnızca bu ardışık çift için kaydedilir (A'nın en son kanıtlı bulgusu – B'nin en erken kanıtlı bulgusu, merges = false, süre farkı). Puan etkilenmez; raporda "yakın zamanda oldu, ilişkisi kanıtlanmadı" yazılır. | R |
-| K-59 | Rapor yalnızca doğrudan ilişkileri gerekçesiyle gösterir, dolaylı bağlı bulgular için doğrudan ilişki iddia etmez. İlişki nedensellik iddiası değildir; bu raporda yazılır. Her incident için başlangıç, bitiş, süre ve olay sayısı gösterilir. | R |
+| K-59 | Rapor yalnızca doğrudan ilişkileri gerekçesiyle gösterir, dolaylı bağlı bulgular için doğrudan ilişki iddia etmez. İlişki nedensellik iddiası değildir; bu raporda yazılır. Her incident için başlangıç, bitiş, süre ve olay sayısı gösterilir. **2. oturumda netleşti (boşluk doldurma, K-63):** incident'ın başlangıç ve bitiş zamanına context olayları da dahildir; temporal_proximity aralığı bu zamanlarla hesaplanır (T-45'te 0 sn). | R |
 | K-60 | FindingRelation tablosu: iki bulgu, ilişki türü, birleştirip birleştirmediği, ortak olaylar (shared_evidence) ya da süre farkı. Başarısız işte yazılmaz. | R |
 | K-61 | Reddedildi: tekrarlayan kritik olaylarda toplam süreyi 300 sn ile sınırlamak. Süren tek bir davranışı yapay olarak böler (20 dakika boyunca dakikada bir gelen olay 4 incident olurdu). | R |
 | K-62 | Açılış kilidi: veritabanı klasöründeki `prooftrail.lock` dosyasında `fcntl.flock`; dosyanın varlığına bakılmaz; kilit, kurtarma ve geçici dosya temizliğinden önce alınır; alınamazsa uygulama veritabanına ve geçici dosyalara dokunmadan anlaşılır bir mesajla çıkar. Kilit düzgün kapanışta bırakılır, ani kapanmada işletim sistemi bırakır; kilit dosyası silinmez. Windows'ta yalnızca Docker desteklenir (README). T-47, T-48. | R |
-| K-63 | Tasarım v0.4 ile dondurulmuştur. Yeni fikirler ROADMAP.md §6'ya yazılır; tasarım yalnızca gerçek bir hata bulunursa değiştirilir. **Dondurmadan sonraki değişiklikler:** K-20 (Python 3.12 → 3.14, ortamda 3.12 yok; geliştirme bağımlılığı httpx → httpx2, Starlette'in kullanımdan kaldırma uyarısı; 2. oturum, proje sahibinin kararı). | R |
+| K-63 | Tasarım v0.4 ile dondurulmuştur. Yeni fikirler ROADMAP.md §6'ya yazılır; tasarım yalnızca gerçek bir hata bulunursa değiştirilir. **Dondurmadan sonraki değişiklikler:** K-20 (Python 3.12 → 3.14, ortamda 3.12 yok; geliştirme bağımlılığı httpx → httpx2, Starlette'in kullanımdan kaldırma uyarısı; 2. oturum, proje sahibinin kararı). K-59'a netleştirme, K-64…K-69: dondurmadan sonra boşluk doldurma, tasarım değişikliği değil (2. oturum, proje sahibinin kararı). | R |
+| K-64 | Beklenen sonuçlarda (`tests/fixtures/`) belgede açıkça yazan değerler `doc`, kurallardan türetilenler `derived` diye işaretlenir. Türetilmiş değerler commit'ten önce proje sahibine onaylatılır; puanlar ayrı bir Decimal betiğiyle hesaplanır, betik depoya girmez. Belgenin belirlemediği girdi ayrıntıları için ortak kurallar: tarih 2026-01-01, zamanlar `Z`, aktör u1, varlık LAB-01; girişler `auth`, login_failed severity 2, login_success severity 1; kritik olay `file`, `file_changed`, severity 4. | B |
+| K-65 | S ve F bileşenlerinde context her zaman boş kümedir. Context yalnızca Q'da bulunur (K-13'ü tamamlar). | B |
+| K-66 | `converted_timestamp_count` = saat farkı sıfırdan farklı olan geçerli satırların sayısı. `Z` ve `+00:00` sayılmaz. Tekrar ve çakışma satırları dahildir, geçersiz satırlar dahil değildir (K-22'yi tamamlar). | B |
+| K-67 | Fazla alan uyarısı: dosyadaki her farklı fazla alan adı için bir `EXTRA_FIELD` uyarısı (satır başına değil). CSV ve JSON'da aynı (K-24'ü tamamlar). | B |
+| K-68 | Satır sorunu neden kodları: `MISSING_VALUE` (eksik veya boş), `INVALID_TIMESTAMP`, `INVALID_SEVERITY`, `INVALID_TYPE` (metin alanında yanlış tür), `MALFORMED_ROW` (hücre sayısı başlıkla uyuşmuyor), `ID_CONFLICT`. Satırdaki bütün hatalar şema sırasıyla (event_id, timestamp, source, asset_id, event_type, severity, actor) raporlanır; satır `invalid_rows`'ta bir kez sayılır. Hücre sayısı uyuşmayan satırda yalnızca `MALFORMED_ROW` raporlanır, alan hataları aranmaz. `ID_CONFLICT` kaydında `field` boştur (null). (K-04, K-42'yi tamamlar.) | B |
+| K-69 | Veri satırı olmayan geçerli dosya `NO_EVENTS` uyarısını alır; testler yalnızca kodu bekler, metni beklemez (K-26'yı tamamlar). | B |

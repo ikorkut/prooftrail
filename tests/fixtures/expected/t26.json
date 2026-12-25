@@ -1,0 +1,64 @@
+{
+  "test": "T-26",
+  "title": "Aynı saniyedeki başarılı giriş sayılmaz",
+  "decisions": [
+    "K-08",
+    "K-34"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t26_same_second_success.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 4,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25",
+                "level": "orta"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.findings.0.windows": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc",
+        "uploads.0.analysis.incidents.0.score": "doc",
+        "uploads.0.analysis.incidents.0.level": "derived"
+      }
+    }
+  ]
+}

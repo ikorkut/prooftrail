@@ -1,0 +1,67 @@
+{
+  "test": "T-09",
+  "title": "2 dakika arayla 5 deneme: 3 pencere, n = 3",
+  "decisions": [
+    "K-28",
+    "K-30",
+    "K-52"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "Pencereler {10:00,10:02,10:04}, {10:02,10:04,10:06}, {10:04,10:06,10:08} (§6.2).",
+      "uploads": [
+        {
+          "file": "inputs/t09_five_attempts_2min.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03",
+                  "E04",
+                  "E05"
+                ],
+                "context": [],
+                "windows": 3
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25",
+                "level": "orta"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.findings.0.contributing": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc"
+      }
+    }
+  ]
+}

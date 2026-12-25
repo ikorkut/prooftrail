@@ -1,0 +1,82 @@
+{
+  "test": "T-10",
+  "title": "Birbirinden uzak iki deneme kümesi",
+  "decisions": [
+    "K-09",
+    "K-58"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "Kümeler arası 3480 sn; temporal_proximity yok.",
+      "uploads": [
+        {
+          "file": "inputs/t10_two_clusters.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 6,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B1",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "B2",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E04",
+                  "E05",
+                  "E06"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B1"
+                ],
+                "score": "51.25"
+              },
+              {
+                "findings": [
+                  "B2"
+                ],
+                "score": "51.25"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc",
+        "uploads.0.analysis.incidents.1.findings": "doc"
+      }
+    }
+  ]
+}

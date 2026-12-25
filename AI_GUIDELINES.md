@@ -23,6 +23,7 @@ tanımlar. Teknik sorumluluk proje sahibindedir; AI bir yardımcıdır.
 4. Onaysız yeni bağımlılık ekleme, veri sözleşmesini veya bir K kararını değiştirme.
    Onaylı bağımlılık listesi K-20'dedir.
 5. Commit öncesi diff'i göster ve onay bekle.
+   **Push'u yalnızca proje sahibi yapar.** AI commit eder ama `git push` çalıştırmaz (2. oturum, 25.12.2026).
 6. `AI_USAGE_LOG.md` dosyasına yalnızca gerçekten yaşananları, gerçek tarihle yaz.
 7. Her adımı `docs/aciklamalar.md` içinde sade Türkçeyle açıkla.
 

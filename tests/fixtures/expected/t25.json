@@ -1,0 +1,142 @@
+{
+  "test": "T-25",
+  "title": "Geçişlilik: burst – sıra – kritik – kritik",
+  "decisions": [
+    "K-29",
+    "K-59"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "Doğrudan ilişki listesi tamdır: K2 ile B ve Q arasında ilişki yoktur (K-59).",
+      "uploads": [
+        {
+          "file": "inputs/t25_transitive_chain.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 6,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "K1",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              },
+              {
+                "label": "K2",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E06"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "a": "Q",
+                "b": "K1",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 120
+              },
+              {
+                "a": "K1",
+                "b": "K2",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q",
+                  "K1",
+                  "K2"
+                ],
+                "score": "91.00",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "88.00",
+                  "Q": "77.50"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:09:00.000000Z",
+                "duration_seconds": 540,
+                "event_count": 6
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "doc",
+        "uploads.0.analysis.relations.0.shared_event_ids": "derived",
+        "uploads.0.analysis.incidents": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc",
+        "uploads.0.analysis.incidents.0.score": "doc"
+      }
+    }
+  ]
+}

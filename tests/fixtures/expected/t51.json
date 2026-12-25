@@ -1,0 +1,90 @@
+{
+  "test": "T-51",
+  "title": "F kanıtı (T-09 verisi)",
+  "decisions": [
+    "K-13",
+    "K-30",
+    "K-65"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "F contributing = en erken en yoğun pencere: 10:00, 10:02, 10:04.",
+      "uploads": [
+        {
+          "file": "inputs/t09_five_attempts_2min.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03",
+                  "E04",
+                  "E05"
+                ],
+                "context": [],
+                "windows": 3
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25",
+                "risk_evidence": {
+                  "S": {
+                    "value": "0.5",
+                    "contributing": [
+                      "E01",
+                      "E02",
+                      "E03",
+                      "E04",
+                      "E05"
+                    ],
+                    "context": []
+                  },
+                  "F": {
+                    "value": "0.5",
+                    "contributing": [
+                      "E01",
+                      "E02",
+                      "E03"
+                    ],
+                    "context": []
+                  },
+                  "Q": {
+                    "value": "0",
+                    "contributing": [],
+                    "context": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents.0.risk_evidence.F.contributing": "doc"
+      }
+    }
+  ]
+}

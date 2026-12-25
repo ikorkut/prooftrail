@@ -1,0 +1,90 @@
+{
+  "test": "T-22",
+  "title": "Eksik zorunlu sütun; fazla alanlar",
+  "decisions": [
+    "K-24",
+    "K-67"
+  ],
+  "cases": [
+    {
+      "name": "missing_column",
+      "uploads": [
+        {
+          "file": "inputs/t22_missing_actor.csv",
+          "status": "rejected",
+          "error_code": "MISSING_COLUMNS",
+          "job_created": false
+        }
+      ],
+      "provenance": {
+        "uploads.0": "doc"
+      }
+    },
+    {
+      "name": "extra_csv",
+      "note": "Sütunlar note ve tag: 2 uyarı (satır başına değil).",
+      "uploads": [
+        {
+          "file": "inputs/t22_extra_fields.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 2,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "warnings": [
+            {
+              "code": "EXTRA_FIELD",
+              "field": "note"
+            },
+            {
+              "code": "EXTRA_FIELD",
+              "field": "tag"
+            }
+          ],
+          "same_content_hash_as": "inputs/t22_base.csv"
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.warnings": "derived",
+        "uploads.0.same_content_hash_as": "doc"
+      }
+    },
+    {
+      "name": "extra_json",
+      "note": "Kayıt 1: note; kayıt 2: note + tag. Farklı ad sayısı 2 → 2 uyarı.",
+      "uploads": [
+        {
+          "file": "inputs/t22_extra_fields.json",
+          "status": "completed",
+          "counters": {
+            "new_events": 2,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "warnings": [
+            {
+              "code": "EXTRA_FIELD",
+              "field": "note"
+            },
+            {
+              "code": "EXTRA_FIELD",
+              "field": "tag"
+            }
+          ],
+          "same_content_hash_as": "inputs/t22_base.csv"
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.warnings": "derived",
+        "uploads.0.same_content_hash_as": "doc"
+      }
+    }
+  ]
+}

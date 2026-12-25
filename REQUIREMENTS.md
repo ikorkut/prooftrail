@@ -6,6 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
+2. oturumda K-20 değişti; K-59 netleşti; K-64…K-69 boşluk doldurma olarak eklendi (K-63 notu).
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -55,7 +56,8 @@ Rehberdeki ortak sözleşme değiştirilmez. Her kayıtta yedi alan bulunur:
 - **K-22 Zaman damgası:** `Z` ve `+00:00` aynı kabul edilir. `+03:00` gibi bir saat farkı
   belirtilmişse değer UTC'ye çevrilir. Saat farkı olmayan ya da yalnızca tarih içeren değer
   geçersizdir. En fazla 6 basamaklı kesirli saniye kabul edilir, fazlası geçersizdir (K-50).
-  Çevrilen satırların sayısı raporda gösterilir.
+  Çevrilen satırların sayısı raporda gösterilir: saat farkı sıfırdan farklı geçerli satırlar;
+  `Z` ve `+00:00` sayılmaz; tekrar ve çakışma satırları dahildir (K-66).
 - **K-23 Tipler ve normalizasyon:** JSON'da `severity` gerçek bir tam sayı olmalıdır;
   `"2"`, `2.0` ve `true/false` geçersizdir. CSV'de baştaki ve sondaki boşluk kırpıldıktan
   sonra yalnızca rakam kabul edilir. Metin alanlarında baştaki ve sondaki boşluk kırpılır,
@@ -65,7 +67,8 @@ Rehberdeki ortak sözleşme değiştirilmez. Her kayıtta yedi alan bulunur:
   saklanır, hem korelasyonda karşılaştırılır, hem de hash'e girer.
 - **K-24 Alanlar:** Yedi alanın hepsi boş olmayan bir değer taşımalıdır, yoksa satır geçersiz
   olur. CSV başlığında zorunlu bir sütun eksikse dosyanın tamamı reddedilir. Fazla sütun ya da
-  JSON anahtarı yok sayılır, hash'e girmez ve raporda uyarı olarak sayılır. Sütun sırası serbesttir.
+  JSON anahtarı yok sayılır, hash'e girmez ve raporda uyarı olarak sayılır: her farklı alan adı için
+  bir `EXTRA_FIELD` (K-67). Sütun sırası serbesttir.
 - **K-25 Satır numarası ve dosya biçimi:** CSV'de fiziksel satır numarası kullanılır (başlık 1.
   satırdır). JSON'da 1'den başlayan kayıt sırası kullanılır. Biçim dosya uzantısından anlaşılır
   (`.csv` / `.json`); başka uzantı 415 ile reddedilir. Kodlama UTF-8'dir, BOM tolere edilir,
@@ -114,13 +117,14 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 ### 5.1 İçe aktarım (Data Collector)
 - **FR-01** CSV ve JSON dosyalarını aynı kurallarla okur. Aynı içerik iki biçimde de aynı sonucu verir (T-01).
 - **FR-02** Bozuk bir satır dosyayı düşürmez; satır numarası ve neden koduyla raporlanır (K-04).
+  Neden kodları ve sıralama K-68'dedir.
   JSON sözdizimi bozuksa dosyanın tamamı reddedilir.
 - **FR-03** Her olay bir kez saklanır. Her analiz kullandığı olaylara bağlanır (K-01). Analiz
   başarısız olsa da kaydedilen olaylar ve bağları korunur, sonraki analizde yeniden kullanılır.
 - **FR-04** Tekrar ve çakışmalar §3'teki kurallarla ayrılır. Kayıtlı bir olay hiçbir zaman değiştirilmez (K-02, K-03, K-27).
 - **FR-05** 0 baytlık dosya, sözdizimi bozuk JSON ya da zorunlu sütunu eksik CSV başlığı
   POST anında 400 ile reddedilir ve iş oluşturulmaz. Geçerli ama veri satırı olmayan dosya
-  `completed` olur, sayaçlar 0'dır ve "veri yok" uyarısı verilir (K-26). Ön kontrol threadpool'da
+  `completed` olur, sayaçlar 0'dır ve "veri yok" uyarısı (`NO_EVENTS`) verilir (K-26, K-69). Ön kontrol threadpool'da
   çalışır ve event loop'u bloklamaz. İç içelik derinliği 32'yi aşan JSON 400 INVALID_FILE ile
   reddedilir. 3-32 arasında K-24 geçerlidir: iç içe değer zorunlu alandaysa satır geçersiz,
   fazladan anahtardaysa yok sayılır, uyarı sayılır, satır geçerli kalır (K-54).
@@ -176,13 +180,13 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 - **FR-18** Hesap Decimal ile yapılır, sonuç ROUND_HALF_UP ile iki ondalığa yuvarlanır (K-33).
 - **FR-19** Seviyeler: puan < 40 düşük, 40–69,99 orta, ≥ 70 yüksek (K-34).
 - **FR-20** Kanıtlar her bileşen için ayrı tutulur: contributing ve context (K-13, K-30). Aynı
-  bileşende bir olay iki rolde olamaz; farklı bileşenlerde olabilir. Bütün kanıtlar o analizin
+  bileşende bir olay iki rolde olamaz; farklı bileşenlerde olabilir. S ve F'de context boştur (K-65). Bütün kanıtlar o analizin
   olayları ve incident'ın bulgularının kanıtlarıdır. Q kanıtı incident'taki bütün SEQUENCE
   bulgularının birleşimidir. İhlal → failed + INTERNAL_ERROR, sonuç yazılmaz (T-50…T-53).
 
 ### 5.5 Rapor
 - **FR-21** Her incident üç bölümle açıklanır: OBSERVED, INFERRED, UNKNOWN (K-14). Her incident
-  için başlangıç, bitiş, süre ve olay sayısı gösterilir (K-59).
+  için başlangıç, bitiş, süre ve olay sayısı gösterilir; başlangıç ve bitişe context olayları dahildir (K-59).
   UNKNOWN bölümü eklentilerin `missing_context` alanından üretilir.
 - **FR-22** "Olmasaydı" puanları: her bileşen sırayla sıfırlanır ve puan yeniden hesaplanır.
 - **FR-23** Rapor sayaçları, uyarıları, hatalı ve çakışan satırları (ham içerik olmadan; K-42)
@@ -232,6 +236,7 @@ korelasyon ve risk mantığı projenin kendi kodudur; hazır bir aracı sarmalam
 ## 7. Kabul testleri
 
 Her testte sayaç toplamı veri satırı sayısına eşit olmalıdır. Örnek 7 satır rehberin 3. sayfasındadır.
+Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 
 | No | Senaryo | Beklenen sonuç |
 |---|---|---|

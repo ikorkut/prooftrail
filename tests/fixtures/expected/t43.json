@@ -1,0 +1,97 @@
+{
+  "test": "T-43",
+  "title": "301 sn bağ kurmaz",
+  "decisions": [
+    "K-29",
+    "K-58"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "10:04 → 10:09:01 = 301 sn: ne repeated ne temporal_proximity.",
+      "uploads": [
+        {
+          "file": "inputs/t43_repeated_301s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "K1",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E01"
+                ],
+                "context": []
+              },
+              {
+                "label": "K2",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E02"
+                ],
+                "context": []
+              },
+              {
+                "label": "K3",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E03"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "K1",
+                "b": "K2",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "K1",
+                  "K2"
+                ],
+                "score": "70.00"
+              },
+              {
+                "findings": [
+                  "K3"
+                ],
+                "score": "70.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

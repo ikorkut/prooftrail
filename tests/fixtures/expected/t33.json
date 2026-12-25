@@ -1,0 +1,72 @@
+{
+  "test": "T-33",
+  "title": "NFC ve NFD aktör yazılışı",
+  "decisions": [
+    "K-50"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "E02 ve E04'ün ikinci satırı NFD yazılır (e + U+0301). E04: 10:03 file_changed, severity 1.",
+      "uploads": [
+        {
+          "file": "inputs/t33_unicode_actor.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 4,
+            "reused_events": 0,
+            "duplicate_rows": 1,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "stored_events": {
+            "E01": {
+              "actor": "op-é1"
+            },
+            "E02": {
+              "actor": "op-é1"
+            },
+            "E03": {
+              "actor": "op-é1"
+            },
+            "E04": {
+              "actor": "op-é1"
+            }
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0": "derived",
+        "uploads.0.stored_events": "doc"
+      }
+    }
+  ]
+}

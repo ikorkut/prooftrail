@@ -1,0 +1,90 @@
+{
+  "test": "T-24",
+  "title": "E01-E04 bulgu puanları",
+  "decisions": [
+    "K-31",
+    "K-48"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t04_e01_e04.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 4,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "doc",
+        "uploads.0.analysis.findings.0.windows": "derived"
+      }
+    }
+  ]
+}

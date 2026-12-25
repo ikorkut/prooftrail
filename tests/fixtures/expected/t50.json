@@ -1,0 +1,110 @@
+{
+  "test": "T-50",
+  "title": "S kanıtı (T-41 verisi)",
+  "decisions": [
+    "K-13",
+    "K-30",
+    "K-65"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "S contributing yalnızca severity 4 olay; aynı olay F contributing'de de var (izinli).",
+      "uploads": [
+        {
+          "file": "inputs/t41_burst_third_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "77.50"
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E03"
+                ],
+                "context": [],
+                "standalone_score": "70.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "K",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "K"
+                ],
+                "score": "77.50",
+                "risk_evidence": {
+                  "S": {
+                    "value": "1",
+                    "contributing": [
+                      "E03"
+                    ],
+                    "context": []
+                  },
+                  "F": {
+                    "value": "0.5",
+                    "contributing": [
+                      "E01",
+                      "E02",
+                      "E03"
+                    ],
+                    "context": []
+                  },
+                  "Q": {
+                    "value": "0",
+                    "contributing": [],
+                    "context": []
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents.0.score": "doc",
+        "uploads.0.analysis.incidents.0.risk_evidence.S.contributing": "doc"
+      }
+    }
+  ]
+}

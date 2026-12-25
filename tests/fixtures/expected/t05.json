@@ -1,0 +1,64 @@
+{
+  "test": "T-05",
+  "title": "Tek severity 4 olayı",
+  "decisions": [
+    "K-07",
+    "K-34"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t05_single_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E01"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "K"
+                ],
+                "score": "70.00",
+                "level": "yüksek",
+                "score_without": {
+                  "S": "0.00",
+                  "F": "70.00",
+                  "Q": "70.00"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived",
+        "uploads.0.analysis.incidents.0.score": "doc"
+      }
+    }
+  ]
+}

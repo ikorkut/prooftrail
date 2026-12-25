@@ -1,0 +1,182 @@
+{
+  "test": "T-02",
+  "title": "Aynı dosya ikinci kez: olaylar çoğalmaz, aynı bulgu ve puan",
+  "decisions": [
+    "K-01",
+    "K-02"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "İki yükleme aynı veritabanına yapılır.",
+      "uploads": [
+        {
+          "file": "inputs/guide_7rows.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 1,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50",
+                "level": "yüksek",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "74.00",
+                  "Q": "51.25"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:03:00.000000Z",
+                "duration_seconds": 180,
+                "event_count": 4
+              }
+            ]
+          }
+        },
+        {
+          "file": "inputs/guide_7rows.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 0,
+            "reused_events": 5,
+            "duplicate_rows": 1,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50",
+                "level": "yüksek",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "74.00",
+                  "Q": "51.25"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:03:00.000000Z",
+                "duration_seconds": 180,
+                "event_count": 4
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.1.counters": "doc",
+        "uploads.0.analysis": "derived",
+        "uploads.1.analysis": "derived"
+      }
+    }
+  ]
+}

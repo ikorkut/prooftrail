@@ -1,0 +1,90 @@
+{
+  "test": "T-38",
+  "title": "Burst + 10:04 kritik: yakın ama ilişkisiz",
+  "decisions": [
+    "K-41",
+    "K-58"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t38_burst_then_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 4,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "K",
+                "type": "temporal_proximity",
+                "merges": false,
+                "gap_seconds": 120
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25",
+                "level": "orta"
+              },
+              {
+                "findings": [
+                  "K"
+                ],
+                "score": "70.00",
+                "level": "yüksek"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "doc",
+        "uploads.0.analysis.incidents": "doc",
+        "uploads.0.analysis.incidents.0.level": "derived",
+        "uploads.0.analysis.incidents.1.level": "derived"
+      }
+    }
+  ]
+}

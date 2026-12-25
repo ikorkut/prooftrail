@@ -1,0 +1,4 @@
+event_id,timestamp,source,asset_id,event_type,severity,actor
+E01,2026-01-01T10:00:00Z,auth,LAB-01,login_failed,2,u1
+E02,2026-01-01T10:01:00Z,auth,LAB-01,login_failed,2,u1
+E03,2026-01-01T10:02:00Z,auth,LAB-01,login_success,1,u1

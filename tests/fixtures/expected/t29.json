@@ -1,0 +1,33 @@
+{
+  "test": "T-29",
+  "title": "Puan → seviye sınırları",
+  "decisions": [
+    "K-34"
+  ],
+  "cases": [
+    {
+      "name": "levels",
+      "levels": [
+        {
+          "score": "39.99",
+          "level": "düşük"
+        },
+        {
+          "score": "40.00",
+          "level": "orta"
+        },
+        {
+          "score": "69.99",
+          "level": "orta"
+        },
+        {
+          "score": "70.00",
+          "level": "yüksek"
+        }
+      ],
+      "provenance": {
+        "levels": "doc"
+      }
+    }
+  ]
+}

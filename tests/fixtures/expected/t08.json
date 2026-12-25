@@ -1,0 +1,63 @@
+{
+  "test": "T-08",
+  "title": "Aktör ve varlık karışmaz",
+  "decisions": [
+    "K-06"
+  ],
+  "cases": [
+    {
+      "name": "same_actor_other_asset",
+      "uploads": [
+        {
+          "file": "inputs/t08_same_actor_other_asset.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived"
+      }
+    },
+    {
+      "name": "same_asset_other_actor",
+      "uploads": [
+        {
+          "file": "inputs/t08_same_asset_other_actor.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived"
+      }
+    }
+  ]
+}

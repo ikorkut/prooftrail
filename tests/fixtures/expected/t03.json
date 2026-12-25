@@ -1,0 +1,70 @@
+{
+  "test": "T-03",
+  "title": "Yalnızca E01-E03",
+  "decisions": [
+    "K-06",
+    "K-28",
+    "K-34"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t03_e01_e03.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25",
+                "level": "orta",
+                "score_without": {
+                  "S": "25.00",
+                  "F": "35.00",
+                  "Q": "51.25"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.findings.0.contributing": "doc",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc",
+        "uploads.0.analysis.incidents.0.score": "doc"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "test": "T-23",
+  "title": "0 bayt dosya; yalnızca başlık",
+  "decisions": [
+    "K-26",
+    "K-69"
+  ],
+  "cases": [
+    {
+      "name": "zero_bytes",
+      "uploads": [
+        {
+          "file": "inputs/t23_empty.csv",
+          "status": "rejected",
+          "error_code": "EMPTY_FILE",
+          "job_created": false
+        }
+      ],
+      "provenance": {
+        "uploads.0": "doc"
+      }
+    },
+    {
+      "name": "header_only",
+      "uploads": [
+        {
+          "file": "inputs/t23_header_only.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 0,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "warnings": [
+            {
+              "code": "NO_EVENTS"
+            }
+          ],
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0": "doc",
+        "uploads.0.analysis": "derived"
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "test": "T-11",
+  "title": "Aynı kimlik, farklı içerik: kayıtlı olay değişmez",
+  "decisions": [
+    "K-03",
+    "K-27",
+    "K-68"
+  ],
+  "cases": [
+    {
+      "name": "two_uploads",
+      "note": "İki yükleme aynı veritabanına yapılır.",
+      "uploads": [
+        {
+          "file": "inputs/t11_first_upload.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          }
+        },
+        {
+          "file": "inputs/t11_second_upload.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 1
+          },
+          "row_issues": [
+            {
+              "line": 2,
+              "event_id": "E01",
+              "field": null,
+              "code": "ID_CONFLICT"
+            }
+          ],
+          "stored_events": {
+            "E01": {
+              "severity": 2
+            }
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.1.counters": "derived",
+        "uploads.1.row_issues": "derived",
+        "uploads.1.stored_events": "doc",
+        "uploads.1.analysis": "derived"
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "test": "T-06",
+  "title": "300. saniye dahil, 301. saniye değil",
+  "decisions": [
+    "K-06",
+    "K-28"
+  ],
+  "cases": [
+    {
+      "name": "300s",
+      "uploads": [
+        {
+          "file": "inputs/t06_window_300s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "51.25"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.findings.0.windows": "derived",
+        "uploads.0.analysis.findings.0.signal": "derived"
+      }
+    },
+    {
+      "name": "301s",
+      "uploads": [
+        {
+          "file": "inputs/t06_window_301s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "doc",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "derived"
+      }
+    }
+  ]
+}

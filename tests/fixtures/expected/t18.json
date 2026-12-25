@@ -1,0 +1,70 @@
+{
+  "test": "T-18",
+  "title": "Tek 300 sn penceresinde 5 başarısız giriş",
+  "decisions": [
+    "K-28",
+    "K-33",
+    "K-34"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t18_five_in_one_window.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 5
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03",
+                  "E04",
+                  "E05"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "59.38",
+                "level": "orta",
+                "score_without": {
+                  "S": "37.50",
+                  "F": "35.00",
+                  "Q": "59.38"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.findings.0.windows": "doc",
+        "uploads.0.analysis.findings.0.signal": "doc",
+        "uploads.0.analysis.incidents.0.score": "doc"
+      }
+    }
+  ]
+}

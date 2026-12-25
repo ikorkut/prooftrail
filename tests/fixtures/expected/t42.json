@@ -1,0 +1,98 @@
+{
+  "test": "T-42",
+  "title": "Aynı türde kritikler, ardışık aralıklar 240 sn",
+  "decisions": [
+    "K-29",
+    "K-61"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t42_repeated_240s.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "K1",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E01"
+                ],
+                "context": []
+              },
+              {
+                "label": "K2",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E02"
+                ],
+                "context": []
+              },
+              {
+                "label": "K3",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E03"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "K1",
+                "b": "K2",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              },
+              {
+                "a": "K2",
+                "b": "K3",
+                "type": "repeated_critical_behavior",
+                "merges": true,
+                "gap_seconds": 240
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "K1",
+                  "K2",
+                  "K3"
+                ],
+                "score": "70.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "doc",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

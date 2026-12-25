@@ -1,0 +1,147 @@
+{
+  "test": "T-45",
+  "title": "Yalnızca context ortaklığı birleştirmez (korelasyon birim testi)",
+  "decisions": [
+    "K-29",
+    "K-59"
+  ],
+  "cases": [
+    {
+      "name": "context_only",
+      "note": "Incident zamanlarına context dahil: A 10:00-10:01, B 10:01-10:02, gap 0 (K-59).",
+      "uploads": [
+        {
+          "file": "inputs/t45_findings.json",
+          "input_case": "context_only",
+          "analysis": {
+            "findings": [
+              {
+                "label": "ManualA",
+                "plugin": "ManualA",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "X1"
+                ],
+                "context": [
+                  "S1"
+                ]
+              },
+              {
+                "label": "ManualB",
+                "plugin": "ManualB",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "X2"
+                ],
+                "context": [
+                  "S1"
+                ]
+              }
+            ],
+            "relations": [
+              {
+                "a": "ManualA",
+                "b": "ManualB",
+                "type": "temporal_proximity",
+                "merges": false,
+                "gap_seconds": 0
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "ManualA"
+                ],
+                "score": "35.00",
+                "level": "düşük"
+              },
+              {
+                "findings": [
+                  "ManualB"
+                ],
+                "score": "35.00",
+                "level": "düşük"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.incidents.0.findings": "doc",
+        "uploads.0.analysis.incidents.1.findings": "doc"
+      }
+    },
+    {
+      "name": "contributing_once",
+      "uploads": [
+        {
+          "file": "inputs/t45_findings.json",
+          "input_case": "contributing_once",
+          "analysis": {
+            "findings": [
+              {
+                "label": "ManualA",
+                "plugin": "ManualA",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "X1"
+                ],
+                "context": [
+                  "S1"
+                ]
+              },
+              {
+                "label": "ManualB",
+                "plugin": "ManualB",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "X2",
+                  "S1"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "ManualA",
+                "b": "ManualB",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "S1"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "ManualA",
+                  "ManualB"
+                ],
+                "score": "35.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.relations.0.type": "doc",
+        "uploads.0.analysis.incidents.0.findings": "doc"
+      }
+    }
+  ]
+}

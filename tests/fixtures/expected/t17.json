@@ -1,0 +1,101 @@
+{
+  "test": "T-17",
+  "title": "Sonraki başarısız deneme sıra sinyalini engellemez",
+  "decisions": [
+    "K-08",
+    "K-28",
+    "K-31"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "note": "L = E03 (10:02).",
+      "uploads": [
+        {
+          "file": "inputs/t17_sequence_with_later_failure.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 4
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03",
+                  "E05"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "56.01"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "82.40",
+                "score_without": {
+                  "S": "72.93",
+                  "F": "74.00",
+                  "Q": "56.01"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.0.analysis.findings.0.signal": "doc",
+        "uploads.0.analysis.findings.1.contributing": "doc",
+        "uploads.0.analysis.findings.1.context": "doc",
+        "uploads.0.analysis.incidents.0.score": "doc"
+      }
+    }
+  ]
+}

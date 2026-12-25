@@ -1,0 +1,86 @@
+{
+  "test": "T-41",
+  "title": "Burst, üçüncü deneme severity 4",
+  "decisions": [
+    "K-29",
+    "K-31"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t41_burst_third_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "77.50"
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E03"
+                ],
+                "context": [],
+                "standalone_score": "70.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "K",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "K"
+                ],
+                "score": "77.50"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.relations.0.type": "doc",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

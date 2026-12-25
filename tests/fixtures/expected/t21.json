@@ -1,0 +1,54 @@
+{
+  "test": "T-21",
+  "title": "Dosya içi çakışma: 2 aynı, 1 farklı satır",
+  "decisions": [
+    "K-27",
+    "K-68"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t21_internal_conflict.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 0,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 3
+          },
+          "row_issues": [
+            {
+              "line": 2,
+              "event_id": "E01",
+              "field": null,
+              "code": "ID_CONFLICT"
+            },
+            {
+              "line": 3,
+              "event_id": "E01",
+              "field": null,
+              "code": "ID_CONFLICT"
+            },
+            {
+              "line": 4,
+              "event_id": "E01",
+              "field": null,
+              "code": "ID_CONFLICT"
+            }
+          ],
+          "stored_event_ids": []
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.0.counters.reused_events": "derived",
+        "uploads.0.counters.invalid_rows": "derived",
+        "uploads.0.row_issues": "derived",
+        "uploads.0.stored_event_ids": "doc"
+      }
+    }
+  ]
+}
