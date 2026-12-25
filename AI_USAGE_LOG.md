@@ -240,7 +240,7 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 |---|---|
 | Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
 | Kaynak | Proje sahibinin 3. oturum, 1. parça promptu. Kayıt 015'teki (a) ölçümü bir çalıştırmada 32,88 sn, ikincisinde 18,96 sn çıkmıştı. |
-| Karar | (1) 2. oturum tamamlandı. (2) T-34: (a) verisi 3 kez ölçülür, ortanca ≤ 30 sn olmalı; en düşük, ortanca ve en yüksek süre yazılır. 32,88 sn'lik ölçüm kayıtta kalır. (3) (b)'nin süresi ve belleği bilinen sınırlama, 4. oturumun iyileştirme adayı. K-57'ye not, T-34'e eski metinle not; ROADMAP ve REQUIREMENTS §8 güncellendi. |
+| Karar | (1) 2. oturum tamamlandı. *Düzeltme (Kayıt 019): bu doğru değildi; 2. oturum hedeflerindeki T-36 yazılmamıştı (Kayıt 017'de bildirildi, 3. oturum, 2. parçada yazıldı). Commit `4a9ab78`'in mesajı da aynı ifadeyi taşıyor; commit değiştirilmedi.* (2) T-34: (a) verisi 3 kez ölçülür, ortanca ≤ 30 sn olmalı; en düşük, ortanca ve en yüksek süre yazılır. 32,88 sn'lik ölçüm kayıtta kalır. (3) (b)'nin süresi ve belleği bilinen sınırlama, 4. oturumun iyileştirme adayı. K-57'ye not, T-34'e eski metinle not; ROADMAP ve REQUIREMENTS §8 güncellendi. |
 | Claude Code'un yaptığı | Belgeleri güncelledi; kod değişmedi. |
 | Commit | Belge commit'i (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
 
@@ -272,3 +272,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Kararlılık | Süreç testleri (`test_core_process.py`, 5 test) art arda 5 kez: 5/5, 5/5, 5/5, 5/5, 5/5 (5,51-6,61 sn). Süreç içi core testleri (`test_core_jobs.py` + `test_core_startup.py`, 25 test) düzeltmeden sonra art arda 20 kez: 20'de 20 geçti (3,91-18,59 sn; süre farkı çoğunlukla T-30'un yoğun verisi ve makinedeki yük). |
 | Test | `.venv/bin/pytest` → 690 passed; ruff ve mypy temiz. |
 | Commit | Commit B (bu kayıtla aynı commit; testler, ruff ve mypy temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |
+
+## Kayıt 019 — 25 Aralık 2026 · 3. oturum, 2. parça A: eksik test denetimi, T-36 (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | T-36'yı yazmak (import sınırları, K-56); REQUIREMENTS'taki bütün T numaralarını gerçek testlerle eşleştirmek; "2. oturum tamamlandı" ifadesini düzeltmek. API, rapor ve Docker yok. |
+| T-36 | `tests/unit/test_import_boundaries.py`: `src/prooftrail` altındaki her dosya `ast` ile taranır (mutlak ve göreli import, fonksiyon içi ve `TYPE_CHECKING` dahil); §3.3 bir tablo olarak testte. Ek: `sqlalchemy` ve `sqlite3` yalnızca persistence'ta. Denetleyicinin kendisi 17 yasak ve 1 izinli örnekle sınanıyor. `importlib` ile çalışma anında yapılan yükleme (Plugin Manager, K-39) `ast`'te görünmez; test açıklamasında yazılı. |
+| Bilinçli bozma | `ingest/classifier.py`'ye `from prooftrail.persistence import Database` eklendi → test düştü (`prooftrail/ingest/classifier.py:10: ingest → prooftrail.persistence`); geri alındı, `git diff src/` boş. |
+| Bulunan sapma | `analysis/engine.py` `prooftrail.plugins.base`'i (AnalysisPlugin, PluginConfig) import ediyor; §3.3'e göre analysis yalnızca domain ve config'e bağlı olmalı. Testte adıyla yazılmış tek bir "onay bekleyen istisna" (PENDING) olarak duruyor; istisna kaldırılınca test bu satırı gösterip düşüyor (denendi). İstisna koddan kalkarsa ayrı bir test PENDING'den silinmesini zorunlu kılıyor. §3.3 metni değiştirilmedi; karar proje sahibine soruldu. |
+| Eşleştirme | Eksik: yalnızca T-36 (2. oturum hedefiydi, yazıldı). 2. oturum hedeflerinde API veya rapor isteyen kısımlar: T-12, T-22, T-23'ün "POST'ta 400" yanıtı (ingest ve core düzeyinde sınanıyor) ve T-38'in rapordaki `relation` satırı. 3. oturumda henüz yazılmamış: T-16, T-27, T-32, T-35'in health kısmı (API); T-31, T-37 (rapor, bu parça); T-28 (kanıtı yalnızca commit `74a4d8d`, otomatik test yok); T-34 (ölçüm betiği var, test yok). Tablo proje sahibine verildi. |
+| Düzeltme | ROADMAP 2. oturum satırı "Tamamlandı, bir eksikle" oldu, eski ifade notta. Kayıt 016'nın kararına düzeltme notu eklendi, eski metin korundu. Commit `4a9ab78`'in mesajı değiştirilmedi. |
+| Test | `.venv/bin/pytest` → 711 passed (690 + 21); ruff ve mypy temiz. |
+| Commit | Commit A (bu kayıtla aynı commit; testler temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |

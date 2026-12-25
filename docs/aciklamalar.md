@@ -547,3 +547,15 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   başka bir klasördeki dosyalar yanlışlıkla silinmiyor.
 - **Testler gerçek süreçlerle:** Uygulama ayrı bir süreç olarak başlatılıp `kill -9` ile
   öldürüldü, yeniden açıldı, ikinci kopya denendi. Bu testler art arda 5 kez çalıştırıldı.
+
+### 2. parça A: modül sınırlarının testi ve eksik test denetimi
+
+- **Ne denetleniyor?** Her modülün hangi modülleri kullanabileceği mimari belgede yazılı. Örneğin
+  dosya okuyan bölüm veritabanını bilmemeli. Yeni test, kaynak kodun her dosyasını okuyup bu
+  kurala uymayan bir `import` satırı varsa düşüyor. Bilerek bir kural dışı satır eklendi, test
+  düştü, satır geri alındı.
+- **Bulunan sapma:** Analizi yürüten bölüm, eklentilerin ortak arayüzünü kullanıyor. Bu doğal,
+  çünkü eklentileri o çalıştırıyor; ama belgede yazılı değil. Test bunu adıyla yazılmış tek bir
+  istisna olarak geçiriyor ve karar proje sahibine soruldu.
+- **Eksik test denetimi:** Gereksinimlerdeki 53 testin her biri gerçek testlerle eşleştirildi.
+  2. oturumdan eksik kalan tek test buydu. "2. oturum tamamlandı" ifadesi bu yüzden düzeltildi.
