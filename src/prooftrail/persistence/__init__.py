@@ -1,6 +1,7 @@
 """Database Manager: the only module that accesses the database."""
 
 from prooftrail.persistence.database import (
+    DATABASE_ERRORS,
     HASH_CHUNK,
     WINDOW_LIMIT,
     BatchRecord,
@@ -13,6 +14,7 @@ from prooftrail.persistence.database import (
 )
 
 __all__ = [
+    "DATABASE_ERRORS",
     "HASH_CHUNK",
     "WINDOW_LIMIT",
     "BatchRecord",

@@ -21,6 +21,7 @@ def test_repository_config_loads() -> None:
     assert settings.analysis.window_seconds == 300
     assert settings.analysis.failed_login_threshold == 3
     assert settings.server.host == "127.0.0.1"
+    assert settings.server.max_queued_jobs == 10
     assert settings.database.path == Path("data/prooftrail.db")
     assert re.fullmatch(r"[0-9a-f]{64}", settings.config_hash)
 
@@ -33,6 +34,8 @@ def test_config_hash_ignores_plugin_order_and_server() -> None:
     assert parse_config("\n".join(lines)).config_hash == base.config_hash
     other_port = parse_config(with_line("port = 8000", "port = 8001"))
     assert other_port.config_hash == base.config_hash
+    other_queue = parse_config(with_line("max_queued_jobs = 10", "max_queued_jobs = 3"))
+    assert other_queue.config_hash == base.config_hash  # K-103: not result-affecting
 
 
 def test_config_hash_follows_analysis_settings() -> None:
@@ -71,6 +74,10 @@ BAD = {
     "port_0": ("port = 8000", "port = 0"),
     "port_high": ("port = 8000", "port = 70000"),
     "upload_0": ("max_upload_mb = 10", "max_upload_mb = 0"),
+    "queued_0": ("max_queued_jobs = 10", "max_queued_jobs = 0"),
+    "queued_bool": ("max_queued_jobs = 10", "max_queued_jobs = true"),
+    "queued_float": ("max_queued_jobs = 10", "max_queued_jobs = 10.0"),
+    "queued_missing": ("max_queued_jobs = 10", ""),
     "host_empty": ('host = "127.0.0.1"', 'host = " "'),
     "url_memory": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///:memory:"'),
     "url_empty_path": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///"'),

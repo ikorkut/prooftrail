@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine, create_engine, event, insert, select, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry, QueuePool
 
@@ -39,6 +40,7 @@ from prooftrail.domain import (
     ImportWarning,
     Incident,
     IncidentRisk,
+    JobErrorCode,
     JobStatus,
     RelationType,
     RiskLevel,
@@ -69,6 +71,11 @@ WINDOW_LIMIT = 100  # K-83: first 100 windows by time, plus the densest one
 BUSY_TIMEOUT_MS = 5000
 CONTRIBUTING, CONTEXT = "contributing", "context"
 _TYPE_ORDER = {relation_type: number for number, relation_type in enumerate(RelationType)}
+
+
+# What a failing database operation can raise. Core catches these as DATABASE_ERROR without
+# importing SQLAlchemy itself (§3.3, K-107).
+DATABASE_ERRORS: tuple[type[Exception], ...] = (SQLAlchemyError, sqlite3.Error)
 
 
 class InvalidTransitionError(Exception):
@@ -207,20 +214,45 @@ class Database:
             row = session.get(AnalysisJobRow, job_id)
             if row is None:
                 raise JobNotFoundError(job_id)
-            return JobRecord(
-                job_id=row.job_id,
-                status=JobStatus(row.status),
-                created_at=row.created_at,
-                started_at=row.started_at,
-                finished_at=row.finished_at,
-                error_code=row.error_code,
-                error_detail=row.error_detail,
-                dataset_hash=row.dataset_hash,
-                rule_set_version=row.rule_set_version,
-                risk_model_version=row.risk_model_version,
-                config_hash=row.config_hash,
-                batch_id=row.batch_id,
-            )
+            return _job_record(row)
+
+    def list_jobs(self) -> tuple[JobRecord, ...]:
+        """All jobs, newest first (§8); ties broken by job_id so the order is stable."""
+        with self._transaction() as session:
+            rows = session.scalars(
+                select(AnalysisJobRow).order_by(
+                    AnalysisJobRow.created_at.desc(), AnalysisJobRow.job_id
+                )
+            ).all()
+            return tuple(_job_record(row) for row in rows)
+
+    def interrupt_queued(self, now: datetime | None = None) -> tuple[str, ...]:
+        """Graceful shutdown: every queued job -> failed + INTERRUPTED, in one statement.
+
+        Running jobs are left alone; the worker closes its own job (K-101).
+        """
+        return self._interrupt((JobStatus.QUEUED,), now)
+
+    def interrupt_unfinished(self, now: datetime | None = None) -> tuple[str, ...]:
+        """Startup recovery: queued and running jobs -> failed + INTERRUPTED (K-15)."""
+        return self._interrupt((JobStatus.QUEUED, JobStatus.RUNNING), now)
+
+    def _interrupt(self, states: tuple[JobStatus, ...], now: datetime | None) -> tuple[str, ...]:
+        # queued -> failed and running -> failed are both allowed transitions (K-95).
+        assert all((state, JobStatus.FAILED) in JOB_TRANSITIONS for state in states)
+        with self._transaction() as session:
+            ids = session.scalars(
+                update(AnalysisJobRow)
+                .where(AnalysisJobRow.status.in_(states))
+                .values(
+                    status=JobStatus.FAILED,
+                    finished_at=_now(now),
+                    error_code=JobErrorCode.INTERRUPTED,
+                    error_detail=None,
+                )
+                .returning(AnalysisJobRow.job_id)
+            ).all()
+        return tuple(sorted(ids))
 
     # --- ingest -----------------------------------------------------------------------------
 
@@ -460,6 +492,23 @@ def _set_pragmas(dbapi_connection: sqlite3.Connection, record: ConnectionPoolEnt
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
     dbapi_connection.autocommit = autocommit
+
+
+def _job_record(row: AnalysisJobRow) -> JobRecord:
+    return JobRecord(
+        job_id=row.job_id,
+        status=JobStatus(row.status),
+        created_at=row.created_at,
+        started_at=row.started_at,
+        finished_at=row.finished_at,
+        error_code=row.error_code,
+        error_detail=row.error_detail,
+        dataset_hash=row.dataset_hash,
+        rule_set_version=row.rule_set_version,
+        risk_model_version=row.risk_model_version,
+        config_hash=row.config_hash,
+        batch_id=row.batch_id,
+    )
 
 
 def _now(now: datetime | None) -> datetime:

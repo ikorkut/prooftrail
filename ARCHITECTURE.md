@@ -424,7 +424,7 @@ incident'tan, incident süresi başlangıç ve bitişten alınır. Durum geçiş
 
 | Uç | Başarılı yanıt | Hatalar |
 |---|---|---|
-| `POST /api/v1/analyses` (multipart, alan `file`) | 202 `{job_id, status: "queued"}` | 400 INVALID_FILE / EMPTY_FILE / MISSING_COLUMNS, 413 FILE_TOO_LARGE, 415 UNSUPPORTED_FORMAT |
+| `POST /api/v1/analyses` (multipart, alan `file`) | 202 `{job_id, status: "queued"}` | 400 INVALID_FILE / EMPTY_FILE / MISSING_COLUMNS, 413 FILE_TOO_LARGE, 415 UNSUPPORTED_FORMAT, 503 QUEUE_FULL / SHUTTING_DOWN (K-102, K-103) |
 | `GET /api/v1/analyses` | 200 iş listesi (yeniden eskiye) | — |
 | `GET /api/v1/analyses/{job_id}` | 200 durum, zamanlar, sayaçlar, varsa hata | 404 JOB_NOT_FOUND |
 | `GET /api/v1/analyses/{job_id}/findings` | 200 incident'lar, bulgular, puanlar, kanıtlar | 404, 409 JOB_NOT_FINISHED (queued/running), 409 JOB_FAILED |
@@ -470,6 +470,8 @@ nedenidir. Ayrı bir "interrupted" durumu yoktur.
 | DATABASE_ERROR | Veritabanı işlemi başarısız | job failed |
 | INTERRUPTED | Uygulama, iş queued ya da running iken kapandı | job failed |
 | INTERNAL_ERROR | Beklenmeyen hata; risk kanıtı doğrulama ihlali (§6.6) | job failed / 500 |
+| QUEUE_FULL | Kuyrukta `max_queued_jobs` kadar iş bekliyor; iş açılmaz, dosya silinir (K-103, 3. oturum) | 503 |
+| SHUTTING_DOWN | Uygulama kapanıyor; iş açılmaz, dosya silinir (K-102, 3. oturum) | 503 |
 
 **Arka plan işçisi (K-21):** Uygulama içinde `ThreadPoolExecutor(max_workers=1)`. Analizler
 sırayla çalışır. Uygulama açılırken `running` ve `queued` kalmış işlerin ikisi de
@@ -551,6 +553,7 @@ ve okur (durum, sonuç). Bu yüzden:
 host = "127.0.0.1"       # Docker'da 0.0.0.0, port yalnızca 127.0.0.1'e açılır (K-38)
 port = 8000
 max_upload_mb = 10       # K-37
+max_queued_jobs = 10     # K-103; config_hash'e girmez
 
 [database]
 url = "sqlite:///./data/prooftrail.db"   # kilit: ./data/prooftrail.lock, geçici klasör: ./data/tmp/ (K-53, K-62)
@@ -593,7 +596,7 @@ Ayrıntı 4. oturumda `SECURITY.md`'ye yazılacak.
 
 Kaynak: T = tasarım v0.2, O = 1. oturumda proje sahibinin kararı (25.12.2026), R = mimari
 revizyon ve ona bağlı netleştirmeler, proje sahibi onayladı (25.12.2026, v0.4), B = dondurmadan sonra
-boşluk doldurma, proje sahibinin kararı (2. oturum, 25.12.2026). Değişen
+boşluk doldurma, proje sahibinin kararı (2. oturum, 25.12.2026; K-101 ve sonrası 3. oturum). Değişen
 maddelerde eski metin italik notla korunur.
 
 | No | Karar | Kaynak |
@@ -660,7 +663,7 @@ maddelerde eski metin italik notla korunur.
 | K-60 | FindingRelation tablosu: iki bulgu, ilişki türü, birleştirip birleştirmediği, ortak olaylar (shared_evidence) ya da süre farkı. Başarısız işte yazılmaz. | R |
 | K-61 | Reddedildi: tekrarlayan kritik olaylarda toplam süreyi 300 sn ile sınırlamak. Süren tek bir davranışı yapay olarak böler (20 dakika boyunca dakikada bir gelen olay 4 incident olurdu). | R |
 | K-62 | Açılış kilidi: veritabanı klasöründeki `prooftrail.lock` dosyasında `fcntl.flock`; dosyanın varlığına bakılmaz; kilit, kurtarma ve geçici dosya temizliğinden önce alınır; alınamazsa uygulama veritabanına ve geçici dosyalara dokunmadan anlaşılır bir mesajla çıkar. Kilit düzgün kapanışta bırakılır, ani kapanmada işletim sistemi bırakır; kilit dosyası silinmez. Windows'ta yalnızca Docker desteklenir (README). T-47, T-48. | R |
-| K-63 | Tasarım v0.4 ile dondurulmuştur. Yeni fikirler ROADMAP.md §6'ya yazılır; tasarım yalnızca gerçek bir hata bulunursa değiştirilir. **Dondurmadan sonraki değişiklikler:** K-20 (Python 3.12 → 3.14, ortamda 3.12 yok; geliştirme bağımlılığı httpx → httpx2, Starlette'in kullanımdan kaldırma uyarısı; 2. oturum, proje sahibinin kararı). K-10 ve K-52 (pencere listesi, ölçümle bulunan gerçek sorun, K-83). K-23, K-34 ve K-59'a netleştirme, K-64…K-82 ve K-84…K-100: dondurmadan sonra boşluk doldurma, tasarım değişikliği değil (2. oturum, proje sahibinin kararı). K-57 ve T-34: ölçüm yöntemi netleşti (3 ölçümün ortancası; 3. oturum, proje sahibinin kararı). | R |
+| K-63 | Tasarım v0.4 ile dondurulmuştur. Yeni fikirler ROADMAP.md §6'ya yazılır; tasarım yalnızca gerçek bir hata bulunursa değiştirilir. **Dondurmadan sonraki değişiklikler:** K-20 (Python 3.12 → 3.14, ortamda 3.12 yok; geliştirme bağımlılığı httpx → httpx2, Starlette'in kullanımdan kaldırma uyarısı; 2. oturum, proje sahibinin kararı). K-10 ve K-52 (pencere listesi, ölçümle bulunan gerçek sorun, K-83). K-23, K-34 ve K-59'a netleştirme, K-64…K-82 ve K-84…K-100: dondurmadan sonra boşluk doldurma, tasarım değişikliği değil (2. oturum, proje sahibinin kararı). K-57 ve T-34: ölçüm yöntemi netleşti (3 ölçümün ortancası; 3. oturum, proje sahibinin kararı). K-101…K-107: 3. oturumda boşluk doldurma (proje sahibinin kararı). | R |
 | K-64 | Beklenen sonuçlarda (`tests/fixtures/`) belgede açıkça yazan değerler `doc`, kurallardan türetilenler `derived` diye işaretlenir. Türetilmiş değerler commit'ten önce proje sahibine onaylatılır; puanlar ayrı bir Decimal betiğiyle hesaplanır, betik depoya girmez. Belgenin belirlemediği girdi ayrıntıları için ortak kurallar: tarih 2026-01-01, zamanlar `Z`, aktör u1, varlık LAB-01; girişler `auth`, login_failed severity 2, login_success severity 1; kritik olay `file`, `file_changed`, severity 4. | B |
 | K-65 | S ve F bileşenlerinde context her zaman boş kümedir. Context yalnızca Q'da bulunur (K-13'ü tamamlar). | B |
 | K-66 | `converted_timestamp_count` = saat farkı sıfırdan farklı olan geçerli satırların sayısı. `Z` ve `+00:00` sayılmaz. Tekrar ve çakışma satırları dahildir, geçersiz satırlar dahil değildir (K-22'yi tamamlar). | B |
@@ -698,4 +701,10 @@ maddelerde eski metin italik notla korunur.
 | K-98 | Kayıtlı hash'ler 500'lük parçalarla okunur (SQLite'ın en eski parametre sınırı 999). Yazma toplu (Core `insert`, executemany). `create_engine(hide_parameters=True)`: SQL parametreleri (olay verisi) hata mesajına ve loga girmez (K-18); bir veritabanı hatasıyla test edilir. Havuz `QueuePool`, `check_same_thread=False` (dosya veritabanı için SQLAlchemy 2.1.10 belgesindeki varsayılanlar, açıkça yazıldı); `connect` olayında belgedeki tarifle WAL, busy_timeout=5000, foreign_keys=ON. | B |
 | K-99 | Incident ve Finding kimlikleri `RETURNING … sort_by_parameter_order=True` ile parametre sırasıyla alınır (SQLAlchemy 2.0.10+, SQLite 3.35+); FindingEvidence, FindingRelation ve RiskBreakdown bu kimliklerle yazılır. | B |
 | K-100 | Kaydet/oku eşitliği: kısaltılmayan bulgular birebir aynı döner; kısaltılanlarda beklenen, K-83 kuralının uygulanmış halidir (zamanca ilk 100 pencere; en yoğun pencere ilk 100'ün dışındaysa sona eklenir, içindeyse iki kez yazılmaz; eşitlikte en erken). Incident'ın event_count'u, riskler, sayaçlar, satır sorunları, uyarılar ve dataset_hash da aynı döner. | B |
+| K-101 | Düzgün kapanış (3. oturum): durma bayrağı açılır ve yeni iş alınmaz (K-102). Kuyrukta bekleyen işler işçiden geri çekilir, tek ifadeyle failed + INTERRUPTED yapılır, yükleme dosyaları silinir. Çalışan işe kapanış dokunmaz: iş hattı her adımdan önce bayrağa bakar ve bir sonraki adım sınırında kendi işini failed + INTERRUPTED ile kapatır; süren adım zorla kesilmez, işlem 2 başladıktan sonra bayrağa bakılmaz. İşçi bir işi başlatırken kaydın artık queued olmadığını (örneğin kapanışın INTERRUPTED yaptığını) görürse sessizce çıkar, yükleme dosyasını siler, durumu üzerine yazmaz. Kapanış işçinin bitmesini bekler; ortam süre dolunca süreci öldürürse işlem 2 geri alınır ve açılış kurtarması (K-15) devreye girer. Kilit (K-62) işçi durduktan sonra bırakılır. | B |
+| K-102 | Kapanış başladıktan sonra `create_job` iş açmaz, yükleme dosyasını siler ve `SHUTTING_DOWN` hatası verir (API'de 503). İş kaydı açılıp işçiye verilemezse kayıt queued kalmaz: failed + INTERNAL_ERROR yazılır (yazılamazsa K-104), dosya silinir, hata çağırana iletilir. Kapanış bayrağı, kuyruk sayısı ve iş açma aynı kilit altında denetlenir; kapanışla yarışan bir kayıt işçiye verilmeden kalmaz. | B |
+| K-103 | Kuyruk sınırı: `[server] max_queued_jobs` (zorunlu, ≥ 1; depodaki değer 10; analiz sonucunu etkilemediği için `config_hash`'e girmez). İşçinin henüz almadığı iş sayısı sınırdaysa iş açılmaz, dosya silinir, `QUEUE_FULL` (API'de 503). Sayı bellekte tutulur ve iş açılırken kilit altında denetlenir; çalışan iş sayılmaz. En kötü durumda geçici dosyalar yaklaşık `max_queued_jobs × max_upload_mb` (100 MB) yer tutar. API dosyayı akıtmadan önce `check_accepting` ile erken reddedebilir. | B |
+| K-104 | Hata durumu yazılamazsa (örn. disk dolu): `fail_job` 0,5 sn sonra bir kez yeniden denenir. Yine yazılamazsa CRITICAL log (job_id, asıl hata kodu, yazma hatasının sınıfı) yazılır, iş bellekteki "yazılamayan hatalar" tablosuna girer, işçi sıradaki işe geçer. İşin durumu tek ortak fonksiyondan (`job_status`) okunur: `get_job`, `list_jobs` ve findings/report'un kullanacağı `require_completed` böyle bir işi failed + DATABASE_ERROR olarak, ayrıntıda asıl kodla gösterir. Bellek kaydı kalıcı değildir: yeniden açılışta kurtarma işi INTERRUPTED yapar. `fail_job` geçersiz geçiş verirse (kayıt başka yerde kapanmış) durum üzerine yazılmaz. | B |
+| K-105 | Loglama (K-18'i tamamlar): standart `logging`, `prooftrail` kaydedicisi, çıktı stderr. Satır = olay adı + job_id + kod/sınıf alanları (`job_failed job_id=… error_code=… error_class=…`). Değerler yalnızca kod biçimli kısa metin olabilir, başkası `<redacted>` yazılır. İstisna mesajı, traceback, değişken değeri ve ham satır loglanmaz. INTERNAL_ERROR logunda ek olarak hatanın atıldığı en içteki çerçevenin dosyası (paket içindeyse `src`'ye göre yol), satır numarası ve fonksiyonu yazılır. `error_detail`: PLUGIN_ERROR'da `ad sürüm: Sınıf` (K-82); DATABASE_ERROR ve INTERNAL_ERROR'da yalnızca istisna sınıfı. | B |
+| K-107 | İş hattı hata eşlemesi (§4): `start_job`, kayıtlı hash okuma, işlem 1 ve işlem 2'deki veritabanı hatası → DATABASE_ERROR; eklenti hatası → PLUGIN_ERROR; ön kontrolden geçmiş dosyanın okumada reddedilmesi, korelasyon hatası, risk kanıtı ihlali (`RiskEvidenceError`, T-53) ve beklenmeyen her `Exception` → INTERNAL_ERROR. Yalnızca `Exception` yakalanır. Core SQLAlchemy'yi import etmez; persistence'ın verdiği `DATABASE_ERRORS` demetini (`SQLAlchemyError`, `sqlite3.Error`) yakalar (§3.3). Persistence'a `list_jobs` (yeniden eskiye), `interrupt_queued` ve `interrupt_unfinished` eklendi (tek ifade, K-95 geçişleri). | B |
 

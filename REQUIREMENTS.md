@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu). 3. oturumda K-57 ve T-34 netleşti.
+2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu). 3. oturumda K-57 ve T-34 netleşti; K-101…K-107 boşluk doldurma olarak eklendi.
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -311,7 +311,10 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 - Bileşenlerin birbirinden bağımsız olduğu kanıtlanmamıştır.
 - Belirsizlik puana karışmaz, raporda ayrı gösterilir.
 - Analiz yalnızca yüklenen dosyanın olaylarını kullanır. İki dosyaya bölünmüş bir burst görülmez (K-35).
-- Arka plan işçisi tektir. İşler sırayla çalışır, yatay ölçekleme yoktur (K-21).
+- Arka plan işçisi tektir. İşler sırayla çalışır, yatay ölçekleme yoktur (K-21). Kuyrukta en fazla
+  `max_queued_jobs` iş bekler; fazlası 503 ile reddedilir (K-103).
+- Hata durumu veritabanına yazılamazsa yalnızca bellekte tutulur; uygulama yeniden açılınca iş
+  DATABASE_ERROR değil INTERRUPTED görünür (K-104).
 - Uygulama tek süreç olarak çalışır (`uvicorn --workers 1`). Aynı veritabanıyla ikinci bir kopya
   açılış kilidi yüzünden açılmaz (K-21, K-62). *v0.3'teki not: ikinci kopya ilkinin işlerini
   INTERRUPTED yapabilir ve geçici dosyalarını silebilirdi; kilitle giderildi.*

@@ -243,3 +243,18 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Karar | (1) 2. oturum tamamlandı. (2) T-34: (a) verisi 3 kez ölçülür, ortanca ≤ 30 sn olmalı; en düşük, ortanca ve en yüksek süre yazılır. 32,88 sn'lik ölçüm kayıtta kalır. (3) (b)'nin süresi ve belleği bilinen sınırlama, 4. oturumun iyileştirme adayı. K-57'ye not, T-34'e eski metinle not; ROADMAP ve REQUIREMENTS §8 güncellendi. |
 | Claude Code'un yaptığı | Belgeleri güncelledi; kod değişmedi. |
 | Commit | Belge commit'i (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
+
+## Kayıt 017 — 25 Aralık 2026 · 3. oturum, 1. parça A: iş hattı, işçi, iş servisleri, loglama (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | §4 iş hattı (adım 4-13) ve hata kodları, tek işçi, iş oluşturma ve sorgulama servisleri, merkezi loglama. Açılış, kilit ve süreç testleri ayrı commit'te (B). Rapor, API, Docker yok. |
+| Claude Code'un sorduğu | Üç boşluk: düzgün kapanışta çalışan iş, kuyruk sınırı, yazılamayan hata durumu; ayrıca dört netleştirme (error_detail, ayarın kilitten önce yüklenmesi, tmp denetiminin kurtarmadan önce yapılması, çıkış kodu). Proje sahibi önerileri onayladı: kuyruk sınırı 10 ve `QUEUE_FULL` (`max_queued_jobs` ayarı), yazılamayan hata için bellek kaydı. |
+| Ek kararlar | (1) Kapanış başladıktan sonra `create_job` iş açmaz, dosyayı siler, `SHUTTING_DOWN` verir; işçiye verilemeyen kayıt queued kalmaz. (2) Düzgün kapanışta yalnızca queued işler toplu kapanır; işçi başlatırken kaydı INTERRUPTED görürse sessizce çıkar, dosyayı siler, durumu üzerine yazmaz; bu yarış test edilir. (3) INTERNAL_ERROR loguna istisna sınıfına ek olarak dosya, satır ve fonksiyon yazılır; mesaj ve değişken değerleri yazılmaz. (4) Yazılamayan hata kaydı get_job, list_jobs ve ileride findings/report için tek ortak durum fonksiyonundan okunur. Ayrıca kilit dosyasının tanıtıcısı süreç boyunca açık tutulur (B'de). **Bu ekler Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi). Kararlar K-101…K-105 ve K-107 olarak işlendi; K-106 (açılış) B'de. |
+| Claude Code'un kendi seçtiği | Core SQLAlchemy'yi import etmesin diye persistence bir `DATABASE_ERRORS` demeti veriyor (§3.3). Kuyruktaki iş sayısı bellekte, iş açılırken kilit altında sayılıyor. Hata yeniden deneme beklemesi 0,5 sn. Bunlar K-103, K-104 ve K-107'ye yazıldı. |
+| Hata / düzeltme | (1) İlk taslakta işçiye verilemeyen kaydın hatası, servis kilidi tutulurken yazılıyordu; yazma bellek tablosuna düşerse aynı kilit ikinci kez alınacak ve kilitlenecekti. Test yazılmadan önce kod okunurken fark edildi; hata yazımı kilit dışına alındı ve bir testle sınandı. (2) Log konumu testinin ilk hali hatayı standart kütüphanede ürettiği için "paket içi yol" kuralını sınamıyordu; `parse_config` hatasıyla değiştirildi. (3) Ruff ve mypy uyarıları (satır uzunluğu, tip notu). |
+| Doğrulama | İki bilinçli bozma denendi ve geri alındı: adımlar arası durma denetimi kapatılınca düzgün kapanış testi, "kayıt INTERRUPTED ise sessizce çık" kaldırılınca yarış testi düştü. T-30 denemesinde ilk iş çalışırken 11.441 durum okuması ve 5 yeni iş kaydı yapıldı, `database is locked` görülmedi. |
+| Test | `.venv/bin/pytest` → 678 passed; ruff ve mypy temiz. Yeni: `tests/integration/test_core_jobs.py` (18), persistence'a 3, `tests/unit/test_logging_setup.py` (4), config'e 4 doğrulama durumu. |
+| Gözlem | T-36'nın import sınır testi (`ast` taraması, K-56) depoda yok; 2. oturum hedeflerindeydi. Bu parçanın kapsamı dışında, proje sahibine bildirildi. |
+| Commit | Commit A (bu kayıtla aynı commit; testler, ruff ve mypy temizse commit edilmesi önceden onaylandı). Push proje sahibinde. |

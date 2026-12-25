@@ -510,3 +510,22 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **En kötü durum:** Dosyadaki her satır kritikse analiz 70 saniye ve yaklaşık 1 GB bellek
   tuttu. Buna sınır konmadı; bilinen bir sınırlama olarak yazıldı ve 4. oturumda iyileştirilmeye
   aday.
+
+### 1. parça A: analizi arka planda yürüten bölüm (core)
+
+- **Ne yapıyor?** Yüklenen dosya için bir iş açıyor ve hemen bir iş numarası veriyor. Analiz
+  arka planda, tek bir işçi tarafından sırayla yapılıyor: dosyayı okuma, olayları kaydetme,
+  eklentiler, korelasyon, puan, sonuçları kaydetme. Bir adım hata verirse iş "başarısız" olur ve
+  nedeni bir kodla yazılır (eklenti hatası, veritabanı hatası, iç hata, kesinti).
+- **Kuyruk sınırı:** Aynı anda en fazla 10 iş sırada bekleyebilir. Her bekleyen iş diskte 10 MB'a
+  kadar yer tuttuğu için sınır diskin dolmasını önlüyor. Sıra doluysa yeni dosya "biraz sonra
+  deneyin" yanıtıyla geri çevriliyor.
+- **Uygulama kapanırken:** Sıradaki işler hemen "kesildi" diye kapatılıyor. O anda çalışan iş
+  yarıda bırakılmıyor; bulunduğu adımı bitirince kendini "kesildi" olarak kapatıyor. Kapanış
+  başladıktan sonra yeni iş kabul edilmiyor.
+- **Disk doluysa:** Bir işin "başarısız" durumu veritabanına yazılamazsa bir kez daha deneniyor.
+  Yine olmazsa durum bellekte tutuluyor; kullanıcı işi "çalışıyor" diye sonsuza kadar görmüyor,
+  "veritabanı hatası" görüyor. Uygulama yeniden açılınca bu iş "kesildi" görünüyor.
+- **Loglar:** Hangi işte ne olduğu ve hatanın türü yazılıyor. Olayların içeriği (kullanıcı adı,
+  zaman gibi) ve hata mesajları yazılmıyor. İç hatalarda hatanın kodda hangi satırda olduğu da
+  yazılıyor.

@@ -191,6 +191,40 @@ def test_update_uses_the_current_state_as_condition(db: Database) -> None:
     assert db.get_job(job_id) == started
 
 
+def test_list_jobs_newest_first(db: Database) -> None:
+    older = db.create_job(now=T0)
+    newer = db.create_job(now=T0 + timedelta(seconds=1))
+    same = sorted([db.create_job(now=T0 + timedelta(seconds=2)) for _ in range(2)])
+    assert [j.job_id for j in db.list_jobs()] == [*same, newer, older]
+
+
+def test_interrupt_queued_leaves_running_and_finished_jobs(db: Database) -> None:
+    """Graceful shutdown closes only queued jobs (K-101)."""
+    completed = run_with_database(db, GUIDE).job_id
+    running = running_job(db)
+    queued = sorted([db.create_job(), db.create_job()])
+    before = {j: db.get_job(j) for j in (completed, running)}
+    assert db.interrupt_queued(now=T0) == tuple(queued)
+    for job_id in queued:
+        job = db.get_job(job_id)
+        assert (job.status, job.error_code, job.finished_at) == ("failed", "INTERRUPTED", T0)
+    assert {j: db.get_job(j) for j in before} == before
+    assert db.interrupt_queued() == ()
+
+
+def test_interrupt_unfinished_closes_queued_and_running(db: Database) -> None:
+    """Startup recovery (K-15, T-15 database part)."""
+    completed = run_with_database(db, GUIDE).job_id
+    failed = db.create_job()
+    db.fail_job(failed, JobErrorCode.PLUGIN_ERROR, "P 1.0.0: ValueError")
+    running, queued = running_job(db), db.create_job()
+    before = {j: db.get_job(j) for j in (completed, failed)}
+    assert db.interrupt_unfinished() == tuple(sorted([running, queued]))
+    for job_id in (running, queued):
+        assert db.get_job(job_id).error_code == "INTERRUPTED"
+    assert {j: db.get_job(j) for j in before} == before
+
+
 # --- T-02, T-11 ------------------------------------------------------------------------------
 
 
