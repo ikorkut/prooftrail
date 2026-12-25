@@ -55,3 +55,11 @@ cases[]                       bir testin alt durumları (örn. 300s / 301s)
 
 `tests/unit/test_fixtures.py` bu klasörün kendi içinde tutarlı olduğunu denetler (her değer
 işaretli mi, sayaç toplamı satır sayısına eşit mi, CSV ve JSON aynı mı). Analiz kodu sınamaz.
+
+## Beklenen rapor (K-46, K-110…K-112)
+
+`expected/reports/t04_e01_e04.report.json` ve `.report.csv`, E01-E04'ün (`inputs/t04_e01_e04.csv`)
+tam raporudur. Rapor kodundan **önce**, proje sahibinin onayladığı örnek metinden elle yazıldı
+(3. oturum, 2. parça). İşe bağlı değerler maskelidir: `job_id` → `<job_id>`, iş zamanları
+(`created_at`, `started_at`, `finished_at`) → `<time>`. Test, gerçek rapordaki bu değerleri aynı
+yer tutucularla değiştirip JSON'u nesne olarak, CSV'yi bayt olarak (BOM ve CRLF dahil) karşılaştırır.

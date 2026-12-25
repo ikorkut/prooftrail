@@ -1,0 +1,214 @@
+{
+  "job": {
+    "job_id": "<job_id>",
+    "created_at": "<time>",
+    "started_at": "<time>",
+    "finished_at": "<time>"
+  },
+  "executive_summary": {
+    "source_file": "t04_e01_e04.csv",
+    "counters": {
+      "data_rows": 4,
+      "valid_unique_events": 4,
+      "new_events": 4,
+      "reused_events": 0,
+      "duplicate_rows": 0,
+      "invalid_rows": 0,
+      "conflict_rows": 0
+    },
+    "incident_count": 1,
+    "incidents_by_level": {
+      "high": 1,
+      "medium": 0,
+      "low": 0
+    },
+    "highest_score": "80.50",
+    "highest_level": "high",
+    "top_incidents": [
+      {
+        "incident_no": 1,
+        "actor": "u1",
+        "asset_id": "LAB-01",
+        "score": "80.50",
+        "level": "high",
+        "findings": [
+          "300 sn içinde 3 başarısız giriş.",
+          "Başarısız girişlerin ardından 60 sn içinde başarılı giriş."
+        ]
+      }
+    ],
+    "to_verify": [
+      "Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
+      "Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
+      "Denemelerin kaynağı (IP, cihaz) veride yok."
+    ],
+    "text": [
+      "Dosyada 4 veri satırı var: 4 benzersiz olay (4 yeni, 0 daha önce kayıtlı), 0 tekrar eden satır, 0 geçersiz satır, 0 çakışan satır.",
+      "İncelenecek 1 olay grubu bulundu: 1 yüksek, 0 orta, 0 düşük risk.",
+      "En yüksek risk puanı 80,50 (yüksek).",
+      "Olay grubu 1 · aktör u1 · varlık LAB-01 · 80,50 (yüksek): 300 sn içinde 3 başarısız giriş. Başarısız girişlerin ardından 60 sn içinde başarılı giriş.",
+      "Puan bir olasılık değil, açıklanabilir bir risk endeksidir.",
+      "Doğrulanmalı:",
+      "• Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
+      "• Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
+      "• Denemelerin kaynağı (IP, cihaz) veride yok."
+    ]
+  },
+  "technical_analysis": {
+    "incidents": [
+      {
+        "incident_no": 1,
+        "actor": "u1",
+        "asset_id": "LAB-01",
+        "score": "80.50",
+        "level": "high",
+        "heading": "Incident 1 · aktör u1 · varlık LAB-01 · puan 80,50 (yüksek)",
+        "observed": [
+          "2026-01-01 10:00:00 UTC – 2026-01-01 10:03:00 UTC · 180 sn · 4 olay.",
+          "auth / login_failed / severity 2: 3 olay.",
+          "auth / login_success / severity 1: 1 olay.",
+          "İlk olay E01 (2026-01-01 10:00:00 UTC), son olay E04 (2026-01-01 10:03:00 UTC).",
+          "Olayların tam listesi doğrulama bölümünde."
+        ],
+        "inferred": [
+          "Bulgu 1 (FailedLoginBurst 1.1.0): 300 sn içinde 3 başarısız giriş. Tek başına puanı 51,25.",
+          "Bulgu 2 (FailedThenSuccessfulLogin 1.1.0): Başarısız girişlerin ardından 60 sn içinde başarılı giriş. Tek başına puanı 74,00.",
+          "Şiddet (S) = 0,5: kanıtlardaki en yüksek severity 2 / 4 (3 olay).",
+          "Sıklık (F) = 0,5: en yoğun pencerede 3 olay.",
+          "Sıra (Q) = 1: sıra sinyali var; 1 kanıt olayı, 3 bağlam olayı.",
+          "Olmasaydı: S olmasaydı 70,00 (yüksek) · F olmasaydı 74,00 (yüksek) · Q olmasaydı 51,25 (orta).",
+          "Bulguların tek başına puanları toplanmaz; incident puanı tüm sinyallerden formülle bir kez hesaplanır.",
+          "Puan bir olasılık değil, açıklanabilir bir risk endeksidir."
+        ],
+        "relations": [
+          "Bulgu 1 – Bulgu 2: ortak kanıt E01, E02, E03.",
+          "İlişkiler kanıta dayalı bağlantılardır; nedensellik iddia etmez."
+        ],
+        "proximity": [
+          "Zamanca yakın başka incident yok."
+        ],
+        "unknown": [
+          "Başarılı girişin aynı kişi tarafından yapılıp yapılmadığı bilinmiyor.",
+          "Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
+          "Denemelerin kaynağı (IP, cihaz) veride yok."
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "source_file": {
+      "filename": "t04_e01_e04.csv",
+      "format": "csv",
+      "size_bytes": 282
+    },
+    "versions": {
+      "dataset_hash": "57a8a041694a7c613b1579c5f9dd9fc3d0c217f6bd2275f18ff2734032ea0512",
+      "rule_set_version": "CriticalSeverity@1.1.0,FailedLoginBurst@1.1.0,FailedThenSuccessfulLogin@1.1.0",
+      "risk_model_version": "1.0.0",
+      "config_hash": "a9f61a2c1987024a92068061959fd6756c45982ea35222ebc600afb41901b615"
+    },
+    "counters": {
+      "data_rows": 4,
+      "valid_unique_events": 4,
+      "new_events": 4,
+      "reused_events": 0,
+      "duplicate_rows": 0,
+      "invalid_rows": 0,
+      "conflict_rows": 0
+    },
+    "converted_timestamp_count": 0,
+    "warnings": [],
+    "invalid_rows": [],
+    "conflicts": [],
+    "incidents": [
+      {
+        "incident_no": 1,
+        "actor": "u1",
+        "asset_id": "LAB-01",
+        "first_ts": "2026-01-01T10:00:00.000000Z",
+        "last_ts": "2026-01-01T10:03:00.000000Z",
+        "duration_seconds": "180",
+        "event_count": 4,
+        "score": "80.50",
+        "level": "high",
+        "components": {
+          "S": {
+            "value": "0.5",
+            "contributing": ["E01", "E02", "E03"],
+            "context": [],
+            "score_without": "70.00",
+            "level_without": "high"
+          },
+          "F": {
+            "value": "0.5",
+            "contributing": ["E01", "E02", "E03"],
+            "context": [],
+            "score_without": "74.00",
+            "level_without": "high"
+          },
+          "Q": {
+            "value": "1",
+            "contributing": ["E04"],
+            "context": ["E01", "E02", "E03"],
+            "score_without": "51.25",
+            "level_without": "medium"
+          }
+        },
+        "findings": [
+          {
+            "finding_no": 1,
+            "plugin_name": "FailedLoginBurst",
+            "plugin_version": "1.1.0",
+            "signal_type": "frequency",
+            "signal_n": 3,
+            "description": "300 sn içinde 3 başarısız giriş.",
+            "standalone_score": "51.25",
+            "contributing_event_ids": ["E01", "E02", "E03"],
+            "context_event_ids": [],
+            "window_count": 1,
+            "windows_truncated": false,
+            "windows": [
+              {
+                "first_event_id": "E01",
+                "last_event_id": "E03",
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:02:00.000000Z",
+                "count": 3
+              }
+            ]
+          },
+          {
+            "finding_no": 2,
+            "plugin_name": "FailedThenSuccessfulLogin",
+            "plugin_version": "1.1.0",
+            "signal_type": "sequence",
+            "signal_n": null,
+            "description": "Başarısız girişlerin ardından 60 sn içinde başarılı giriş.",
+            "standalone_score": "74.00",
+            "contributing_event_ids": ["E04"],
+            "context_event_ids": ["E01", "E02", "E03"],
+            "window_count": 0,
+            "windows_truncated": false,
+            "windows": []
+          }
+        ],
+        "events": [
+          {"event_id": "E01", "timestamp": "2026-01-01T10:00:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
+          {"event_id": "E02", "timestamp": "2026-01-01T10:01:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
+          {"event_id": "E03", "timestamp": "2026-01-01T10:02:00.000000Z", "source": "auth", "event_type": "login_failed", "severity": 2},
+          {"event_id": "E04", "timestamp": "2026-01-01T10:03:00.000000Z", "source": "auth", "event_type": "login_success", "severity": 1}
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "finding_a": 1,
+        "finding_b": 2,
+        "type": "shared_evidence",
+        "merges": true,
+        "shared_event_ids": ["E01", "E02", "E03"],
+        "gap_seconds": null
+      }
+    ]
+  }
+}

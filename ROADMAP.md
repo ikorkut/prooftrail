@@ -58,7 +58,11 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
 ### 4. Kalite (31 Aralık-1 Ocak)
 - GitHub Actions: ruff, mypy, pytest.
 - Hata senaryoları, regresyon testleri, refactoring.
-- İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57).
+- İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57),
+  raporda da (b): yaklaşık 45 sn ve 1,6 GB.
+- İyileştirme adayı: `load_events`'in hızı (10 MB (a) verisinde 9,42 sn; rapor süresinin çoğu).
+- Üç katmanı (K-110) gösteren, tek dosyalık, dış kaynak yüklemeyen HTML rapor (proje sahibinin
+  isteği, 3. oturum; 3. oturumda yazılmaz).
 - `TEST_REPORT.md` (gerçek komut ve çıktı), `SECURITY.md`.
 
 ### 5. Teslim (2-3 Ocak)
