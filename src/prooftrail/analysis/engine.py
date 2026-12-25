@@ -5,6 +5,7 @@ are returned in a fixed order, so the result depends neither on row nor on plugi
 """
 
 from collections.abc import Mapping, Sequence
+from itertools import pairwise
 
 from prooftrail.domain import Event, Finding, Signal, SignalType, Window
 from prooftrail.plugins.base import AnalysisPlugin, PluginConfig
@@ -83,9 +84,12 @@ def _is_valid(finding: Finding, plugin: AnalysisPlugin, index: Mapping[str, Even
         event = index.get(event_id)
         if event is None or (event.actor, event.asset_id) != (finding.actor, finding.asset_id):
             return False
-    evidence_set = set(evidence)  # built once: a dense burst has one window per event
+    keys = [_event_key(index[event_id]) for event_id in contributing]
+    if any(a >= b for a, b in pairwise(keys)):  # contributing sorted by (time, id), K-90
+        return False
+    position = {event_id: k for k, event_id in enumerate(contributing)}  # built once
     if not isinstance(finding.windows, tuple) or not all(
-        isinstance(w, Window) and _window_ok(w, evidence_set, index) for w in finding.windows
+        isinstance(w, Window) and _window_ok(w, position, index) for w in finding.windows
     ):
         return False
     return _signal_ok(finding.signal, finding.windows)
@@ -95,17 +99,16 @@ def _str_tuple(value: object) -> bool:
     return isinstance(value, tuple) and all(isinstance(v, str) for v in value)
 
 
-def _window_ok(window: Window, evidence: set[str], index: Mapping[str, Event]) -> bool:
-    if window.first_event_id not in evidence or window.last_event_id not in evidence:
+def _window_ok(window: Window, position: Mapping[str, int], index: Mapping[str, Event]) -> bool:
+    """Ends are contributing events; count = contributing events from first to last (K-90)."""
+    start = position.get(window.first_event_id)
+    end = position.get(window.last_event_id)
+    if start is None or end is None or start > end:
         return False
-    if type(window.count) is not int or window.count < 1:
+    if type(window.count) is not int or window.count != end - start + 1:
         return False
     first, last = index[window.first_event_id], index[window.last_event_id]
-    return (
-        window.first_ts == first.timestamp
-        and window.last_ts == last.timestamp
-        and _event_key(first) <= _event_key(last)
-    )
+    return window.first_ts == first.timestamp and window.last_ts == last.timestamp
 
 
 def _signal_ok(signal: object, windows: tuple[Window, ...]) -> bool:

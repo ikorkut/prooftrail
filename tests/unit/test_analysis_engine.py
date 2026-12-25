@@ -81,6 +81,18 @@ INVALID: dict[str, dict[str, Any]] = {
         "contributing_event_ids": ("E1", "E2"),
         "windows": (Window("E2", "E1", T0 + timedelta(seconds=60), T0, 2),),
     },
+    "contributing_unsorted": {"contributing_event_ids": ("E2", "E1")},
+    "window_count_not_slice": {
+        "signal": Signal(SignalType.FREQUENCY, 3),
+        "contributing_event_ids": ("E1", "E2", "E3"),
+        "windows": (Window("E1", "E2", T0, T0 + timedelta(seconds=60), 3),),
+    },
+    "window_end_in_context": {
+        "signal": Signal(SignalType.FREQUENCY, 2),
+        "contributing_event_ids": ("E1",),
+        "context_event_ids": ("E2",),
+        "windows": (WINDOW_E1_E2,),
+    },
     "window_zero_count": {
         "contributing_event_ids": ("E1", "E2"),
         "windows": (Window("E1", "E2", T0, T0 + timedelta(seconds=60), 0),),

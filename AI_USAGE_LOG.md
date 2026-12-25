@@ -183,3 +183,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Claude Code'un yaptığı | Belgeleri güncelledi; kod değişmedi. "En yoğun pencere"de eşitlik için F bileşeniyle aynı kural (en erken) yazıldı. |
 | Commit | Belge commit'i (bu kayıtla aynı commit, proje sahibinin onayıyla). Push proje sahibinde. |
 
+## Kayıt 012 — 25 Aralık 2026 · 2. oturum, 4. parça C: korelasyon (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | FindingRelation, Incident, üç birleştiren ilişki, temporal_proximity, union-find, analiz içi numaralar. Veritabanı, rapor, API yok. Risk ayrı commit'te (D). |
+| Claude Code'un sorduğu | 11 boşluk: behavioral eşitlikleri, çift başına tek kayıt, shared ile bağlı çifte repeated, çok sahipli olay, temporal uçları, "ilk kanıt", sayı gösterimi, F kanıtı, Q context çakışması, sürüm ve yerleşim, ölçüm verisi (c). Proje sahibi önerilerin hepsini onayladı. |
+| Ek kararlar | (1) Pencere–kanıt uyumu Analysis Engine'de denetlenir (K-90); (2) union-find özyinelemesiz yazılır ve çok uzun zincirle test edilir (K-87). **Bu iki ek Claude sohbetindeki incelemeden geldi** (Claude uygulaması; model kaydedilmedi). Ölçümdeki (c′) verisini (gruplar arası 301 sn) **Claude Code önerdi**; proje sahibi onayladı. Kararlar K-84…K-90 olarak işlendi. |
+| Claude Code'un kendi seçtiği | Korelasyonun 300 sn sınırını kodda sabit tuttu (K-29 sabit yazıyor; FR-12 yalnızca burst ve sıra kurallarını ayara bağlıyor). K-84'e yazıldı ve proje sahibine ayrıca soruldu. |
+| Hata / düzeltme | (1) Beklenen dosyalar bulguları, incident'taki bulgu listesini ve ilişkileri eklentiye/türe göre gruplamış; kod K-55 sırasını veriyor. Sıra bu dosyalarda sözleşme olmadığı için test, bulguları etikete göre, incident üyeliğini küme olarak, ilişkileri sırasız karşılaştırıyor; K-55 sırası ayrı birim testinde. Beklenen dosyalar değişmedi. (2) İki birim testinin beklentisi yanlıştı (300. saniyedeki ikinci behavioral ilişkisi sayılmamıştı; temporal testinde bulgular aynı incident'a bağlanmamıştı); kod değil test düzeltildi. (3) Ruff: `zip(x, x[1:])` yerine `pairwise`. |
+| Test | `.venv/bin/pytest` → 561 passed; ruff ve mypy temiz. Fixture'larda 77 bulgu, 44 ilişki, 37 incident karşılaştırıldı (risk alanları D'de). |
+| Commit | Commit C (bu kayıtla aynı commit; temiz olunca commit edilmesi önceden onaylandı). Push proje sahibinde. |
+

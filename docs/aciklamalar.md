@@ -443,3 +443,22 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Sonuç:** Önceden onaylanan beklenen sonuçlardaki 17 sıra bulgusunun hepsi ilk denemede
   tuttu; beklenen dosyalar değiştirilmedi.
 
+### 4. parça C: korelasyon
+
+- **Ne yapıyor?** Bulguları birbirine bağlıyor ve birbirine bağlı bulguları tek bir "olay
+  dosyası" (incident) altında topluyor. Bağ kurmak için kanıt gerekiyor: iki bulgu aynı olaya
+  dayanıyorsa, başarılı bir girişten kısa süre sonra kritik bir olay geldiyse ya da aynı türden
+  kritik olaylar 5 dakikadan kısa aralıklarla tekrarlandıysa. Yalnızca zaman yakınlığı bağ sayılmıyor;
+  raporda "yakın zamanda oldu, ilişkisi kanıtlanmadı" diye ayrıca gösteriliyor.
+- **Neden hızlı?** Bütün bulgu çiftleri tek tek karşılaştırılmıyor. Her kural için önceden bir
+  dizin kuruluyor (olay → bulgular, zamana göre sıralı listeler) ve yalnızca gerçekten aday olan
+  çiftlere bakılıyor.
+- **Birleştirme:** "A, B'ye bağlı; B, C'ye bağlı" ise üçü aynı incident oluyor. Bunu "union-find"
+  denen bir yöntem yapıyor; çok uzun zincirlerde çökmemesi için kendini çağırmadan, döngüyle yazıldı.
+- **Numaralar:** Incident'lar ve bulgular her analizde 1'den numaralanıyor; sıra zamana göre ve
+  her zaman aynı. Satırların ya da bulguların geliş sırası sonucu değiştirmiyor.
+- **Ek güvence:** Engine artık bir eklentinin verdiği pencerelerin kanıt listesiyle tutarlı olup
+  olmadığına da bakıyor; tutarsızsa eklentiyi hatalı sayıyor.
+- **Test:** Önceden onaylanan beklenen sonuçlardaki 44 ilişkinin ve 37 incident'ın hepsi tuttu;
+  beklenen dosyalara dokunulmadı.
+
