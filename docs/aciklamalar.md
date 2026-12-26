@@ -629,3 +629,29 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 
 - `/docs` sayfası kapalı, çünkü internetten dosya yüklüyordu. Tarayıcıdan dosya yüklemek için
   4. oturumda kendi yerel arayüzü yazılacak.
+
+### 4. parça: Docker
+
+- ProofTrail artık bir Docker imajı olarak da çalışıyor. Kurulum:
+
+  ```
+  docker build -t prooftrail:0.1.0.dev0 .
+  docker volume create prooftrail-data
+  docker run -d --name prooftrail -p 127.0.0.1:8000:8000 -v prooftrail-data:/data \
+    --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0.dev0
+  ```
+
+- **Veriler tek yerde:** Veritabanı, kilit dosyası ve geçici yüklemeler `prooftrail-data`
+  adlı volume'da. Konteyner silinse de analizler kaybolmaz; aynı volume ile açılan yeni
+  konteyner eski raporları gösterir.
+- **Kısıtlar:** Uygulama root olmayan bir kullanıcıyla çalışır, yalnızca `/data`'ya yazabilir,
+  hiçbir Linux yetkisi yoktur. Bellek 2 GB, süreç sayısı 200 ile sınırlıdır. 10 MB'lık dosyada
+  570 MB bellek ve 13 süreç yetti.
+- **Port** yalnızca bu bilgisayara (`127.0.0.1`) açılır. Farklı bir port (`-p 127.0.0.1:9000:8000`)
+  da çalışır; başka sitelerden gelen istekler yine reddedilir.
+- **Kapatma:** `docker stop prooftrail` düzgün kapatır; süren analiz yarıda kalırsa "kesildi"
+  (INTERRUPTED) olarak işaretlenir. Aynı volume ile ikinci bir konteyner açılmaz; ilki çalışmaya
+  devam eder.
+- Bütün bu denetimler `scripts/docker_check.sh` ile tekrar edilebilir. Betik yalnızca kendi
+  oluşturduğu konteyner, volume ve imajı siler.

@@ -1,0 +1,25 @@
+# ProofTrail configuration inside the Docker image (K-38, K-120).
+# Same as the repository's config.toml except server.host and database.url
+# (tests/unit/test_docker_config.py); config_hash is therefore the same.
+# [analysis] and [plugins] affect results and are hashed into config_hash (K-44).
+
+[server]
+host = "0.0.0.0"         # K-38: publish only on 127.0.0.1 (docker run -p 127.0.0.1:8000:8000)
+port = 8000
+max_upload_mb = 10       # K-37
+max_queued_jobs = 10     # K-103: queued jobs (each holds an upload of up to max_upload_mb)
+
+[database]
+url = "sqlite:////data/prooftrail.db"   # the volume: /data/prooftrail.lock, /data/tmp/ (K-53, K-62)
+
+[analysis]
+window_seconds = 300
+failed_login_threshold = 3
+correlation_window_seconds = 300   # correlation limit (K-29, K-58, K-84); independent of window_seconds
+
+[plugins]
+enabled = [
+  "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
+  "prooftrail.plugins.critical_severity:CriticalSeverity",
+  "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
+]

@@ -1,0 +1,19 @@
+# Only pyproject.toml, constraints.txt, src/ and docker/config.toml are needed (K-120).
+.git
+.gitignore
+.venv
+data
+tests
+scripts
+docs
+*.pdf
+revizyon.txt
+*.md
+**/__pycache__
+**/*.pyc
+.mypy_cache
+.ruff_cache
+.pytest_cache
+*.egg-info
+build
+dist
