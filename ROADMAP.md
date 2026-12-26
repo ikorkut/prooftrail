@@ -11,7 +11,7 @@ Türkiye saati, UTC+3). Son geliştirme günü 3 Ocak 2027.
 |---|---|---|---|---|---|
 | 1. Tasarım | 01 Gereksinimler (1-2) + 02 Mimari (3-4) | 25 Ara | REQUIREMENTS, ARCHITECTURE, ROADMAP, AI_GUIDELINES, AI_USAGE_LOG, docs/aciklamalar.md | Kod yok; 11. bölümdeki kararlar kapanmış | Tamamlandı (commit `bbe9b88`). Mimari revizyon v0.4 aynı gün işlendi; tasarım donduruldu (K-63) |
 | 2. Çekirdek | 03 Çekirdek ve modüller (5-8) | 26-28 Ara | İçe aktarım, eklentiler, korelasyon, risk, veritabanı | T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 geçiyor | Tamamlandı, bir eksikle (son commit `f6db100`): iskelet; beklenen sonuçlar (K-46); domain ve ingest; eklentiler ve Analysis Engine; korelasyon; risk; persistence. T-29 risk adımında (K-77). *Düzeltme (3. oturum, 2. parça):* önceki metin "Tamamlandı" idi, ama T-36 (import sınırları) yazılmamıştı; 3. oturumda yazıldı. T-12, T-22 ve T-23'ün "POST'ta 400" kısmı ve T-38'in rapor satırı API ve rapor adımında sınanır |
-| 3. Entegrasyon | 04 Entegrasyon (9-10) | 29-30 Ara | API, arka plan işleri, rapor, Docker | T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53, T-54 geçiyor | Devam ediyor (25 Ara başladı): core (iş hattı, işçi, açılış) yazıldı; T-14, T-15, T-30 (veritabanı kısmı), T-47…T-49, T-53 geçiyor. 2. oturumdan kalan T-36 yazıldı. Üç katmanlı JSON rapor ve beş tablolu CSV yazıldı; T-31, T-37 geçiyor (K-108…K-117). Şema sürümü denetimi yazıldı; T-54 geçiyor (K-118). Sırada API, Docker |
+| 3. Entegrasyon | 04 Entegrasyon (9-10) | 29-30 Ara | API, arka plan işleri, rapor, Docker | T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53, T-54 geçiyor | Devam ediyor (25 Ara başladı): core (iş hattı, işçi, açılış) yazıldı; T-14, T-15, T-30 (veritabanı kısmı), T-47…T-49, T-53 geçiyor. 2. oturumdan kalan T-36 yazıldı. Üç katmanlı JSON rapor ve beş tablolu CSV yazıldı; T-31, T-37 geçiyor (K-108…K-117). Şema sürümü denetimi yazıldı; T-54 geçiyor (K-118). API yazıldı (`python -m prooftrail`); T-12, T-16, T-22, T-23, T-27, T-30, T-32 ve T-35'in API kısımları geçiyor (K-119). Sırada Docker |
 | 4. Kalite | 05 Kalite ve güvenlik (11-12) | 31 Ara-1 Oca | CI, güvenlik kontrolleri, refactoring, TEST_REPORT, SECURITY | CI yeşil, rapor gerçek çıktılı | Başlamadı |
 | 5. Teslim | 06 Teslim (13-14) | 2-3 Oca | README, CHANGELOG, sürüm etiketi, 2-3 sayfa PDF, 3-5 dk demo | Sıfırdan kurulum denenmiş | Başlamadı |
 
@@ -61,8 +61,10 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
 - İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57),
   raporda da (b): yaklaşık 45 sn ve 1,6 GB.
 - İyileştirme adayı: `load_events`'in hızı (10 MB (a) verisinde 9,42 sn; rapor süresinin çoğu).
-- Üç katmanı (K-110) gösteren, tek dosyalık, dış kaynak yüklemeyen HTML rapor (proje sahibinin
-  isteği, 3. oturum; 3. oturumda yazılmaz).
+- **Yerel web arayüzü** (proje sahibinin isteği, 3. oturum; önceki "tek dosyalık HTML rapor"
+  maddesinin genişletilmiş hali, 3. oturumda yazılmaz): dosya yükleme, iş durumu ve üç katmanlı
+  rapor (K-110) aynı sunucudan verilir; hiçbir dış kaynak (CDN, yazı tipi) yüklenmez. Arayüz aynı
+  kökenden çalışır, bu yüzden Origin kuralı (K-119) ona izin verir; mevcut uçları kullanır.
 - `TEST_REPORT.md` (gerçek komut ve çıktı), `SECURITY.md`.
 
 ### 5. Teslim (2-3 Ocak)

@@ -31,12 +31,19 @@ RESULT_TABLES = (IncidentRow, FindingRow, FindingEvidenceRow, FindingRelationRow
 
 
 def config_text(
-    db_path: Path, plugins: Sequence[str] = REAL_PLUGINS, max_queued_jobs: int = 10
+    db_path: Path,
+    plugins: Sequence[str] = REAL_PLUGINS,
+    max_queued_jobs: int = 10,
+    port: int = 8000,
+    max_upload_mb: int = 10,
 ) -> str:
-    """The repository config.toml with another database, plugin list and queue limit."""
+    """The repository config.toml with another database, plugins, queue limit, port, upload
+    limit."""
     text = (ROOT / "config.toml").read_text(encoding="utf-8")
     text = text.replace('"sqlite:///./data/prooftrail.db"', f'"sqlite:///{db_path}"', 1)
     text = text.replace("max_queued_jobs = 10", f"max_queued_jobs = {max_queued_jobs}", 1)
+    text = text.replace("port = 8000", f"port = {port}", 1)
+    text = text.replace("max_upload_mb = 10", f"max_upload_mb = {max_upload_mb}", 1)
     head = text[: text.index("enabled = [")]
     items = "".join(f'  "{p}",\n' for p in plugins)
     return f"{head}enabled = [\n{items}]\n"

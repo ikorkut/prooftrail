@@ -602,3 +602,30 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   dosya, bu değişiklikten önce oluşturulmuştur ve eski sayılır.
 - **Şu an ne yapmalısınız:** 3. oturumun önceki sürümleriyle oluşturduğunuz
   `data/prooftrail.db` dosyası artık açılmaz. Taşıyın ya da silin.
+
+### 3. parça: API (web arayüzü olmadan)
+
+- Uygulama artık `python -m prooftrail` komutuyla açılan küçük bir web sunucusu. Yalnızca bu
+  bilgisayardan (`127.0.0.1` ya da `localhost`) erişilebilir.
+- **Dosya yükleme:** Dosya parça parça okunur ve doğrudan uygulamanın kendi `data/tmp/`
+  klasörüne yazılır. 10 MB'yi bir bayt bile aşarsa okuma durur, yarım dosya silinir. Hazır
+  yükleme aracı (FastAPI'nin `UploadFile`'ı) dosyayı sınır koymadan sistemin geçici klasörüne
+  yazıyordu; bu yüzden kullanılmadı.
+- **Dosya adı** yalnızca ekranda gösterilir; diskteki hiçbir yol ondan üretilmez. Satır sonu gibi
+  görünmeyen karakterler atılır, ad 255 karakterle sınırlanır.
+- **Başka sitelerden gelen istek reddedilir:** Tarayıcıda açık başka bir site, ProofTrail'e
+  dosya gönderemez ve sonuç okuyamaz.
+- **Hatalar** her zaman aynı biçimde döner: bir kod ve Türkçe bir açıklama. İç ayrıntı (dosya
+  yolu, hata metni) yanıta da loga da yazılmaz.
+- **Yük:** Aynı anda en fazla bir dosya denetlenir ve bir rapor üretilir; ötekiler sırada bekler.
+  En fazla iki dosya aynı anda yüklenebilir. Sağlık denetimi (`/health`) her zaman yanıt verir.
+- **Örnek kullanım (curl):**
+
+  ```
+  curl -F file=@ornek.csv http://127.0.0.1:8000/api/v1/analyses
+  curl http://127.0.0.1:8000/api/v1/analyses/<job_id>
+  curl -o rapor.csv "http://127.0.0.1:8000/api/v1/analyses/<job_id>/report?format=csv&table=evidence"
+  ```
+
+- `/docs` sayfası kapalı, çünkü internetten dosya yüklüyordu. Tarayıcıdan dosya yüklemek için
+  4. oturumda kendi yerel arayüzü yazılacak.

@@ -49,6 +49,10 @@ class JobFailedError(Exception):
         self.error_code = error_code
 
 
+class UnknownCursorError(Exception):
+    """``before`` in the job listing is not a job (API: 422 VALIDATION_ERROR)."""
+
+
 class StartupError(Exception):
     """The application cannot start; nothing was changed (K-106). Exit code 2."""
 

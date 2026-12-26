@@ -22,7 +22,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event, insert, select, update
+from sqlalchemy import Engine, and_, create_engine, event, insert, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry, QueuePool
@@ -157,6 +157,16 @@ class BatchRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class BatchSummary:
+    """The batch fields a job listing shows; row issues and warnings are not read."""
+
+    filename: str
+    file_format: FileFormat
+    size_bytes: int
+    counters: Counters
+
+
+@dataclass(frozen=True, slots=True)
 class StoredAnalysis:
     """Transaction 2 as read back. ``findings`` carry the stored (K-83) window list."""
 
@@ -270,6 +280,56 @@ class Database:
                 )
             ).all()
             return tuple(_job_record(row) for row in rows)
+
+    def list_jobs_page(self, limit: int, before: str | None) -> tuple[JobRecord, ...]:
+        """Up to ``limit`` jobs in list_jobs order, after the job ``before`` (keyset; §8).
+
+        Raises JobNotFoundError if ``before`` is not a job.
+        """
+        with self._transaction() as session:
+            query = select(AnalysisJobRow).order_by(
+                AnalysisJobRow.created_at.desc(), AnalysisJobRow.job_id
+            )
+            if before is not None:
+                cursor = session.get(AnalysisJobRow, before)
+                if cursor is None:
+                    raise JobNotFoundError(before)
+                query = query.where(
+                    or_(
+                        AnalysisJobRow.created_at < cursor.created_at,
+                        and_(
+                            AnalysisJobRow.created_at == cursor.created_at,
+                            AnalysisJobRow.job_id > cursor.job_id,
+                        ),
+                    )
+                )
+            rows = session.scalars(query.limit(limit)).all()
+            return tuple(_job_record(row) for row in rows)
+
+    def batch_summaries(self, batch_ids: Sequence[int]) -> dict[int, BatchSummary]:
+        """Filename, format, size and counters of the given batches, in one query."""
+        if not batch_ids:
+            return {}
+        columns = (
+            ImportBatchRow.id,
+            ImportBatchRow.filename,
+            ImportBatchRow.format,
+            ImportBatchRow.size_bytes,
+            ImportBatchRow.new_events,
+            ImportBatchRow.reused_events,
+            ImportBatchRow.duplicate_rows,
+            ImportBatchRow.invalid_rows,
+            ImportBatchRow.conflict_rows,
+        )
+        found: dict[int, BatchSummary] = {}
+        with self._transaction() as session:
+            for start in range(0, len(batch_ids), HASH_CHUNK):
+                chunk = list(batch_ids[start : start + HASH_CHUNK])
+                for row in session.execute(select(*columns).where(ImportBatchRow.id.in_(chunk))):
+                    found[row[0]] = BatchSummary(
+                        row[1], FileFormat(row[2]), row[3], Counters(*row[4:9])
+                    )
+        return found
 
     def interrupt_queued(self, now: datetime | None = None) -> tuple[str, ...]:
         """Graceful shutdown: every queued job -> failed + INTERRUPTED, in one statement.

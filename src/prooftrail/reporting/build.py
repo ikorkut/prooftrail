@@ -53,6 +53,19 @@ def build_report(data: ReportInput) -> Json:
     }
 
 
+def build_findings(data: ReportInput) -> Json:
+    """``GET /findings`` (§8): the verification layer's incidents and relations, as in the report.
+
+    Only these two parts are built; the summary and technical texts are not produced.
+    """
+    view = _View(data)
+    return {
+        "job_id": data.job_id,
+        "incidents": [view.verified_incident(no) for no in view.numbers],
+        "relations": view.relations(),
+    }
+
+
 class _View:
     def __init__(self, data: ReportInput) -> None:
         self.data = data
@@ -353,21 +366,24 @@ class _View:
                 if i.code is RowIssueCode.ID_CONFLICT
             ],
             "incidents": [self.verified_incident(no) for no in self.numbers],
-            "relations": [
-                {
-                    "relation_no": number,
-                    "finding_a": r.finding_a,
-                    "finding_b": r.finding_b,
-                    "type": str(r.type),
-                    "merges": r.merges,
-                    "shared_event_ids": list(r.shared_event_ids)
-                    if r.type is RelationType.SHARED_EVIDENCE
-                    else None,
-                    "gap_seconds": None if r.gap_seconds is None else str(r.gap_seconds),
-                }
-                for number, r in enumerate(self.corr.relations, start=1)
-            ],
+            "relations": self.relations(),
         }
+
+    def relations(self) -> list[Json]:
+        return [
+            {
+                "relation_no": number,
+                "finding_a": r.finding_a,
+                "finding_b": r.finding_b,
+                "type": str(r.type),
+                "merges": r.merges,
+                "shared_event_ids": list(r.shared_event_ids)
+                if r.type is RelationType.SHARED_EVIDENCE
+                else None,
+                "gap_seconds": None if r.gap_seconds is None else str(r.gap_seconds),
+            }
+            for number, r in enumerate(self.corr.relations, start=1)
+        ]
 
     def verified_incident(self, no: int) -> Json:
         incident, risk, levels = self.incident(no), self.risk(no), self.levels(no)

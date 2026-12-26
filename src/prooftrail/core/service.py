@@ -25,13 +25,21 @@ from prooftrail.core.errors import (
     JobNotFinishedError,
     QueueFullError,
     ShuttingDownError,
+    UnknownCursorError,
 )
 from prooftrail.core.pipeline import Pipeline, Upload
-from prooftrail.core.report import render_report, report_input
+from prooftrail.core.report import render_findings, render_report, report_input
 from prooftrail.domain import CsvTable, FileFormat, JobErrorCode, JobStatus, ReportFormat
 from prooftrail.ingest import precheck
 from prooftrail.logging_setup import error_location, get_logger, log_event
-from prooftrail.persistence import DATABASE_ERRORS, Database, InvalidTransitionError, JobRecord
+from prooftrail.persistence import (
+    DATABASE_ERRORS,
+    BatchSummary,
+    Database,
+    InvalidTransitionError,
+    JobNotFoundError,
+    JobRecord,
+)
 from prooftrail.plugins.base import AnalysisPlugin
 from prooftrail.plugins.manager import rule_set_version
 from prooftrail.risk import RISK_MODEL_VERSION
@@ -41,6 +49,14 @@ FAIL_RETRY_DELAY_SECONDS = 0.5  # K-104: one retry when the failed state cannot 
 UNRECORDED_DETAIL = "Hata durumu veritabanına yazılamadı; asıl hata kodu: {code}"
 
 _log = get_logger("jobs")
+
+
+@dataclass(frozen=True, slots=True)
+class JobView:
+    """A job as the API shows it; ``batch`` is None until transaction 1 is written."""
+
+    record: JobRecord
+    batch: BatchSummary | None
 
 
 @dataclass(slots=True)
@@ -133,6 +149,31 @@ class JobService:
 
     def list_jobs(self) -> tuple[JobRecord, ...]:
         return tuple(self._effective(record) for record in self._db.list_jobs())
+
+    def job_view(self, job_id: str) -> JobView:
+        record = self.job_status(job_id)
+        return JobView(record, self._summaries((record,)).get(record.job_id))
+
+    def list_page(self, limit: int, before: str | None) -> tuple[tuple[JobView, ...], str | None]:
+        """Newest first; ``next_before`` is None on the last page (§8). One extra row is read
+        to know whether another page follows."""
+        try:
+            records = self._db.list_jobs_page(limit + 1, before)
+        except JobNotFoundError:
+            raise UnknownCursorError() from None
+        page = tuple(self._effective(r) for r in records[:limit])
+        summaries = self._summaries(page)
+        views = tuple(JobView(r, summaries.get(r.job_id)) for r in page)
+        return views, (page[-1].job_id if len(records) > limit else None)
+
+    def _summaries(self, records: Sequence[JobRecord]) -> dict[str, BatchSummary]:
+        ids = {r.job_id: r.batch_id for r in records if r.batch_id is not None}
+        found = self._db.batch_summaries(sorted(set(ids.values())))
+        return {job_id: found[batch_id] for job_id, batch_id in ids.items() if batch_id in found}
+
+    def findings(self, job_id: str) -> bytes:
+        """§8 findings of a completed job as compact JSON; 409 cases as require_completed."""
+        return render_findings(report_input(self._db, self.require_completed(job_id)))
 
     def require_completed(self, job_id: str) -> JobRecord:
         """For findings and report: 409 JOB_NOT_FINISHED / JOB_FAILED otherwise (K-40)."""

@@ -63,6 +63,8 @@ EXCEPTIONS: frozenset[tuple[str, str]] = frozenset(
         # K-108: Analysis Engine runs plugins, so it may import their interface only
         # (AnalysisPlugin, PluginConfig); not the Plugin Manager or a plugin.
         ("prooftrail.analysis.engine", "prooftrail.plugins.base"),
+        # K-119: the entry point `python -m prooftrail` starts the API server, nothing else.
+        ("prooftrail.__main__", "prooftrail.api.server"),
     }
 )
 
@@ -135,7 +137,8 @@ def test_every_source_file_belongs_to_a_known_unit() -> None:
     assert len(files) > 10
     for path in files:
         parts = path.relative_to(SRC).with_suffix("").parts
-        assert parts == ("__init__",) or parts[0] in UNITS, path
+        # The root: the package's __init__ and the entry point (K-119).
+        assert parts in {("__init__",), ("__main__",)} or parts[0] in UNITS, path
     assert set(ALLOWED) == {ROOT, *UNITS}
 
 

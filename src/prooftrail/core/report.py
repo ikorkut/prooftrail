@@ -2,7 +2,7 @@
 
 from prooftrail.domain import ComponentLevels, CsvTable, ReportFormat, ReportInput
 from prooftrail.persistence import Database, JobRecord
-from prooftrail.reporting import build_report, render_csv, render_json
+from prooftrail.reporting import build_findings, build_report, render_csv, render_json
 from prooftrail.risk import level_for
 
 
@@ -44,6 +44,10 @@ def report_input(db: Database, record: JobRecord) -> ReportInput:
             for risk in stored.risk.incidents
         ),
     )
+
+
+def render_findings(data: ReportInput) -> bytes:
+    return render_json(build_findings(data))
 
 
 def render_report(

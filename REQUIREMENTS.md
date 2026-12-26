@@ -6,7 +6,7 @@ Bu belge tasarım v0.2'yi ve 1. oturumda proje sahibinin verdiği kararları bir
 Kararlar `K-xx`, kabul testleri `T-xx` biçiminde numaralıdır. K-01…K-18 ve T-01…T-16
 tasarım v0.2'den aynen korunmuştur. K-19 ve sonrası ile T-17 ve sonrası 1. oturumda
 eklenmiştir. v0.4'te mimari revizyon işlendi: K-58…K-63 ve T-38…T-53 eklendi, T-25 değişti.
-2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu). 3. oturumda K-57 ve T-34 netleşti; K-101…K-107 boşluk doldurma olarak eklendi; K-108 (§3.3'e istisna), K-109…K-117 (üç katmanlı rapor, beş tablolu CSV) ve K-118 (şema sürümü) proje sahibinin kararıyla eklendi; K-41 değişti.
+2. oturumda K-20 ve K-10 değişti (K-83); K-23, K-34, K-52, K-59 netleşti; K-64…K-82 ve K-84…K-100 boşluk doldurma olarak, K-83 ölçümle bulunan sorun üzerine eklendi (K-63 notu). 3. oturumda K-57 ve T-34 netleşti; K-101…K-107 boşluk doldurma olarak eklendi; K-108 (§3.3'e istisna), K-109…K-117 (üç katmanlı rapor, beş tablolu CSV) K-118 (şema sürümü) ve K-119 (API ayrıntıları) proje sahibinin kararıyla eklendi; K-41 değişti.
 Tasarım v0.4 ile dondurulmuştur (K-63). Tam karar listesi `ARCHITECTURE.md` §12'dedir. Yarışma rehberiyle çelişki
 görülürse rehber geçerlidir ve çelişki proje sahibine sorulur.
 
@@ -336,6 +336,10 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 - Rapor her istekte veritabanından üretilir. 10 MB yoğun veride (a) yaklaşık 11 sn (çoğu
   `load_events`), en kötü durumda (b) yaklaşık 45 sn ve 1,6 GB bellek ölçüldü (kaba betik, 3. oturum,
   2. parça); JSON rapor (a) için yaklaşık 21 MiB, (b) için yaklaşık 93 MiB. 4. oturumda ele alınır.
+- `/findings` ve rapor sayfalanmaz: 10 MB sınırıyla bağlı. (a) verisinde `/findings` 7,0-7,5 sn ve
+  24,18 MiB, süreç belleği en çok 371 MiB (3. oturum). En kötü durum verisi (b) çok daha büyük
+  (rapor yaklaşık 93 MiB); bilinen sınırdır (K-57, K-119).
+- `/docs` ve `/redoc` kapalı: FastAPI'nin sayfaları dış CDN'den dosya yüklüyor (K-119).
 - Migration yok (K-20). Şema değişince eski veritabanı dosyası açılmaz; uygulama dosyanın yolunu
   yazıp çıkar. Kullanıcı dosyayı taşır ya da siler, eski işler yeni sürümde görünmez (K-118).
 - CSV raporun Excel'de açılışı doğrulanmadı. Önceki tek tablolu CSV, proje sahibi tarafından
