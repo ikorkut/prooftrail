@@ -675,3 +675,20 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **İlk ölçüm:** 25,69 / 29,62 / 34,43 sn; ortanca 29,62 sn. Test geçti ama sınıra çok yakın.
   Ölçüm sırasında makinenin swap alanı neredeyse doluydu. Hızlandırma bir sonraki adımda.
 
+### 1. parça B: hızlandırma
+
+- **Ne yavaştı?** Ölçüm, sürenin çoğunun veritabanına yazma ve okumada geçtiğini gösterdi.
+  Rapor her istekte bütün olayları okuyor; bu okuma her olay için bir ORM nesnesi kuruyor ve
+  zamanı yavaş bir fonksiyonla (`strptime`) çözüyordu. Yazarken de ORM'in toplu ekleme katmanı
+  zaman alıyordu.
+- **Üç küçük değişiklik:** (1) Olaylar düz bir sütun sorgusuyla okunuyor. (2) Zaman metni
+  `fromisoformat` ile çözülüyor. Bu fonksiyon daha gevşek olduğu için (örneğin T yerine
+  boşluğu, saat 24'ü kabul ediyor) önce metnin tam biçimi denetleniyor; bozuk örnekler için
+  test yazıldı. (3) Olay, bağlantı ve kanıt satırları ORM'i atlayarak doğrudan yazılıyor.
+- **Sonuç:** 10 MB'lık dosyada JSON rapor 7,8 sn'den 4,6 sn'ye, analiz 22,1 sn'den 17,2 sn'ye
+  indi. T-34'ün ortancası aynı koşulda 23,0 sn'den 18,5 sn'ye düştü. Bellek 444 MiB'den 370 MiB'ye
+  indi. Raporlar ve veritabanındaki sonuçlar bayt bayt aynı kaldı. Ayrıntılı tablo:
+  `docs/olcumler.md`.
+- **Yapılmayanlar:** Dosyanın okunup doğrulanması (yaklaşık 6-8 sn) daha büyük bir değişiklik
+  gerektirdiği için dokunulmadı. En kötü durum verisi (b) bilinen sınırlama olarak kalıyor.
+

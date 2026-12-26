@@ -61,6 +61,7 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
 - İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57),
   raporda da (b): yaklaşık 45 sn ve 1,6 GB.
 - İyileştirme adayı: `load_events`'in hızı (10 MB (a) verisinde 9,42 sn; rapor süresinin çoğu).
+  *4. oturum, 1. parça B'de yapıldı:* istek başına 5,19 → 1,44 sn; rapor 7,82 → 4,56 sn, iş 22,06 → 17,15 sn (`docs/olcumler.md`).
 - **Yerel web arayüzü** (proje sahibinin isteği, 3. oturum; önceki "tek dosyalık HTML rapor"
   maddesinin genişletilmiş hali, 3. oturumda yazılmaz): dosya yükleme, iş durumu ve üç katmanlı
   rapor (K-110) aynı sunucudan verilir; hiçbir dış kaynak (CDN, yazı tipi) yüklenmez. Arayüz aynı

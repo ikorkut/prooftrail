@@ -22,7 +22,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, and_, create_engine, event, insert, or_, select, update
+from sqlalchemy import Engine, Table, and_, create_engine, event, insert, or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry, QueuePool
@@ -388,14 +388,16 @@ class Database:
                 insert(ImportBatchRow).returning(ImportBatchRow.id),
                 [_batch_values(record)],
             ).scalar_one()
+            # Core inserts (no ORM bulk layer): the same rows, about half the time on 10 MB.
+            connection = session.connection()
             if record.new_events:
-                session.execute(
-                    insert(EventRow),
+                connection.execute(
+                    insert(_table(EventRow)),
                     [_event_values(e, record.content_hashes, batch_id) for e in record.new_events],
                 )
             if record.event_ids:
-                session.execute(
-                    insert(AnalysisJobEventRow),
+                connection.execute(
+                    insert(_table(AnalysisJobEventRow)),
                     [{"job_id": job_id, "event_id": e} for e in record.event_ids],
                 )
             changed = session.execute(
@@ -438,19 +440,25 @@ class Database:
             )
 
     def load_events(self, job_id: str) -> tuple[Event, ...]:
-        """The analysis' events (AnalysisJobEvent), in (timestamp, event_id) order."""
+        """The analysis' events (AnalysisJobEvent), in (timestamp, event_id) order.
+
+        A plain column query, not ORM objects: the report reads every event of the job.
+        """
         with self._transaction() as session:
-            rows = session.scalars(
-                select(EventRow)
+            rows = session.connection().execute(
+                select(
+                    EventRow.event_id,
+                    EventRow.timestamp,
+                    EventRow.source,
+                    EventRow.asset_id,
+                    EventRow.event_type,
+                    EventRow.severity,
+                    EventRow.actor,
+                )
                 .join(AnalysisJobEventRow, AnalysisJobEventRow.event_id == EventRow.event_id)
                 .where(AnalysisJobEventRow.job_id == job_id)
-            ).all()
-            events = [
-                Event(
-                    r.event_id, r.timestamp, r.source, r.asset_id, r.event_type, r.severity, r.actor
-                )
-                for r in rows
-            ]
+            )
+            events = [Event(*row) for row in rows]
         return tuple(sorted(events, key=lambda e: (e.timestamp, e.event_id)))
 
     # --- results ----------------------------------------------------------------------------
@@ -486,7 +494,7 @@ class Database:
                 for row in _evidence_values(finding_id, finding)
             ]
             if evidence:
-                session.execute(insert(FindingEvidenceRow), evidence)
+                session.connection().execute(insert(_table(FindingEvidenceRow)), evidence)
             if correlation.relations:
                 session.execute(
                     insert(FindingRelationRow),
@@ -614,6 +622,13 @@ def _job_record(row: AnalysisJobRow) -> JobRecord:
         config_hash=row.config_hash,
         batch_id=row.batch_id,
     )
+
+
+def _table(model: type[Base]) -> Table:
+    """The model's Core table, for inserts that skip the ORM bulk layer (same rows)."""
+    table = model.__table__
+    assert isinstance(table, Table)
+    return table
 
 
 def _now(now: datetime | None) -> datetime:

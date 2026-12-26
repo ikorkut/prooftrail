@@ -336,6 +336,8 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 - Rapor her istekte veritabanından üretilir. 10 MB yoğun veride (a) yaklaşık 11 sn (çoğu
   `load_events`), en kötü durumda (b) yaklaşık 45 sn ve 1,6 GB bellek ölçüldü (kaba betik, 3. oturum,
   2. parça); JSON rapor (a) için yaklaşık 21 MiB, (b) için yaklaşık 93 MiB. 4. oturumda ele alınır.
+  *4. oturum, 1. parça B:* `load_events` hızlandırıldı; (a) verisinde JSON rapor 7,82 → 4,56 sn
+  (3 ölçümün ortancası, rapor bayt bayt aynı; `docs/olcumler.md`). (b) yeniden ölçülmedi.
 - `/findings` ve rapor sayfalanmaz: 10 MB sınırıyla bağlı. (a) verisinde `/findings` 7,0-7,5 sn ve
   24,18 MiB, süreç belleği en çok 371 MiB (3. oturum). En kötü durum verisi (b) çok daha büyük
   (rapor yaklaşık 93 MiB); bilinen sınırdır (K-57, K-119).
