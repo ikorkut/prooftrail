@@ -655,3 +655,23 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   devam eder.
 - Bütün bu denetimler `scripts/docker_check.sh` ile tekrar edilebilir. Betik yalnızca kendi
   oluşturduğu konteyner, volume ve imajı siler.
+
+## 4. oturum — 26 Aralık 2026
+
+### 1. parça A: kalan iki test (T-28, T-34)
+
+- **T-28, yeni eklentiyi yalnızca ayarla eklemek:** Testin kendi dosyasında yeni bir eklenti
+  yazıldı (`AuthAttemptBurst`, yalnızca bu test için). Kısa sürede yapılan bütün giriş
+  denemelerini (başarılı ya da başarısız) sayıyor. Test, depodaki `config.toml`'ün bir kopyasına
+  bu eklentinin adını ekliyor ve uygulamayı gerçek açılış yoluyla başlatıyor. `src` altında
+  hiçbir dosya değişmedi; test ayrıca `src` altında eklentinin adının geçmediğini de denetliyor.
+- **Sonuç:** Rehberin 7 satırında yeni eklenti E01-E04 için bir bulgu üretiyor. Bulgu mevcut
+  olayla birleşiyor ve puanı 80,50'den 82,40'a çıkarıyor, çünkü 4 denemelik pencere sıklık
+  bileşenini büyütüyor. Beklenen değerler test çalıştırılmadan önce elle hesaplandı.
+- **T-34, 10 MB süre testi:** Saniyede bir başarısız giriş içeren yaklaşık 10 MB'lık dosya test
+  sırasında üretiliyor (174.761 satır), boş bir veritabanına 3 kez analiz ettiriliyor. Ortadaki
+  süre 30 saniyeyi geçmemeli. Bu test uzun sürdüğü için `slow` olarak işaretli; tek başına
+  `.venv/bin/pytest -m slow` ile çalışır.
+- **İlk ölçüm:** 25,69 / 29,62 / 34,43 sn; ortanca 29,62 sn. Test geçti ama sınıra çok yakın.
+  Ölçüm sırasında makinenin swap alanı neredeyse doluydu. Hızlandırma bir sonraki adımda.
+

@@ -354,3 +354,13 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Hata / düzeltme | İlk elle build `SQLITE_TMPDIR`'dan önceydi; belgelenen imaj son Dockerfile ile yeniden oluşturuldu. Eski, adsız kalan kendi imajım ID'siyle silindi; başka imajlara dokunulmadı. |
 | Test | `.venv/bin/pytest` → 881 passed; ruff, ruff format ve mypy temiz; `tests/unit/test_docker_config.py` (2 test) yalnızca host ve url'nin farklı, `config_hash`'in aynı olduğunu denetliyor. |
 | Commit | Tek commit. Push proje sahibinde. |
+
+## Kayıt 025 — 26 Aralık 2026 · 4. oturum, 1. parça A: T-28 ve T-34 (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Proje sahibi Docker seçimlerini onayladı ve 4. oturumun 1. parçasını verdi: (A) T-28 ve T-34, (B) hız, (C) GitHub Actions; her biri ayrı commit, arayüz yazılmaz. A için istek: T-34 3 ölçüm, ortanca ≤ 30 sn, `slow` işaretiyle; T-28 testin içinde tanımlanan yeni eklenti yalnızca ayarla eklensin, bulgu üretsin, puana katkı versin, `src` değişmesin. |
+| Claude Code'un kendi seçtiği | (1) T-28 eklentisi `AuthAttemptBurst`: bir aktör ve varlığın bütün giriş denemeleri (başarılı ve başarısız), `window_seconds` içinde en az `failed_login_threshold` deneme; FREQUENCY sinyali. Sinyali olmayan bir eklenti yalnızca S'ye katkı verirdi (K-32), rehber verisinde S değişmeyeceği için FREQUENCY seçildi. (2) Uygulama `start_or_exit` ile, diske yazılmış bir `config.toml`'den başlatılıyor (giriş noktasının yolu). (3) Beklenen değerler testten önce elle hesaplandı: eklentisiz 80,50 (T-04 ile aynı), eklentili F = 1 − 2^−1,5 ile 82,40; F'siz puan 74,00. (4) "src değişmedi" ikinci bir testle de denetleniyor: test dosyası `src` dışında, `src` altında eklentinin adı ve modülü geçmiyor. (5) T-34 süresi `create_job`'dan COMPLETED'a kadar, gerçek işçiyle ve her ölçümde boş veritabanıyla; raporların süresi dahil değil. Veri ölçüm betiğinin (a) verisi (10 MiB, 174.761 satır), test sırasında `tmp_path`'te üretiliyor. Süreler `capsys.disabled()` ile ekrana yazılıyor. |
+| Test | `tests/integration/test_t28_config_plugin.py` (2 test) ilk çalıştırmada geçti. `.venv/bin/pytest -m slow` → 1 passed (92 sn): **25,69 / 29,62 / 34,43 sn, ortanca 29,62 sn**; makinede swap 869/953 MiB doluydu. `.venv/bin/pytest -m "not slow"` → 883 passed, 1 deselected; ruff, ruff format ve mypy temiz. |
+| Commit | Ayrı commit. Push proje sahibinde. |
