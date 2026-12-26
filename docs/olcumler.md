@@ -14,8 +14,15 @@ Python 3.14.7, (a) verisi: 10 MiB, 174.761 satır, tek aktör ve varlık, saniye
 `login_failed`. Her ölçüm ayrı bir süreçte, boş bir veritabanıyla: iş (`create_job`'dan
 COMPLETED'a), ardından JSON rapor, CSV kanıt tablosu ve `/findings` çıktısı. Önce ve sonra
 3'er ölçüm aynı oturumda arka arkaya alındı; tablodaki değerler ortancadır. `job_id` ve saat
-ölçüm betiğinde sabitlendi, böylece çıktılar bayt bayt karşılaştırılabildi. Ölçüm betiği
-depoya alınmadı (geçici klasörde).
+ölçüm betiğinde sabitlendi, böylece çıktılar bayt bayt karşılaştırılabildi.
+
+**Yeniden üretmek:** `.venv/bin/python scripts/measure_job_report.py 3 --save <klasör>`
+(3 ölçüm, her biri ayrı süreçte; ortancaları, adım sürelerini ve çıktıların SHA-256'sını yazar;
+`--save` çıktıları `cmp` için saklar). "Önce" sayıları için betik eski koda karşı çalıştırılır:
+`git worktree add --detach <klasör> fa80fb6`, ardından o klasörde
+`PYTHONPATH=<klasör>/src <depo>/.venv/bin/python <depo>/scripts/measure_job_report.py 3`.
+Tablodaki sayılar bu betiğin geçici klasördeki ilk halinden alındı. Depoya alınan temiz hali
+aynı yöntemi kullanıyor ve aynı dört SHA-256'yı üretti (aşağıda).
 
 | Ölçüm | Önce (3 ölçüm) | Önce ortanca | Sonra (3 ölçüm) | Sonra ortanca |
 |---|---|---|---|---|
@@ -49,3 +56,11 @@ ORM 5,60 sn → düz sorgu + `strptime` 2,58 sn → düz sorgu + `fromisoformat`
 `save_import` ORM 5,42 / 9,26 / 8,56 sn → Core 3,48 / 3,61 / 3,14 sn. `save_results` (yalnızca
 `finding_evidence` Core) 3,09 / 2,88 / 2,46 sn → 1,61 / 1,29 / 0,94 sn; kazanç belirgin olduğu
 için uygulandı.
+
+**Betiğin depodaki haliyle doğrulama (aynı gün, commit `8b80ea1` üzerinde):** Dört SHA-256 da
+yukarıdakilerle aynı çıktı, `--save` çıktıları "sonra" çıktılarıyla `cmp` ile aynı. Süreler
+makinenin o anki yüküyle daha yüksekti: iş 31,14 / 26,65 / 26,24 sn (ortanca 26,65), JSON rapor
+6,00, CSV kanıt 6,39, `/findings` 5,16 sn (ortancalar), `parse_file` 10,03 sn. Kod aynı
+olduğundan fark makineden geliyor; önce/sonra karşılaştırması bu yüzden yalnızca arka arkaya
+alınan ölçümlerle yapılır.
+
