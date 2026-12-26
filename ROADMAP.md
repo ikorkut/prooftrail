@@ -56,7 +56,7 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
 - Dockerfile; port yalnızca 127.0.0.1'e açılır (K-38).
 
 ### 4. Kalite (31 Aralık-1 Ocak)
-- GitHub Actions: ruff, mypy, pytest.
+- GitHub Actions: ruff, mypy, pytest. *4. oturum, 1. parça C'de yazıldı (`.github/workflows/ci.yml`); gerçek sonuç push'tan sonra proje sahibiyle kontrol edilecek.*
 - Hata senaryoları, regresyon testleri, refactoring.
 - İyileştirme adayı: en kötü durum verisinin (b, her satır kritik) süresi ve belleği (K-57),
   raporda da (b): yaklaşık 45 sn ve 1,6 GB.
@@ -71,6 +71,8 @@ gün kısalıyor: 2. oturum 26-28 Aralık. Sonraki oturumlar rehber takvimine ot
 ### 5. Teslim (2-3 Ocak)
 - `README.md` (kurulum, çalıştırma, API, örnek kullanım; dış veri kaynağı ve lisansı;
   Windows'ta yalnızca Docker desteği, K-62),
+  Docker'da konteyner açıldıktan sonra `/api/v1/health` yanıt verene kadar bekleme adımı (açılır açılmaz gelen
+  istek "Connection reset by peer" alabiliyor; proje sahibi gerçek kullanımda gördü, 4. oturum),
   `CHANGELOG.md`, sürüm etiketi.
 - 2-3 sayfalık teknik PDF rapor, 3-5 dakikalık demo.
 - Sıfırdan kurulum denemesi.

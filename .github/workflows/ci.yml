@@ -1,0 +1,122 @@
+# ProofTrail CI (4. oturum). No secrets; read-only token; actions pinned by commit SHA.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # bash -eo pipefail
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHON_VERSION: "3.14.7" # K-20: the same version as locally and in Docker
+
+jobs:
+  checks:
+    name: ruff, format, mypy, pytest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install pinned dependencies
+        run: python -m pip install -e ".[dev]" -c constraints.txt
+      - name: ruff
+        run: ruff check .
+      - name: ruff format
+        run: ruff format --check .
+      - name: mypy
+        run: mypy
+      - name: pytest (without the T-34 timing test)
+        run: pytest -m "not slow"
+
+  t34:
+    name: T-34 timing (10 MB, median of 3 <= 30 s)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install pinned dependencies
+        run: python -m pip install -e ".[dev]" -c constraints.txt
+      - name: pytest -m slow
+        # The min / median / max line is printed before the assertion, so it is in the log
+        # whether the test passes or not.
+        run: pytest -m slow
+
+  docker:
+    name: Docker build and upload -> report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE: prooftrail:ci
+      NAME: prooftrail-ci
+      VOLUME: prooftrail-ci-data
+      PORT: "8000"
+      API: http://127.0.0.1:8000/api/v1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -t "$IMAGE" .
+      - name: Run with the documented restrictions (K-120)
+        run: |
+          docker volume create "$VOLUME"
+          docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8000" -v "$VOLUME:/data" \
+            --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --memory 2g --pids-limit 200 --stop-timeout 40 "$IMAGE"
+      - name: Wait until /health answers (at most 60 s)
+        # A request sent right after start can get "Connection reset by peer"; poll instead of
+        # a fixed sleep.
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 2 "$API/health" >/dev/null 2>&1; then
+              echo "ready"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::/health did not answer within 60 s"; exit 1
+      - name: Upload the guide's 7 rows and read the report
+        run: |
+          job=$(curl -fsS -F "file=@tests/fixtures/inputs/guide_7rows.csv" "$API/analyses" \
+                | python3 -c 'import json, sys; print(json.load(sys.stdin)["job_id"])')
+          echo "job $job"
+          status=""
+          for _ in $(seq 1 60); do
+            status=$(curl -fsS "$API/analyses/$job" \
+                     | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])')
+            [ "$status" = completed ] || [ "$status" = failed ] && break
+            sleep 1
+          done
+          echo "status $status"
+          test "$status" = completed
+          curl -fsS "$API/analyses/$job/report?format=json" -o report.json
+          score=$(python3 -c 'import json; print(json.load(open("report.json"))["executive_summary"]["highest_score"])' )
+          echo "highest score $score"
+          test "$score" = 80.50
+          curl -fsS "$API/analyses/$job/report?format=csv&table=evidence" -o evidence.csv
+          # The CSV starts with a UTF-8 BOM on purpose (K-112, Excel).
+          python3 -c 'import sys; h = open("evidence.csv", "rb").readline(); sys.exit(not h.startswith(b"\xef\xbb\xbfjob_id,incident_no,"))'
+      - name: Graceful stop
+        run: |
+          docker stop "$NAME"
+          code=$(docker inspect -f '{{.State.ExitCode}}' "$NAME")
+          echo "exit code $code"
+          test "$code" = 0
+      - name: Container log
+        if: always()
+        run: docker logs "$NAME" || true

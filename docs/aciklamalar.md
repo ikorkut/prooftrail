@@ -692,3 +692,24 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Yapılmayanlar:** Dosyanın okunup doğrulanması (yaklaşık 6-8 sn) daha büyük bir değişiklik
   gerektirdiği için dokunulmadı. En kötü durum verisi (b) bilinen sınırlama olarak kalıyor.
 
+### 1. parça C: GitHub Actions (CI)
+
+- **Ne yapıyor?** Her push'ta ve pull request'te GitHub, projeyi temiz bir makinede kurup
+  denetliyor. Üç ayrı iş var:
+  1. Kod denetimleri ve testler: ruff, biçim denetimi, mypy ve uzun süre testi dışındaki bütün
+     testler.
+  2. T-34, yani 10 MB süre testi. Uzun sürdüğü için ayrı bir işte çalışıyor. En düşük, ortanca
+     ve en yüksek süre her durumda loga yazılıyor.
+  3. Docker: imaj oluşturuluyor ve belgelenen güvenlik kısıtlarıyla çalıştırılıyor. Sağlık ucu
+     yanıt verene kadar en çok 60 sn bekleniyor (sabit bekleme yok). Ardından rehberin 7 satırı
+     yükleniyor, raporun en yüksek puanı (80,50) ve CSV kanıt tablosu denetleniyor ve konteyner
+     düzgün kapatılıyor.
+- **Güvenlik:** Kullanılan iki hazır GitHub eylemi (checkout ve setup-python) sürüm adıyla değil,
+  değiştirilemeyen commit kimliğiyle sabitlendi. İşlerin depoya yalnızca okuma izni var ve hiçbir
+  gizli anahtar kullanılmıyor. Bağımlılıklar `constraints.txt`'teki sabit sürümlerle kuruluyor.
+  Python sürümü yereldeki ve Docker'daki ile aynı: 3.14.7.
+- **Her işin süre sınırı var** (20 dk). Takılan bir iş sonsuza kadar çalışmıyor.
+- **Docker işi yerelde de denendi.** Adımlar farklı konteyner ve volume adlarıyla bu makinede
+  çalıştırıldı ve hepsi geçti. GitHub'daki gerçek sonuç, proje sahibi push yaptıktan sonra
+  birlikte kontrol edilecek.
+
