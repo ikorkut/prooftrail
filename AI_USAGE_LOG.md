@@ -493,3 +493,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test değişikliği | `test_approved_colours_and_no_glow_in_print`: ekranda `--line` artık yarı saydam (proje sahibinin kararı). Test ayrıca yazıcıda `#34332f` çizgisini ve kutu ışığı olmadığını denetler. |
 | Test | `.venv/bin/pytest -m "not slow"` → 1010 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
 | Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |
+
+## Kayıt 037 — 27 Aralık 2026 · 4. oturum, 2. parça: logo ve favicon (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Logonun kaynağı | Taslakları Claude (sohbet) çizdi. Proje sahibi üç seçenekten birini seçti ve `logo.svg` ile `favicon.svg`'nin SVG kodunu verdi. Claude Code çizimi değiştirmeden dosyalara koydu ve arayüze yerleştirdi. Bu iki dosyanın çizimi Claude Code'un tasarımı değildir. |
+| Yapılan | `web/logo.svg` (yeni) ve `web/favicon.svg` (eskisinin yerine), verilen içerikle birebir. Logo sol menüde adın solunda 40 px, Yeni analiz'de 32 px; `<img src="/static/logo.svg" alt="">`, çünkü ad zaten yazılı ve ekran okuyucu logoyu tekrar okumaz. `app.html` logoyu önceden yükler. `dom.js` izinli öznitelikleri `src`, `alt`, `width`, `height` ile genişledi; `src` yalnızca kendi kökeninden bir yol olabilir (`/...`), yoksa hata atar. CSP değişmedi (`img-src 'self'`), dış adres yok. README'ye dokunulmadı (proje sahibinin isteği). |
+| `ui_check` değişikliği | Denetim, sayfada hiç `<img>` olmamasını saldırı yükünün çalışmadığının işareti sayıyordu. Logo eklenince sekiz sayfada "no payload element" başarısız oldu. Denetim zayıflatılmadı: yalnızca tam olarak logo öğesi (`class="brand-logo" src="/static/logo.svg" alt=""`) çıkarılıyor, başka her `<img>` yine başarısız sayılıyor. Ayrıca her sayfada logonun bir kez çizildiği denetleniyor. |
+| Doğrulama | 1280x520'de menü `scrollHeight` = `clientHeight` = 520 (çubuk yok); logo menüdeki ad ve slogan bloğundan alçak olduğu için yükseklik değişmedi. 390 px'te Genel bakış ve Yeni analiz taşmıyor (390 px). Görsel 40 ve 32 px çiziliyor, `alt` boş. |
+| Test | Yeni `test_logo_is_a_plain_svg_without_a_spoken_name_in_the_menu`. `.venv/bin/pytest -m "not slow"` → 1011 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
+| Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |

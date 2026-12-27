@@ -16,6 +16,7 @@ Exit code 0 when every check passes.
 """
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -56,6 +57,9 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 """
 
+LOGO = re.compile(
+    r'<img class="brand-logo" src="/static/logo\.svg" alt="" width="\d+" height="\d+">'
+)
 NAME = f"<img src=x onerror=\"document.title='{MARK}-name'\">.csv"
 ACTOR = f"<img src=x onerror=document.title='{MARK}-actor'>"
 ASSET = f"<script>document.title='{MARK}-asset'</script>"
@@ -184,7 +188,11 @@ def main() -> int:
                 body = dom.split("<body", 1)[1] if "<body" in dom else ""
                 check(f"{page}: page rendered", 'id="app"' in dom and "<main" in dom)
                 check(f"{page}: no payload ran", MARK not in dom.split("</title>")[0])
-                check(f"{page}: no payload element", "<img" not in body and "<b>" not in body)
+                # The logo is the only image the interface draws; any other <img> is a payload.
+                logos = LOGO.findall(body)
+                check(f"{page}: logo drawn once", len(logos) == 1)
+                rest = LOGO.sub("", body)
+                check(f"{page}: no payload element", "<img" not in rest and "<b>" not in rest)
                 if page.startswith("/olay-grubu"):
                     check(f"{page}: data drawn", 'class="trail-events' in body)
                     check(

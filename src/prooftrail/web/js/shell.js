@@ -23,9 +23,14 @@ function nav(pageId) {
     { class: "nav", "aria-label": t("nav.label") },
     h(
       "div",
-      {},
-      h("div", { class: "brand-name" }, t("app.name")),
-      h("div", { class: "brand-motto" }, t("app.motto")),
+      { class: "brand" },
+      logo("brand-logo", 40),
+      h(
+        "div",
+        {},
+        h("div", { class: "brand-name" }, t("app.name")),
+        h("div", { class: "brand-motto" }, t("app.motto")),
+      ),
     ),
     h("a", { class: "nav-new", href: "/yeni-analiz" }, t("nav.newAnalysis")),
     h(
@@ -38,6 +43,11 @@ function nav(pageId) {
     // Adres ayardan değil tarayıcının adresinden gelir (Docker'da sunucu 0.0.0.0'a bağlıdır).
     h("div", { class: "nav-foot" }, location.host, h("br"), t("nav.local")),
   );
+}
+
+/** Logo: ad yanında yazdığı için ekran okuyucuda okunmaz (alt=""). */
+export function logo(className, size) {
+  return h("img", { class: className, src: "/static/logo.svg", alt: "", width: size, height: size });
 }
 
 /** Menülü sayfa: <div.shell><nav/><main/></div>; main döner. */

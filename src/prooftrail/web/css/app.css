@@ -207,6 +207,24 @@ button {
   flex-direction: column;
   gap: 36px;
 }
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-logo {
+  flex: none;
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+.stage-brand {
+  gap: 10px;
+}
+.stage-brand .brand-logo {
+  width: 32px;
+  height: 32px;
+}
 .brand-name {
   font-size: 22px;
   font-weight: 600;

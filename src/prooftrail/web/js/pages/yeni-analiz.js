@@ -5,7 +5,7 @@ import { ApiFailure, getJson, upload } from "../api.js";
 import { h, replace } from "../dom.js";
 import { integer, score } from "../format.js";
 import { lamp } from "../lamp.js";
-import { errorState } from "../shell.js";
+import { errorState, logo } from "../shell.js";
 import { errorText, t } from "../sozluk.js";
 
 const POLL_MS = 1000;
@@ -22,7 +22,7 @@ export function render(root) {
     h(
       "div",
       { class: "stage-top" },
-      h("div", { class: "brand-name" }, t("app.name")),
+      h("div", { class: "brand stage-brand" }, logo("brand-logo", 32), h("div", { class: "brand-name" }, t("app.name"))),
       h("a", { class: "stage-back", href: "/" }, t("upload.back")),
     ),
     h(

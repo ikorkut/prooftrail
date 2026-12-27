@@ -848,3 +848,11 @@ sabit menü gibi diğer düzeltmeler yerinde kaldı.
   Merkez artık aynı yükseklikte, yatayda içerik alanının %70'inde.
 - İnce ayırıcı çizgiler ışığın altında kayboluyordu. Ekranda yarı saydam açık bir çizgi
   kullanılıyor; yazıcıda çizgiler eski düz renkte kalıyor.
+
+### 2. parça, logo (27 Aralık 2026)
+
+ProofTrail'in artık bir logosu var. Bir iz aşağıdan başlıyor, P harfini çiziyor ve yanan bir
+ışıkta bitiyor: kanıtın izini sürüp sonuca varmak. Logo sol menüde ve Yeni analiz sayfasında
+adın solunda duruyor; tarayıcı sekmesindeki simge de aynı çizim. Taslakları Claude (sohbet)
+çizdi, proje sahibi üç seçenekten birini seçti, uygulamayı Claude Code yaptı. Ekran okuyucu
+adı zaten okuduğu için logoyu ikinci kez okumaz.

@@ -21,6 +21,10 @@ const ALLOWED_ATTRIBUTES = new Set([
   "datetime",
   "download",
   "value",
+  "src",
+  "alt",
+  "width",
+  "height",
 ]);
 
 function allowed(name) {
@@ -41,6 +45,7 @@ export function h(tag, props = {}, ...children) {
     }
     if (!allowed(name)) throw new Error(`attribute not allowed: ${name}`);
     if (name === "href" && !safeHref(String(value))) throw new Error("href must be same-origin");
+    if (name === "src" && !sameOrigin(String(value))) throw new Error("src must be same-origin");
     node.setAttribute(name, value === true ? "" : String(value));
   }
   append(node, children);
@@ -49,7 +54,12 @@ export function h(tag, props = {}, ...children) {
 
 /** SVG değil, yalnız HTML. Bağlantılar yalnız kendi kökenine: "/..." ya da "#...". */
 function safeHref(value) {
-  return (value.startsWith("/") && !value.startsWith("//")) || value.startsWith("#");
+  return sameOrigin(value) || value.startsWith("#");
+}
+
+/** Yalnız kendi kökeninden yol: "/..." (görsel kaynağı da; CSP img-src 'self'). */
+function sameOrigin(value) {
+  return value.startsWith("/") && !value.startsWith("//");
 }
 
 export function append(node, children) {

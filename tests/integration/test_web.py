@@ -136,6 +136,17 @@ def test_sample_file_is_the_guide_fixture(api: Api) -> None:
     assert response.content == fixture.read_bytes()
 
 
+def test_logo_is_a_plain_svg_without_a_spoken_name_in_the_menu(api: Api) -> None:
+    response = api.client.get("/static/logo.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/svg+xml"
+    text = response.text
+    assert "<script" not in text and "href" not in text and " on" not in text
+    assert "<path" in text and "#E9BE6B" in text
+    shell = api.client.get("/static/js/shell.js").text
+    assert 'src: "/static/logo.svg", alt: ""' in shell
+
+
 def test_favicon_is_a_plain_svg(api: Api) -> None:
     response = api.client.get("/static/favicon.svg")
     assert response.status_code == 200
