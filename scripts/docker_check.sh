@@ -14,6 +14,7 @@ ID="$(date +%s)-$$"
 NAME="ptcheck-$ID"
 IMAGE="ptcheck:$ID"
 VOLUME="$NAME-data"
+OLD_VOLUME="$NAME-old"  # K-123: a volume holding a schema 1 database
 WORK="$(mktemp -d)"
 ALT_PORT=9000
 DOC_PORT=8000
@@ -28,6 +29,7 @@ RUN_FLAGS=(--read-only --cap-drop ALL --security-opt no-new-privileges
 cleanup() {
     for c in "${CONTAINERS[@]}"; do docker rm -f "$c" >/dev/null 2>&1 || true; done
     docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+    docker volume rm "$OLD_VOLUME" >/dev/null 2>&1 || true
     docker image rm "$IMAGE" >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
@@ -217,6 +219,26 @@ recovery=$(docker logs "$NAME-c" 2>&1 | grep -E 'job_interrupted_at_startup|temp
 check "SIGKILL, then recovery" "exit $code; job: $state; $recovery" \
     bash -c "test '$code $state' = '137 failed INTERRUPTED' && grep -q 'temp_files_removed=1' <<<'$recovery'"
 docker stop "$NAME-c" >/dev/null
+
+# --- 11. a volume with an older schema: refused, file untouched, message names the volume -----
+# (K-118, K-123) The schema 1 file is made with sqlite3 in the image; nothing of ProofTrail runs.
+old_db='import sqlite3; c = sqlite3.connect("/data/prooftrail.db"); c.execute("CREATE TABLE event (event_id TEXT)"); c.execute("PRAGMA user_version = 1"); c.commit(); c.close()'
+# The instance lock (K-53) is taken before the schema check, so an empty prooftrail.lock may
+# appear; it is not the database. Every other file must stay byte for byte the same.
+digest='import hashlib, os; print(" ".join(sorted(f"{n}:{hashlib.sha256(open("/data/" + n, "rb").read()).hexdigest()[:16]}" for n in os.listdir("/data") if os.path.isfile("/data/" + n) and n != "prooftrail.lock")))'
+lock='import os; p = "/data/prooftrail.lock"; print(f"lock {os.path.getsize(p)} bytes" if os.path.exists(p) else "no lock")'
+docker run --rm --entrypoint python -v "$OLD_VOLUME:/data" "$IMAGE" -c "$old_db"
+before=$(docker run --rm --entrypoint python -v "$OLD_VOLUME:/data" "$IMAGE" -c "$digest")
+CONTAINERS+=("$NAME-old")
+docker run --name "$NAME-old" --read-only --cap-drop ALL --security-opt no-new-privileges \
+    -v "$OLD_VOLUME:/data" "$IMAGE" >/dev/null 2>&1 && code=0 || code=$?
+message=$(docker logs "$NAME-old" 2>&1 | tail -1)
+after=$(docker run --rm --entrypoint python -v "$OLD_VOLUME:/data" "$IMAGE" -c "$digest")
+lock_state=$(docker run --rm --entrypoint python -v "$OLD_VOLUME:/data" "$IMAGE" -c "$lock")
+check "schema 1 volume refused" "exit code $code; files before: $before; after: $after; $lock_state" \
+    test "$code" = 2 -a "$before" = "$after"
+check "message says what to do in Docker" "names the file, a new volume, and keeps the old one" \
+    bash -c "grep -q '/data/prooftrail.db (şema sürümü 1; beklenen 2)' <<<\"\$1\" && grep -q -- '-v prooftrail-data-yeni:/data' <<<\"\$1\" && grep -q 'eski volume olduğu gibi kalır' <<<\"\$1\"" _ "$message"
 
 echo
 echo "| Result | Check | Detail |"

@@ -558,3 +558,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Elle deneme | Eski v1 demo veritabanıyla sunucu açılmadı (çıkış 2), dosyanın sha256'sı değişmedi. Mesajdaki adımla dosya kenara alındı, sunucu boş veritabanıyla açıldı. Rehber ve t39 yüklenince t39 91,00 verdi. 1280x585 ekran görüntüleri alındı. |
 | Test | pytest (yavaş test hariç) hepsi geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 042 — 27 Aralık 2026 · 4. oturum, 3. parça: K-123, 6. adım: docker_check (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Planla fark | Planın 6. adımındaki taşıma betiği proje sahibinin kararıyla yazılmadı (2-B); yalnızca docker_check kaldı. |
+| Eklenen denetim | `scripts/docker_check.sh` 11. bölüm: kendi `ptcheck-<id>-old` volume'unda imajın sqlite3'üyle şema sürümü 1 olan bir dosya kurulur (ProofTrail çalışmaz). Konteyner bu volume'la başlatılınca çıkış kodu 2 olmalı, veritabanı dosyasının sha256'sı değişmemeli ve son log satırı dosyayı (`/data/prooftrail.db (şema sürümü 1; beklenen 2)`), yeni volume'u (`-v prooftrail-data-yeni:/data`) ve eski volume'un kaldığını söylemeli. |
+| İlk çalıştırmada bulunan | Denetim volume'daki bütün dosyaları karşılaştırıyordu ve başarısız oldu, çünkü boş bir `prooftrail.lock` belirdi. Örnek kilidi (K-53) uygulama açılırken şema denetiminden önce alınıyor; bu bugünkü davranıştır ve veritabanı dosyası değildir. Denetim kilidi karşılaştırma dışında bırakıp ayrıca yazıyor ("lock 0 bytes"). Veritabanı dosyası iki çalıştırmada da bayt bayt aynı kaldı. Proje sahibine bildirilecek. |
+| Sonuç | 29 denetimin hepsi geçti: imaj 167 MB, build 33 sn; (a) analizi 24,1 sn, memory.peak 495 MiB / 2048; şema 1 volume'u reddedildi (çıkış 2, dosya aynı). Betiğin kendi konteyneri, volume'u ve imajı kalmadı; proje sahibinin `prooftrail` imajına ve konteynerine dokunulmadı. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
