@@ -385,9 +385,14 @@ def test_stored_hash_classification(tmp_path: Path) -> None:
     path = FIXTURES / "guide_7rows.csv"
     parsed = parse_file(path, FileFormat.CSV)
     first = classify(parsed, {})
-    again = classify(parsed, first.content_hashes)
+    again = classify(parsed, {e: frozenset({h}) for e, h in first.content_hashes.items()})
     assert (again.counters.new_events, again.counters.reused_events) == (0, 5)
     assert again.dataset_hash == first.dataset_hash  # same events, same dataset (K-55)
-    clash = classify(parsed, {"E05": "0" * 64})
-    assert clash.counters.conflict_rows == 2  # both copies of E05 conflict (K-27)
-    assert clash.counters.duplicate_rows == 0
+    # K-123 (was: both copies of E05 conflict, K-27): E05 stored with other content is a new
+    # version; its in-file copy is a duplicate, and the analysis is the same as on an empty store.
+    other = classify(parsed, {"E05": frozenset({"0" * 64})})
+    assert other.counters.conflict_rows == 0
+    assert (other.counters.new_events, other.counters.reused_events) == (5, 0)
+    assert other.counters.duplicate_rows == 1
+    assert [(r.line, r.event_id) for r in other.id_reuses] == [(6, "E05")]
+    assert other.events == first.events and other.dataset_hash == first.dataset_hash

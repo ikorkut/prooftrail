@@ -33,9 +33,11 @@ from prooftrail.domain import (
     CorrelationResult,
     Counters,
     Event,
+    ExcludedRow,
     FileFormat,
     Finding,
     FindingRelation,
+    IdReuse,
     ImportRecord,
     ImportWarning,
     Incident,
@@ -71,7 +73,7 @@ WINDOW_LIMIT = 100  # K-83: first 100 windows by time, plus the densest one
 BUSY_TIMEOUT_MS = 5000
 # K-118: written to PRAGMA user_version. Raise it whenever a table changes; there is no
 # migration tool (K-20), so a file with another version is refused, never changed.
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: event identity is event_id + content_hash (K-123)
 CONTRIBUTING, CONTEXT = "contributing", "context"
 _TYPE_ORDER = {relation_type: number for number, relation_type in enumerate(RelationType)}
 
@@ -154,6 +156,8 @@ class BatchRecord:
     row_issues: tuple[RowIssue, ...]
     warnings: tuple[ImportWarning, ...]
     converted_timestamp_count: int
+    id_reuses: tuple[IdReuse, ...] = ()  # K-123
+    excluded_rows: tuple[ExcludedRow, ...] = ()  # K-123
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,13 +365,14 @@ class Database:
 
     # --- ingest -----------------------------------------------------------------------------
 
-    def stored_hashes(self, event_ids: Iterable[str]) -> dict[str, str]:
-        """{event_id: content_hash} for the stored ones among ``event_ids`` (§4 step 6, K-51).
+    def stored_hashes(self, event_ids: Iterable[str]) -> dict[str, frozenset[str]]:
+        """{event_id: stored content hashes} for the stored ones among ``event_ids`` (§4 step 6,
+        K-51). An id may be stored with several contents (K-123).
 
         Read in chunks so a large file never exceeds SQLite's bound-parameter limit (K-98).
         """
         ids = sorted(set(event_ids))
-        found: dict[str, str] = {}
+        found: dict[str, set[str]] = {}
         with self._transaction() as session:
             for start in range(0, len(ids), HASH_CHUNK):
                 chunk = ids[start : start + HASH_CHUNK]
@@ -376,8 +381,9 @@ class Database:
                         EventRow.event_id.in_(chunk)
                     )
                 )
-                found.update((event_id, content_hash) for event_id, content_hash in rows)
-        return found
+                for event_id, content_hash in rows:
+                    found.setdefault(event_id, set()).add(content_hash)
+        return {event_id: frozenset(hashes) for event_id, hashes in found.items()}
 
     def save_import(self, job_id: str, record: ImportRecord) -> int:
         """Transaction 1 (§4 step 8): batch, new events, AnalysisJobEvent links, dataset_hash."""
@@ -398,7 +404,10 @@ class Database:
             if record.event_ids:
                 connection.execute(
                     insert(_table(AnalysisJobEventRow)),
-                    [{"job_id": job_id, "event_id": e} for e in record.event_ids],
+                    [
+                        {"job_id": job_id, "event_id": e, "content_hash": record.content_hashes[e]}
+                        for e in record.event_ids
+                    ],
                 )
             changed = session.execute(
                 update(AnalysisJobRow)
@@ -437,6 +446,18 @@ class Database:
                     ImportWarning(WarningCode(w["code"]), w["field"]) for w in row.warnings
                 ),
                 converted_timestamp_count=row.converted_timestamp_count,
+                id_reuses=tuple(IdReuse(r["line"], r["event_id"]) for r in row.id_reuses),
+                excluded_rows=tuple(
+                    ExcludedRow(
+                        r["line"],
+                        r["event_id"],
+                        RowIssueCode(r["code"]),
+                        r["severity"],
+                        r["actor"],
+                        r["asset_id"],
+                    )
+                    for r in row.excluded_rows
+                ),
             )
 
     def load_events(self, job_id: str) -> tuple[Event, ...]:
@@ -455,7 +476,13 @@ class Database:
                     EventRow.severity,
                     EventRow.actor,
                 )
-                .join(AnalysisJobEventRow, AnalysisJobEventRow.event_id == EventRow.event_id)
+                .join(
+                    AnalysisJobEventRow,
+                    and_(
+                        AnalysisJobEventRow.event_id == EventRow.event_id,
+                        AnalysisJobEventRow.content_hash == EventRow.content_hash,
+                    ),
+                )
                 .where(AnalysisJobEventRow.job_id == job_id)
             )
             events = [Event(*row) for row in rows]
@@ -472,6 +499,10 @@ class Database:
     ) -> None:
         """Transaction 2 (§4 step 12): all results and ``completed`` together, or nothing."""
         with self._transaction() as session:
+            # Checked first: the evidence keys (K-123) would otherwise refuse the rows of a job
+            # that is not running with a foreign key error instead of the transition error.
+            if _status(session, job_id) is not JobStatus.RUNNING:
+                raise InvalidTransitionError("results need a running job")
             incident_rows = [
                 _incident_values(job_id, incident, risk.incidents[incident.incident_no - 1])
                 for incident in correlation.incidents
@@ -491,7 +522,7 @@ class Database:
             evidence = [
                 row
                 for finding_id, finding in zip(finding_ids, correlation.findings, strict=True)
-                for row in _evidence_values(finding_id, finding)
+                for row in _evidence_values(job_id, finding_id, finding)
             ]
             if evidence:
                 session.connection().execute(insert(_table(FindingEvidenceRow)), evidence)
@@ -692,6 +723,18 @@ def _batch_values(record: ImportRecord) -> dict[str, Any]:
         "converted_timestamp_count": record.converted_timestamp_count,
         "row_issues": issues,
         "warnings": [{"code": w.code.value, "field": w.field} for w in record.warnings],
+        "id_reuses": [{"line": r.line, "event_id": r.event_id} for r in record.id_reuses],
+        "excluded_rows": [
+            {
+                "line": r.line,
+                "event_id": r.event_id,
+                "code": r.code.value,
+                "severity": r.severity,
+                "actor": r.actor,
+                "asset_id": r.asset_id,
+            }
+            for r in record.excluded_rows
+        ],
     }
 
 
@@ -755,7 +798,7 @@ def _finding_values(
     }
 
 
-def _evidence_values(finding_id: int, finding: Finding) -> Iterator[dict[str, Any]]:
+def _evidence_values(job_id: str, finding_id: int, finding: Finding) -> Iterator[dict[str, Any]]:
     for role, ids in (
         (CONTRIBUTING, finding.contributing_event_ids),
         (CONTEXT, finding.context_event_ids),
@@ -763,6 +806,7 @@ def _evidence_values(finding_id: int, finding: Finding) -> Iterator[dict[str, An
         for position, event_id in enumerate(ids):
             yield {
                 "finding_id": finding_id,
+                "job_id": job_id,  # K-123: the finding's own job; the database checks it
                 "event_id": event_id,
                 "role": role,
                 "position": position,

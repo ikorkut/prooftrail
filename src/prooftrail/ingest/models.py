@@ -3,7 +3,15 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from prooftrail.domain import Counters, Event, FileFormat, ImportWarning, RowIssue
+from prooftrail.domain import (
+    Counters,
+    Event,
+    ExcludedRow,
+    FileFormat,
+    IdReuse,
+    ImportWarning,
+    RowIssue,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +52,7 @@ class ParsedFile:
     invalid_issues: tuple[RowIssue, ...]
     invalid_row_count: int
     warnings: tuple[ImportWarning, ...]
+    critical_invalid: tuple[ExcludedRow, ...] = ()  # K-123: invalid rows with severity 4
 
     @property
     def event_ids(self) -> frozenset[str]:
@@ -67,6 +76,8 @@ class IngestResult:
     converted_timestamp_count: int
     content_hashes: Mapping[str, str] = field(default_factory=dict)  # new + reused events
     dataset_hash: str = ""
+    id_reuses: tuple[IdReuse, ...] = ()  # K-123: stored with other content, new version used
+    excluded_rows: tuple[ExcludedRow, ...] = ()  # K-123: conflicts and critical invalid rows
 
     @property
     def events(self) -> tuple[Event, ...]:

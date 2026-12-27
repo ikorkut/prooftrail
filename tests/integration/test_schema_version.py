@@ -74,7 +74,7 @@ def test_new_file_gets_the_schema_version(tmp_path: Path) -> None:
     db = Database(path)
     db.create_schema()
     db.close()
-    assert user_version(path) == SCHEMA_VERSION == 1
+    assert user_version(path) == SCHEMA_VERSION == 2  # 2: K-123 (event_id + content_hash)
 
 
 def test_empty_file_is_set_up_normally(tmp_path: Path) -> None:
@@ -96,7 +96,7 @@ def test_current_version_opens_again(tmp_path: Path) -> None:
     db.close()
 
 
-@pytest.mark.parametrize("version", [0, SCHEMA_VERSION + 1])
+@pytest.mark.parametrize("version", [0, 1, SCHEMA_VERSION + 1])  # 1: before K-123
 def test_other_version_is_refused_without_touching_the_file(tmp_path: Path, version: int) -> None:
     path = tmp_path / "data" / "prooftrail.db"
     old_database(path, version)
@@ -154,6 +154,10 @@ def test_startup_stops_with_a_clear_message_and_touches_nothing(tmp_path: Path) 
     assert "şema sürümü yazılmamış" in message and f"beklenen {SCHEMA_VERSION}" in message
     assert "taşıyın ya da silin" in message and "yeniden başlatın" in message
     assert "Dosyaya dokunulmadı" in message
+    # K-123 (proje sahibinin isteği): how to set the file aside, and the Docker volume
+    assert f'mv "{path.absolute()}"' in message and "eski-veritabani" in message
+    assert "Docker" in message and "-v prooftrail-data-yeni:/data" in message
+    assert "silmez ve değiştirmez" in message
     after = digest(data)
     assert {k: v for k, v in after.items() if k != LOCK_NAME} == before  # file not deleted
     assert job_status(path, job_id) == "running"  # no recovery ran

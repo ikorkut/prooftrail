@@ -7,7 +7,15 @@ A malformed row reports only MALFORMED_ROW (K-68).
 import re
 from datetime import datetime
 
-from prooftrail.domain import EVENT_FIELDS, Event, FileFormat, RowIssue, RowIssueCode
+from prooftrail.domain import (
+    EVENT_FIELDS,
+    MAX_SEVERITY,
+    Event,
+    ExcludedRow,
+    FileFormat,
+    RowIssue,
+    RowIssueCode,
+)
 from prooftrail.ingest.hashing import content_hash
 from prooftrail.ingest.json_reader import OversizedNumber
 from prooftrail.ingest.models import RawRow, ValidRow
@@ -59,6 +67,33 @@ def validate(row: RawRow, fmt: FileFormat) -> ValidRow | tuple[RowIssue, ...]:
         actor=texts["actor"],
     )
     return ValidRow(row.line, event, content_hash(event), converted)
+
+
+def critical_invalid(
+    row: RawRow, fmt: FileFormat, issues: tuple[RowIssue, ...]
+) -> ExcludedRow | None:
+    """K-123: an invalid row whose severity still reads as 4 (another field is invalid).
+
+    The row stays invalid and out of the analysis; this only keeps it visible. A malformed
+    row is not read further (K-68).
+    """
+    if row.malformed or not issues:
+        return None
+    if _severity(row.values.get("severity", _ABSENT), fmt) != MAX_SEVERITY:
+        return None
+
+    def readable(name: str) -> str | None:
+        value = _text(row.values.get(name, _ABSENT))
+        return None if isinstance(value, RowIssueCode) else value
+
+    return ExcludedRow(
+        line=row.line,
+        event_id=issues[0].event_id,
+        code=issues[0].code,
+        severity=MAX_SEVERITY,
+        actor=readable("actor"),
+        asset_id=readable("asset_id"),
+    )
 
 
 def _text(value: object) -> str | RowIssueCode:

@@ -18,7 +18,6 @@ from prooftrail.domain import (
     ImportRecord,
     JobErrorCode,
     JobStatus,
-    RowIssueCode,
     Window,
 )
 from prooftrail.ingest import classify, parse_file
@@ -241,18 +240,20 @@ def test_t02_same_file_twice(db: Database) -> None:
     assert db.get_job(first.job_id).dataset_hash == db.get_job(second.job_id).dataset_hash
 
 
-def test_t11_conflict_leaves_stored_event_unchanged(db: Database) -> None:
+def test_t11_other_content_is_a_second_version(db: Database) -> None:
+    """K-123 (was K-03: a conflict, E01 left out): both versions are stored, the first job
+    keeps its own, the second job uses the file's E01."""
     first = run_with_database(db, FIXTURES / "inputs/t11_first_upload.csv")
     before = db.load_events(first.job_id)
     second = run_with_database(db, FIXTURES / "inputs/t11_second_upload.csv")
-    assert second.result.counters == Counters(1, 0, 0, 0, 1)
+    assert second.result.counters == Counters(2, 0, 0, 0, 0)
     assert db.load_events(first.job_id) == before
     assert {e.event_id: e.severity for e in before} == {"E01": 2}
     batch = db.get_batch(db.get_job(second.job_id).batch_id or 0)
-    assert [(i.line, i.event_id, i.field, i.code) for i in batch.row_issues] == [
-        (2, "E01", None, RowIssueCode.ID_CONFLICT)
-    ]
-    assert [e.event_id for e in db.load_events(second.job_id)] == ["E02"]
+    assert batch.row_issues == ()
+    assert [(r.line, r.event_id) for r in batch.id_reuses] == [(2, "E01")]
+    assert {e.event_id: e.severity for e in db.load_events(second.job_id)} == {"E01": 3, "E02": 2}
+    assert count(db, EventRow, event_id="E01") == 2
 
 
 # --- transaction 2 rollback (K-36) -----------------------------------------------------------
@@ -295,7 +296,7 @@ def test_stored_hashes_with_more_than_40000_ids(db: Database) -> None:
     asked = [e.event_id for e in events] + [f"X{k}" for k in range(5_000)]
     found = db.stored_hashes(asked)
     assert len(found) == 45_000
-    assert found["E000000"] == "h-E000000" and found["E044999"] == "h-E044999"
+    assert found["E000000"] == {"h-E000000"} and found["E044999"] == {"h-E044999"}
     assert db.stored_hashes([]) == {}
 
 

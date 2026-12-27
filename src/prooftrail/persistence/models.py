@@ -1,4 +1,4 @@
-"""Tables (ARCHITECTURE §7; K-01, K-05, K-13, K-55, K-60, K-83, K-97).
+"""Tables (ARCHITECTURE §7; K-01, K-05, K-13, K-55, K-60, K-83, K-97, K-123).
 
 Created with ``create_all``; no migration tool (K-20). Foreign keys are enforced with
 ``PRAGMA foreign_keys=ON`` on every connection (K-47).
@@ -8,7 +8,14 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from prooftrail.persistence.types import DecimalText, UtcText
@@ -19,7 +26,8 @@ class Base(DeclarativeBase):
 
 
 class EventRow(Base):
-    """Never updated (§7)."""
+    """Never updated (§7). The identity is event_id + content_hash (K-123): the same id may
+    be stored with several contents, each from the file that brought it."""
 
     __tablename__ = "event"
     event_id: Mapped[str] = mapped_column(String, primary_key=True)
@@ -29,7 +37,7 @@ class EventRow(Base):
     event_type: Mapped[str] = mapped_column(String)
     severity: Mapped[int] = mapped_column(Integer)
     actor: Mapped[str] = mapped_column(String)
-    content_hash: Mapped[str] = mapped_column(String(64))
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     first_batch_id: Mapped[int] = mapped_column(ForeignKey("import_batch.id"))
 
 
@@ -48,6 +56,9 @@ class ImportBatchRow(Base):
     converted_timestamp_count: Mapped[int] = mapped_column(Integer)
     row_issues: Mapped[list[Any]] = mapped_column(JSON)  # line, event_id, field, code, kind
     warnings: Mapped[list[Any]] = mapped_column(JSON)  # code, field (K-97)
+    id_reuses: Mapped[list[Any]] = mapped_column(JSON)  # line, event_id (K-123)
+    # line, event_id, code, severity, actor, asset_id (K-123, K-42)
+    excluded_rows: Mapped[list[Any]] = mapped_column(JSON)
 
 
 class AnalysisJobRow(Base):
@@ -67,9 +78,18 @@ class AnalysisJobRow(Base):
 
 
 class AnalysisJobEventRow(Base):
+    """One version of each id per analysis (K-123): (job_id, event_id) is the key, and the
+    content hash says which stored event it is."""
+
     __tablename__ = "analysis_job_event"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["event_id", "content_hash"], ["event.event_id", "event.content_hash"]
+        ),
+    )
     job_id: Mapped[str] = mapped_column(ForeignKey("analysis_job.job_id"), primary_key=True)
-    event_id: Mapped[str] = mapped_column(ForeignKey("event.event_id"), primary_key=True)
+    event_id: Mapped[str] = mapped_column(String, primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64))
 
 
 class IncidentRow(Base):
@@ -89,7 +109,10 @@ class IncidentRow(Base):
 
 class FindingRow(Base):
     __tablename__ = "finding"
-    __table_args__ = (UniqueConstraint("job_id", "finding_no"),)
+    __table_args__ = (
+        UniqueConstraint("job_id", "finding_no"),
+        UniqueConstraint("id", "job_id"),  # target of finding_evidence's (finding, job) key
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     job_id: Mapped[str] = mapped_column(ForeignKey("analysis_job.job_id"))
     finding_no: Mapped[int] = mapped_column(Integer)
@@ -108,9 +131,21 @@ class FindingRow(Base):
 
 
 class FindingEvidenceRow(Base):
+    """K-13, K-123: the database enforces that evidence is an event of the finding's own
+    analysis: (finding_id, job_id) must be the finding and its job, and (job_id, event_id)
+    must be an event of that job."""
+
     __tablename__ = "finding_evidence"
-    finding_id: Mapped[int] = mapped_column(ForeignKey("finding.id"), primary_key=True)
-    event_id: Mapped[str] = mapped_column(ForeignKey("event.event_id"), primary_key=True)
+    __table_args__ = (
+        ForeignKeyConstraint(["finding_id", "job_id"], ["finding.id", "finding.job_id"]),
+        ForeignKeyConstraint(
+            ["job_id", "event_id"],
+            ["analysis_job_event.job_id", "analysis_job_event.event_id"],
+        ),
+    )
+    finding_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    event_id: Mapped[str] = mapped_column(String, primary_key=True)
+    job_id: Mapped[str] = mapped_column(String(36))
     role: Mapped[str] = mapped_column(String(12))  # contributing / context
     position: Mapped[int] = mapped_column(Integer)  # order within its role (K-97)
 

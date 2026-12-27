@@ -85,4 +85,6 @@ def _import_record(upload: Upload, result: IngestResult) -> ImportRecord:
         new_events=result.new_events,
         content_hashes=result.content_hashes,
         event_ids=tuple(e.event_id for e in result.events),
+        id_reuses=result.id_reuses,
+        excluded_rows=result.excluded_rows,
     )

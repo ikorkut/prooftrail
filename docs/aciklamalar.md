@@ -856,3 +856,23 @@ ProofTrail'in artık bir logosu var. Bir iz aşağıdan başlıyor, P harfini ç
 adın solunda duruyor; tarayıcı sekmesindeki simge de aynı çizim. Taslakları Claude (sohbet)
 çizdi, proje sahibi üç seçenekten birini seçti, uygulamayı Claude Code yaptı. Ekran okuyucu
 adı zaten okuduğu için logoyu ikinci kez okumaz.
+
+### 3. parça: bir dosyanın sonucu yalnızca o dosyaya bağlı (K-123) (27 Aralık 2026)
+
+Proje sahibi gerçek kullanımda bir sorun buldu. Rehber dosyası yüklüyken t39 dosyası
+yüklendiğinde, t39'daki kritik E05 olayı daha önce kaydedilmiş başka bir E05 ile "çakıştı"
+ve analize girmedi. Sonuç 91,00 yerine 80,50 çıktı. Yani aynı dosya, veritabanında daha önce
+ne olduğuna göre farklı sonuç veriyordu.
+
+Artık bir olayın kimliği yalnızca numarası (event_id) değil, numarası ve içeriğidir:
+
+- **Başka dosyada aynı numara, farklı içerik:** İki olay da saklanır. Yeni dosyanın analizi
+  kendi olayını kullanır; eski olay ve eski raporlar değişmez. Bu durum uyarı olarak yazılır.
+- **Aynı numara, aynı içerik:** Olay yeniden kullanılır, kayıt artmaz.
+- **Aynı dosyada aynı numara, farklı içerik:** Hangisinin doğru olduğu bilinmediği için yine
+  analize girmez. Ama özellikle severity 4 bir satır dışarıda kaldıysa artık açıkça gösterilir.
+
+Veritabanı dosyasının yapısı değişti (şema sürümü 2). Eski dosyayla ProofTrail açılmaz.
+Dosyaya dokunmaz, ne yapılacağını yazar: dosyayı kenara alıp yeniden başlatmak (Docker'da yeni
+bir volume). Taşıma betiği yazılmadı, çünkü henüz bir sürüm yayımlanmadı ve veritabanında
+yalnızca deneme verisi var.

@@ -157,11 +157,18 @@ def _old_database_message(exc: SchemaVersionError) -> str:
         if exc.found == 0
         else f"şema sürümü {exc.found}"
     )
+    aside = path.parent / "eski-veritabani"
     return (
         f"Veritabanı dosyası bu ProofTrail sürümüyle uyumlu değil: {path} ({found}; beklenen "
-        f"{SCHEMA_VERSION}). Dosyaya dokunulmadı. Dosyayı (varsa yanındaki {path.name}-wal ve "
-        f"{path.name}-shm dosyalarıyla birlikte) başka bir klasöre taşıyın ya da silin, sonra "
-        "ProofTrail'i yeniden başlatın; yeni ve boş bir veritabanı kurulur."
+        f"{SCHEMA_VERSION}). Dosyaya dokunulmadı; ProofTrail eski dosyayı silmez ve değiştirmez. "
+        f"Dosyayı (varsa yanındaki {path.name}-wal ve {path.name}-shm dosyalarıyla birlikte) "
+        "başka bir klasöre taşıyın ya da silin, sonra ProofTrail'i yeniden başlatın; yeni ve boş "
+        "bir veritabanı kurulur. Kenara almak için örneğin: "
+        f'mkdir "{aside}" && mv "{path}" "{path}-wal" "{path}-shm" "{aside}/" '
+        "(-wal ve -shm yoksa yalnızca veritabanı dosyasını taşıyın). "
+        "Docker'da veritabanı /data volume'undadır: eski volume'u silmeden yeni bir volume'la "
+        "başlatın (örneğin docker volume create prooftrail-data-yeni, sonra "
+        "-v prooftrail-data-yeni:/data); eski volume olduğu gibi kalır."
     )
 
 

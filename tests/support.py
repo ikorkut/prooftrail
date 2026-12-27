@@ -35,7 +35,7 @@ def file_format(name: str) -> FileFormat:
 
 def ingest_uploads(case: dict[str, Any]) -> Iterator[tuple[dict[str, Any], IngestResult]]:
     """Yield (expected upload, ingest result) for completed uploads, sharing one store (K-51)."""
-    store: dict[str, str] = {}
+    store: dict[str, set[str]] = {}  # id -> stored content hashes (K-123: several per id)
     for upload in case["uploads"]:
         if upload["status"] != "completed":
             continue
@@ -43,9 +43,9 @@ def ingest_uploads(case: dict[str, Any]) -> Iterator[tuple[dict[str, Any], Inges
         fmt = file_format(upload["file"])
         precheck(path, fmt)
         parsed = parse_file(path, fmt)
-        result = classify(parsed, {e: store[e] for e in parsed.event_ids if e in store})
+        result = classify(parsed, {e: frozenset(store[e]) for e in parsed.event_ids if e in store})
         for event in result.new_events:
-            store[event.event_id] = result.content_hashes[event.event_id]
+            store.setdefault(event.event_id, set()).add(result.content_hashes[event.event_id])
         yield upload, result
 
 
@@ -67,6 +67,8 @@ def import_record(path: Path, result: IngestResult) -> ImportRecord:
         new_events=result.new_events,
         content_hashes=result.content_hashes,
         event_ids=tuple(e.event_id for e in result.events),
+        id_reuses=result.id_reuses,
+        excluded_rows=result.excluded_rows,
     )
 
 

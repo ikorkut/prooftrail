@@ -1,18 +1,20 @@
-"""Row classification against stored hashes (§6.1 steps 3-6; K-01…K-04, K-27, K-51).
+"""Row classification against stored hashes (§6.1 steps 3-6; K-01…K-04, K-27, K-51, K-123).
 
-The classifier does not know the database: stored hashes arrive as a mapping (K-51).
-The result does not depend on row order (T-13).
+The classifier does not know the database: stored hashes arrive as a mapping (K-51), one set
+of content hashes per event id (K-123: an id may be stored with several contents).
+The result does not depend on row order (T-13), and the analysis' events do not depend on
+what is stored (K-123, T-55): stored hashes only decide new versus reused.
 """
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Set
 
-from prooftrail.domain import Counters, Event, RowIssue, RowIssueCode
+from prooftrail.domain import Counters, Event, ExcludedRow, IdReuse, RowIssue, RowIssueCode
 from prooftrail.ingest.hashing import dataset_hash
 from prooftrail.ingest.models import IngestResult, ParsedFile, ValidRow
 
 
-def classify(parsed: ParsedFile, stored_hashes: Mapping[str, str]) -> IngestResult:
+def classify(parsed: ParsedFile, stored_hashes: Mapping[str, Set[str]]) -> IngestResult:
     groups: dict[str, list[ValidRow]] = defaultdict(list)
     for row in parsed.valid_rows:
         groups[row.event.event_id].append(row)
@@ -20,19 +22,35 @@ def classify(parsed: ParsedFile, stored_hashes: Mapping[str, str]) -> IngestResu
     new: list[Event] = []
     reused: list[Event] = []
     conflicts: list[RowIssue] = []
+    excluded: list[ExcludedRow] = list(parsed.critical_invalid)
+    reuses: list[IdReuse] = []
     duplicates = 0
     hashes: dict[str, str] = {}
     for event_id, rows in groups.items():
         digests = {row.content_hash for row in rows}
-        stored = stored_hashes.get(event_id)
-        if len(digests) > 1 or (stored is not None and stored not in digests):
-            # K-03, K-27: every valid row of this id is a conflict; nothing is stored.
-            conflicts.extend(
-                RowIssue(r.line, event_id, None, RowIssueCode.ID_CONFLICT) for r in rows
-            )
+        if len(digests) > 1:
+            # K-27: in-file conflict; every valid row of this id is left out and kept visible.
+            for r in rows:
+                conflicts.append(RowIssue(r.line, event_id, None, RowIssueCode.ID_CONFLICT))
+                excluded.append(
+                    ExcludedRow(
+                        r.line,
+                        event_id,
+                        RowIssueCode.ID_CONFLICT,
+                        r.event.severity,
+                        r.event.actor,
+                        r.event.asset_id,
+                    )
+                )
             continue
         first = min(rows, key=lambda r: r.line)
-        (reused if stored is not None else new).append(first.event)
+        stored = stored_hashes.get(event_id, frozenset())
+        if first.content_hash in stored:
+            reused.append(first.event)  # K-02
+        else:
+            new.append(first.event)
+            if stored:
+                reuses.append(IdReuse(first.line, event_id))  # K-123: a new version
         hashes[event_id] = first.content_hash
         duplicates += len(rows) - 1
 
@@ -54,4 +72,6 @@ def classify(parsed: ParsedFile, stored_hashes: Mapping[str, str]) -> IngestResu
         converted_timestamp_count=parsed.converted_timestamp_count,
         content_hashes=hashes,
         dataset_hash=dataset_hash(hashes),
+        id_reuses=tuple(sorted(reuses, key=lambda r: r.line)),
+        excluded_rows=tuple(sorted(excluded, key=lambda r: r.line)),
     )

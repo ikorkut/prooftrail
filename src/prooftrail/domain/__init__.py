@@ -26,7 +26,14 @@ from prooftrail.domain.events import (
     format_utc,
 )
 from prooftrail.domain.findings import Finding, Signal, SignalType, Window
-from prooftrail.domain.imports import Counters, ImportRecord, ImportWarning, RowIssue
+from prooftrail.domain.imports import (
+    Counters,
+    ExcludedRow,
+    IdReuse,
+    ImportRecord,
+    ImportWarning,
+    RowIssue,
+)
 from prooftrail.domain.report import ComponentLevels, CsvTable, ReportFormat, ReportInput
 from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
 
@@ -42,10 +49,12 @@ __all__ = [
     "Counters",
     "CsvTable",
     "Event",
+    "ExcludedRow",
     "FileErrorCode",
     "FileFormat",
     "Finding",
     "FindingRelation",
+    "IdReuse",
     "ImportRecord",
     "ImportWarning",
     "Incident",

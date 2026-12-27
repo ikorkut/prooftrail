@@ -43,6 +43,31 @@ class RowIssue:
 
 
 @dataclass(frozen=True, slots=True)
+class IdReuse:
+    """K-123: the id is stored with other content (from another file); this file's event, a
+    new version, was used. The stored event does not change."""
+
+    line: int  # the first line of this event in the file
+    event_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExcludedRow:
+    """K-123, K-42: a row left out of the analysis, kept so that a critical one stays visible.
+
+    Conflicting rows (ID_CONFLICT) and invalid rows whose severity reads as 4. The values are
+    normalized; a value that could not be read is None.
+    """
+
+    line: int
+    event_id: str | None
+    code: RowIssueCode  # ID_CONFLICT, or the row's first invalid field code
+    severity: int | None
+    actor: str | None
+    asset_id: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class ImportWarning:
     code: WarningCode
     field: str | None = None
@@ -64,5 +89,7 @@ class ImportRecord:
     converted_timestamp_count: int
     dataset_hash: str
     new_events: tuple[Event, ...]
-    content_hashes: Mapping[str, str]  # at least every new event
+    content_hashes: Mapping[str, str]  # every event of the analysis (new + reused)
     event_ids: tuple[str, ...]  # the analysis' events: new + reused (AnalysisJobEvent)
+    id_reuses: tuple[IdReuse, ...] = ()  # K-123
+    excluded_rows: tuple[ExcludedRow, ...] = ()  # K-123
