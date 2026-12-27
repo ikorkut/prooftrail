@@ -115,17 +115,28 @@ def test_fonts_and_licenses() -> None:
         assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() in source, name
 
 
-def test_print_keeps_the_approved_colours() -> None:
-    """The screen is lighter (4. oturum); the printed page keeps the approved TASARIM colours."""
+def test_approved_colours_and_no_glow_in_print() -> None:
+    """The base colours are the approved TASARIM values (the 4. oturum lightening was a
+    misunderstanding: only the amber light grows); printing shows no light or glow."""
     css = (ROOT / "css" / "app.css").read_text("utf-8")
-    block = re.search(r"@media print \{\s*:root \{(.*?)\}", css, re.DOTALL)
-    assert block is not None
+    root = re.search(r":root \{(.*?)\n\}", css, re.DOTALL)
+    assert root is not None
     for name, value in [
         ("--bg", "#17181a"),
         ("--nav-bg", "#121315"),
         ("--surface", "#202122"),
         ("--line", "#34332f"),
         ("--muted", "#a8a194"),
-        ("--lamp-gain", "1"),
+        ("--text", "#ede6d6"),
+        ("--amber", "#d2a24c"),
+        ("--teal", "#82b8b1"),
+        ("--red", "#de8175"),
     ]:
-        assert f"{name}: {value};" in block.group(1), name
+        assert f"{name}: {value};" in root.group(1), name
+    assert "lamp-gain" not in css
+    prints = re.findall(r"@media print \{(.*?)\n\}", css, re.DOTALL)
+    assert prints, "print rules missing"
+    block = "".join(prints)
+    assert "background: var(--bg);" in block
+    assert "text-shadow: none;" in block
+    assert "box-shadow: none;" in block

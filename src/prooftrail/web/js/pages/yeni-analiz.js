@@ -4,6 +4,7 @@
 import { ApiFailure, getJson, upload } from "../api.js";
 import { h, replace } from "../dom.js";
 import { integer, score } from "../format.js";
+import { lamp } from "../lamp.js";
 import { errorState } from "../shell.js";
 import { errorText, t } from "../sozluk.js";
 
@@ -38,6 +39,7 @@ export function render(root) {
     h("p", { class: "stage-foot" }, t("upload.local")),
   );
   replace(root, stage);
+  lamp(stage, "yeni-analiz");
 
   let timer = null;
   const stop = () => {

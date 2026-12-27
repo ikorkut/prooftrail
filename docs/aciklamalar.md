@@ -819,3 +819,22 @@ Proje sahibi sayfaları gerçek Chrome'da, 1280x585 civarı bir ekranda gezdi ve
 - **Kaydırma çubukları** koyu temaya uyar: ince ve soluk renkli, yatay olanlar da.
 - **Bulgular'daki kanıt tablosu** 1280 genişlikte kaydırmadan sığar; "Severity" başlığı
   kesilmez. 390 px'te tablo kendi kutusunda kayar.
+
+### 2. parça, aydınlatma: yalnızca amber ışık güçlendi (27 Aralık 2026)
+
+3. adımdaki "genel aydınlık biraz artsın" isteği yanlış anlaşılmıştı: zemin, menü, yüzey,
+çizgi ve soluk metin açılmıştı. Proje sahibinin istediği yalnızca amber ışığın güçlenmesiydi.
+Bu renkler ilk değerlerine döndü (#17181A, #121315, #202122, #34332F, #A8A194). Düğme yeri,
+sabit menü gibi diğer düzeltmeler yerinde kaldı.
+
+- **Tek ışık, iki katman:** Her sayfada aynı merkezli parlak bir orta ve geniş bir hale var.
+  Merkez sayfaya göre bir öğeye bağlı: başlık, açık analizin sağ üstü, bulgunun puanı, rapor
+  kâğıdının üstü, dosya kutusunun üstü, Olay grubu'nda puan ile son olayın arası. Ekran
+  boyutu ya da içerik değişince merkez yeniden hesaplanır.
+- **Işıldayan öğeler:** büyük amber puanlar, izdeki dolu amber nokta (listelerde küçük
+  nokta), "Yeni analiz başlat" ve menüde seçili sayfa.
+- **Olay grubu'nda Sıra çıkarılınca** lamba, puanın ve noktanın ışıltısı birlikte söner.
+- **Okunurluk:** Işığın üstündeki her yazının kontrastı ölçüldü. İki soluk yazı 4,5:1'in
+  altında kaldı (Olay grubu'ndaki puan notu 3,85, Raporlar'daki sekmeler 3,95). Işık kısılmadı;
+  bu iki yazı #C9C1B0 oldu. Şimdi en düşük değer 4,64:1.
+- **Yazıcıda** ışık ve ışıltı yok.

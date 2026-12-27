@@ -42,16 +42,15 @@
   /* Kaydırma çubukları koyu temaya uyar: ince ve soluk (yatay çubuklar dahil). */
   scrollbar-width: thin;
   scrollbar-color: #4a4840 transparent;
-  /* TASARIM §2; zemin, menü, yüzey, çizgi ve soluk metin 4. oturumda biraz aydınlatıldı
-     (proje sahibinin isteği). Yazıcı görünümü eski değerlerle kalır (@media print). */
-  --bg: #1e1f22;
-  --nav-bg: #18191c;
-  --surface: #292a2c;
-  --line: #403f3a;
+  /* TASARIM §2 (4. oturumdaki aydınlatma yanlış anlaşılmasından sonra ilk değerlerine döndü). */
+  --bg: #17181a;
+  --nav-bg: #121315;
+  --surface: #202122;
+  --line: #34332f;
   --line-strong: #57513f;
   --text: #ede6d6;
   --text-2: #c9c1b0;
-  --muted: #b5aea0;
+  --muted: #a8a194;
   --amber: #d2a24c;
   --amber-light: #e2bd74;
   --light: #e9be6b;
@@ -84,19 +83,21 @@
   --row-hover: #1f1e1b;
   --sans: "Instrument Sans", system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
-  /* Amber ışığın opaklık çarpanı: ekranda 1,25, yazıcıda 1 (eski görünüm). */
-  --lamp-gain: 1.25;
+  /* Işığın üstünde 4,5:1'in altına düşen soluk yazı için (proje sahibinin kuralı). */
+  --muted-lit: #c9c1b0;
 }
 
-@media print {
-  :root {
-    --bg: #17181a;
-    --nav-bg: #121315;
-    --surface: #202122;
-    --line: #34332f;
-    --muted: #a8a194;
-    --lamp-gain: 1;
-  }
+/* Işık: iki katman, aynı merkez (parlak orta, geniş hale). Opaklıklar sayı olarak kayıtlı,
+   böylece Olay grubu'nda sinyal çıkarılınca yumuşakça söner. */
+@property --core {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.09;
+}
+@property --halo {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.2;
 }
 
 *,
@@ -218,10 +219,16 @@ button {
   border: 1px solid var(--amber-line);
   color: var(--amber-light);
   font-weight: 500;
+  box-shadow:
+    0 0 26px rgba(210, 162, 76, 0.2),
+    inset 0 0 20px rgba(210, 162, 76, 0.09);
 }
 .nav-new:hover {
   color: var(--pressed-text);
-  box-shadow: 0 0 0 1px var(--amber-line), 0 0 18px rgba(210, 162, 76, 0.16);
+  box-shadow:
+    0 0 0 1px var(--amber-line),
+    0 0 26px rgba(210, 162, 76, 0.26),
+    inset 0 0 20px rgba(210, 162, 76, 0.12);
 }
 .nav-links {
   display: flex;
@@ -236,7 +243,7 @@ button {
 }
 .nav-links a[aria-current="page"] {
   color: var(--text);
-  background: var(--nav-active);
+  background: linear-gradient(90deg, rgba(210, 162, 76, 0.2), rgba(210, 162, 76, 0));
   box-shadow: inset 2px 0 0 var(--amber);
 }
 .nav-foot {
@@ -252,16 +259,28 @@ button {
   display: flex;
   flex-direction: column;
   gap: 40px;
-  background: radial-gradient(
-    var(--lamp-size, 760px 440px) at var(--lamp-x, 70%) var(--lamp-y, 330px),
-    rgba(210, 162, 76, calc(var(--lamp-alpha, 0.14) * var(--lamp-gain))),
-    rgba(210, 162, 76, 0)
-  );
+  --core: 0.09;
+  --halo: 0.2;
+  background:
+    radial-gradient(
+      340px 230px at var(--lamp-x, 70%) var(--lamp-y, 330px),
+      rgba(233, 190, 107, var(--core)),
+      rgba(233, 190, 107, 0)
+    ),
+    radial-gradient(
+      900px 580px at var(--lamp-x, 70%) var(--lamp-y, 330px),
+      rgba(210, 162, 76, var(--halo)),
+      rgba(210, 162, 76, 0)
+    );
+  transition:
+    --core 0.35s,
+    --halo 0.35s;
 }
+/* Varsayılan merkezler; asıl merkez js/lamp.js ile öğeye göre konur. */
 .main[data-page="genel-bakis"],
 .main[data-page="olay-gruplari"] {
-  --lamp-x: 12%;
-  --lamp-y: 150px;
+  --lamp-x: 30%;
+  --lamp-y: 120px;
   gap: 44px;
   padding-bottom: 56px;
 }
@@ -275,12 +294,11 @@ button {
 }
 .main[data-page="raporlar"] {
   --lamp-x: 40%;
-  --lamp-y: 420px;
-  --lamp-alpha: 0.16;
+  --lamp-y: 400px;
 }
 .main[data-page="ayarlar"] {
-  --lamp-x: 22%;
-  --lamp-y: 180px;
+  --lamp-x: 30%;
+  --lamp-y: 120px;
 }
 
 .page-head {
@@ -400,8 +418,13 @@ button {
   padding: 36px clamp(20px, 4vw, 56px);
   background:
     radial-gradient(
-      760px 640px at 50% 400px,
-      rgba(210, 162, 76, calc(0.19 * var(--lamp-gain))),
+      340px 230px at var(--lamp-x, 50%) var(--lamp-y, 300px),
+      rgba(233, 190, 107, 0.1),
+      rgba(233, 190, 107, 0)
+    ),
+    radial-gradient(
+      900px 700px at var(--lamp-x, 50%) var(--lamp-y, 300px),
+      rgba(210, 162, 76, 0.25),
       rgba(210, 162, 76, 0)
     ),
     var(--stage);
@@ -639,20 +662,30 @@ button {
 /* --- Olay grubu ----------------------------------------------------------------------------- */
 
 .main[data-page="olay-grubu"] {
-  --lamp-size: 640px 460px;
-  --lamp-x: 74%;
-  --lamp-y: 292px;
-  --lamp-alpha: 0.17;
+  --lamp-x: 70%;
+  --lamp-y: 260px;
+  --core: 0.1;
+  --halo: 0.22;
   --score-color: var(--amber-light);
   --score-glow: rgba(210, 162, 76, 0.55);
+  --score-text-glow: 0 0 26px rgba(233, 190, 107, 0.5);
   gap: 36px;
   padding-bottom: 56px;
 }
+/* Orta ve düşük riskte ya da Sıra (Q) çıkarılınca lamba, puan ve nokta ışıltısı birlikte söner. */
+.main[data-page="olay-grubu"][data-level="medium"],
+.main[data-page="olay-grubu"][data-level="low"],
+.main[data-page="olay-grubu"][data-without="Q"] {
+  --core: 0;
+  --halo: 0.03;
+  --score-glow: rgba(0, 0, 0, 0);
+  --score-text-glow: 0 0 26px rgba(233, 190, 107, 0);
+  --dot-glow: 0 0 0 6px rgba(210, 162, 76, 0), 0 0 30px 9px rgba(233, 190, 107, 0),
+    0 0 90px 26px rgba(210, 162, 76, 0);
+}
 .main[data-page="olay-grubu"][data-level="medium"],
 .main[data-page="olay-grubu"][data-level="low"] {
-  --lamp-alpha: 0.03;
   --score-color: var(--text-2);
-  --score-glow: rgba(0, 0, 0, 0);
 }
 .incident-meta {
   display: flex;
@@ -686,7 +719,10 @@ button {
   font: 500 60px/1 var(--mono);
   letter-spacing: -0.05em;
   color: var(--score-color);
-  transition: color 0.35s;
+  text-shadow: var(--score-text-glow);
+  transition:
+    color 0.35s,
+    text-shadow 0.35s;
 }
 .score-level {
   font-size: 18px;
@@ -732,7 +768,7 @@ button {
 }
 .score-note {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--muted-lit); /* ışığın en parlak yerinde; soluk renkle 3,85:1 kalıyordu */
 }
 .trail {
   display: flex;
@@ -798,7 +834,12 @@ button {
 }
 [data-mark="sequence"] .ev-dot {
   background: var(--light);
-  box-shadow: 0 0 0 5px rgba(210, 162, 76, 0.16), 0 0 34px 8px rgba(210, 162, 76, 0.42);
+  box-shadow: var(
+    --dot-glow,
+    0 0 0 6px rgba(210, 162, 76, 0.18),
+    0 0 30px 9px rgba(233, 190, 107, 0.55),
+    0 0 90px 26px rgba(210, 162, 76, 0.3)
+  );
 }
 [data-mark="critical"] .ev-dot {
   left: 1px;
@@ -888,7 +929,7 @@ button {
   height: 11px;
 }
 .legend-item[data-mark="sequence"] .ev-dot {
-  box-shadow: 0 0 12px 2px rgba(210, 162, 76, 0.4);
+  box-shadow: 0 0 16px 4px rgba(233, 190, 107, 0.6);
 }
 .legend-item[data-mark="critical"] .ev-dot {
   width: 10px;
@@ -1133,10 +1174,12 @@ button {
   font: 500 30px/1.1 var(--mono);
   letter-spacing: -0.04em;
   color: var(--amber-light);
+  text-shadow: 0 0 26px rgba(233, 190, 107, 0.5);
 }
 .incident-row[data-level="medium"] .row-points,
 .incident-row[data-level="low"] .row-points {
   color: var(--text-2);
+  text-shadow: none;
 }
 .row-level {
   font-size: 14px;
@@ -1176,7 +1219,7 @@ button {
 }
 .mini-mark[data-mark="sequence"] {
   background: var(--light);
-  box-shadow: 0 0 12px 2px rgba(210, 162, 76, 0.4);
+  box-shadow: 0 0 16px 4px rgba(233, 190, 107, 0.6);
 }
 .mini-mark[data-mark="critical"] {
   border-radius: 0;
@@ -1602,6 +1645,7 @@ button {
   font: 500 34px/1 var(--mono);
   letter-spacing: -0.04em;
   color: var(--amber-light);
+  text-shadow: 0 0 26px rgba(233, 190, 107, 0.5);
 }
 .finding-points-label {
   margin-top: 6px;
@@ -1723,6 +1767,11 @@ button {
 }
 .report-tabs [role="tab"] {
   padding: 0 22px;
+  color: var(--muted-lit); /* ışığın üstünde; soluk renkle 3,95:1 kalıyordu */
+}
+.report-tabs [role="tab"]:hover,
+.report-tabs [role="tab"][aria-selected="true"] {
+  color: var(--text);
 }
 .report-tabs [role="tab"][aria-selected="true"] {
   background: var(--surface-2);
@@ -2032,4 +2081,29 @@ button {
 .level-name-high {
   left: var(--high);
   right: 0;
+}
+
+/* --- yazıcı: ışık ve ışıltı yok ------------------------------------------------------------- */
+
+@media print {
+  .main,
+  .stage {
+    background: var(--bg);
+  }
+  .score-value,
+  .row-points,
+  .finding-points {
+    text-shadow: none;
+  }
+  [data-mark="sequence"] .ev-dot,
+  .mini-mark[data-mark="sequence"],
+  .legend-item[data-mark="sequence"] .ev-dot,
+  .nav-new,
+  .steps li[data-state="now"] .step-dot,
+  .level-high {
+    box-shadow: none;
+  }
+  .nav-links a[aria-current="page"] {
+    background: var(--nav-active);
+  }
 }

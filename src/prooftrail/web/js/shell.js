@@ -1,6 +1,7 @@
 // Sayfa iskeleti: menü, içerik alanı ve ortak durumlar (yükleniyor, boş sistem, hata).
 
 import { h, replace } from "./dom.js";
+import { lamp } from "./lamp.js";
 import { errorText, t } from "./sozluk.js";
 
 export const MENU = [
@@ -44,6 +45,7 @@ export function shell(root, pageId) {
   document.title = `${t(`page.${pageId}.title`)} · ${t("app.name")}`;
   const main = h("main", { class: "main", id: "top", "data-page": pageId });
   replace(root, h("div", { class: "shell" }, nav(pageId), main));
+  lamp(main, pageId);
   return main;
 }
 
