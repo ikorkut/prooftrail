@@ -780,3 +780,16 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   güçlendirildi. En parlak yerde bile yazıların okunurluğu ölçüldü (en düşük 5,00:1; sınır
   4,5:1). Yazıcıdan çıkan görünüm değişmedi. "Neden önemli?" cümleleri artık en yüksek puanlı
   bulgudan başlıyor; raporun kendisi değişmedi. Sekmede küçük bir simge (favicon) var.
+
+### 2. parça, 4. adım: Genel bakış, Olay grupları, Analizler (27 Aralık 2026)
+
+- **Genel bakış:** En yüksek riskli beş olay grubu ve son beş analiz. Aynı dosya aynı ayarlarla
+  yeniden yüklendiyse yalnızca en yeni analizin grupları sayılır; o zaman "Tekrarlanan analizler
+  gizli" yazar ve Analizler'e bağlantı verir.
+- **Olay grupları:** Bütün gruplar, en yüksek puandan, yirmişer yirmişer ("Daha fazla göster").
+  Her satırın sağındaki küçük iz en çok altı işaret gösterir; daha uzun gruplarda ilk üç ve son
+  üç işaretin arasında kaç olayın gizlendiği yazar.
+- **Analizler:** Bütün analizler, tekrarlar dahil. Bir analiz açılınca yüklenen satırların hesabı
+  görünür: yeni olay, daha önce kayıtlı, tekrar, çakışan (kırmızı kesik kenarlı boş kutu) ve
+  geçersiz. 60 satıra kadar her satır bir kutu, daha fazlasında orantılı tek şerit; küçük pay da
+  görünür kalır. Yanında sorunlu satırların numarası ve nedeni yazar.

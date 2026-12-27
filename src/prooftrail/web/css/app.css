@@ -1086,3 +1086,379 @@ button {
     gap: 16px;
   }
 }
+
+/* --- olay grubu satırları (Genel bakış, Olay grupları) ------------------------------------ */
+
+.incident-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 36px;
+  padding: 22px 18px;
+  margin: 0 -18px;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+.incident-row:hover {
+  color: var(--text);
+  background: var(--row-hover);
+}
+.row-score {
+  flex: 0 0 130px;
+}
+.row-points {
+  display: block;
+  font: 500 30px/1.1 var(--mono);
+  letter-spacing: -0.04em;
+  color: var(--amber-light);
+}
+.incident-row[data-level="medium"] .row-points,
+.incident-row[data-level="low"] .row-points {
+  color: var(--text-2);
+}
+.row-level {
+  font-size: 14px;
+  color: var(--muted);
+}
+.row-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.row-title {
+  display: block;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.row-meta {
+  display: block;
+  margin-top: 4px;
+  font: 400 13px/1.6 var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.mini-trail {
+  flex: 0 0 auto;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+}
+.mini-mark {
+  flex: none;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--amber);
+}
+.mini-mark[data-mark="sequence"] {
+  background: var(--light);
+  box-shadow: 0 0 12px 2px rgba(210, 162, 76, 0.4);
+}
+.mini-mark[data-mark="critical"] {
+  border-radius: 0;
+  border-color: var(--diamond-line);
+  background: var(--red-fill);
+  transform: rotate(45deg);
+}
+.mini-line {
+  flex: none;
+  width: 20px;
+  height: 1px;
+  background: var(--amber-line);
+}
+.mini-more {
+  flex: none;
+  padding: 0 6px;
+  font: 400 12px var(--mono);
+  color: var(--muted);
+}
+.list-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 28px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.row-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.row-legend .legend-item,
+.row-kinds .legend-item {
+  gap: 9px;
+}
+.list-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.list-links a,
+.lead-link a,
+.section-link a {
+  color: var(--amber-light);
+}
+.lead-link {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.list-more:empty {
+  display: none;
+}
+.list-more .mono {
+  font-size: 13px;
+  color: var(--muted);
+}
+.section-link {
+  margin: 14px 0 0;
+  font-size: 15px;
+}
+
+/* --- son analizler ve durum ---------------------------------------------------------------- */
+
+.recent h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.recent-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.recent-table tr {
+  border-top: 1px solid var(--line);
+}
+.recent-table th {
+  text-align: left;
+  font: 400 14px var(--mono);
+  padding: 13px 20px 13px 0;
+  overflow-wrap: anywhere;
+}
+.recent-table th a {
+  color: var(--text);
+}
+.recent-table td {
+  padding: 13px 20px 13px 0;
+}
+.recent-table td.recent-status {
+  padding-right: 0;
+}
+.recent-events {
+  color: var(--text-2);
+}
+.recent-issues {
+  color: var(--muted);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--amber-light);
+}
+.status-mark {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--amber);
+}
+.status[data-status="completed"] {
+  color: var(--teal);
+}
+.status[data-status="completed"] .status-mark {
+  border-color: var(--teal);
+  background: var(--teal-fill);
+}
+.status[data-status="failed"] {
+  color: var(--red);
+}
+.status[data-status="failed"] .status-mark {
+  border-radius: 0;
+  border-color: var(--red);
+}
+
+/* --- Analizler ------------------------------------------------------------------------------ */
+
+.job-list {
+  border-bottom: 1px solid var(--line);
+}
+.job {
+  border-top: 1px solid var(--line);
+}
+.job-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 20px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.job-name {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.job-file {
+  display: block;
+  font: 400 16px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.job-when {
+  font-size: 14px;
+  color: var(--muted);
+}
+.job-row .status {
+  flex: 0 0 130px;
+}
+.job-result {
+  flex: 0 0 210px;
+  font-size: 15px;
+  color: var(--text-2);
+}
+.job-mark {
+  flex: 0 0 12px;
+  font: 400 18px/1 var(--mono);
+  color: var(--amber-light);
+}
+.job-panel {
+  margin-bottom: 20px;
+  padding: 26px 30px 28px;
+  background: var(--surface);
+  box-shadow:
+    0 15px 0 -5px #1d1e1f,
+    0 16px 0 -5px var(--line-strong);
+}
+.job-panel[hidden] {
+  display: none;
+}
+.job-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px 56px;
+}
+.job-rows {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.job-issues {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.job-details h2,
+.job-failed h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.row-boxes {
+  display: flex;
+  gap: 7px;
+  margin: 18px 0 20px;
+}
+.row-box {
+  flex: 0 1 34px;
+  min-width: 3px;
+  height: 46px;
+  border: 1.5px solid var(--amber);
+  background: var(--amber);
+}
+.row-boxes:has(> :nth-child(21)) {
+  gap: 3px;
+}
+.row-box[data-kind="reused"] {
+  background: transparent;
+}
+.row-box[data-kind="duplicate"] {
+  border-color: var(--grey);
+  background: var(--grey-fill);
+}
+.row-box[data-kind="invalid"] {
+  border-color: var(--diamond-line);
+  background: var(--red-fill);
+}
+.row-box[data-kind="conflict"] {
+  border: 1.5px dashed var(--red);
+  background: transparent;
+}
+.row-box-small {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+}
+.row-strip {
+  display: flex;
+  gap: 2px;
+  height: 46px;
+  margin: 18px 0 20px;
+}
+.row-part {
+  flex: var(--share) 1 0;
+  min-width: 4px;
+  border: 1.5px solid var(--amber);
+  background: var(--amber);
+}
+.row-part[data-kind="reused"] {
+  background: transparent;
+}
+.row-part[data-kind="duplicate"] {
+  border-color: var(--grey);
+  background: var(--grey-fill);
+}
+.row-part[data-kind="invalid"] {
+  border-color: var(--diamond-line);
+  background: var(--red-fill);
+}
+.row-part[data-kind="conflict"] {
+  border: 1.5px dashed var(--red);
+  background: transparent;
+}
+.row-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  font-size: 15px;
+  color: var(--body);
+}
+.issue-text {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 400 14px/1.8 var(--mono);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.job-link {
+  margin: 20px 0 0;
+}
+.job-failed {
+  max-width: 44em;
+}
+.job-failed p {
+  margin: 0 0 14px;
+  color: var(--body);
+}
+.job-failed .state-code {
+  font: 400 14px var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.job-pending {
+  margin: 0;
+  color: var(--text-2);
+}
+.btn-small {
+  min-height: 36px;
+  margin-top: 12px;
+  font-size: 14px;
+}

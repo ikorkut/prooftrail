@@ -118,9 +118,11 @@ export async function load(container, fetcher, render) {
   try {
     const data = await fetcher();
     indicator.done();
-    render(data);
+    await render(data);
+    container.dataset.ready = "true"; // sayfa verisi çizildi (ölçüm: scripts/measure_pages.py)
   } catch (failure) {
     indicator.done();
+    container.dataset.ready = "error";
     if (!(failure && failure.code)) console.error(failure);
     container.append(
       errorState(failure, {

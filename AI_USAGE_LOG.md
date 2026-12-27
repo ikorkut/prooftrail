@@ -434,3 +434,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Doğrulama | Kontrast hesabı (WCAG göreli parlaklık), ışığın en parlak yerinde yeni renklerle: en düşük metin kontrastı 5,00:1 (soluk metin, Olay grubu, ışık .2125); ışığı kısmaya gerek olmadı. Q çıkarılınca ışık .2125'ten .0375'e iner, görüntüde açıkça fark ediliyor. Yazıcı görünümü `@media print` ile eski değerlerde (statik testle denetleniyor). Ekran görüntüleri headless Chromium ile 1440x900/1040, 1280x585 ve 390 px. T-39 temiz veritabanında 91,00 ve E05'te kırmızı baklava. 10 MiB (a) analizinin 174.761 olaylı grubu: detay yanıtı 4.004 bayt, soğuk veritabanında tarayıcıda 840 ms. `scripts/ui_check.py` Olay grubu'nda verinin çizildiğini ve `<img onerror>` / `<script>` yükünün düz yazı olarak durduğunu da denetliyor; bütün denetimler geçti. |
 | Test | `.venv/bin/pytest -m "not slow"` → 1001 passed; ruff, ruff format, mypy temiz. |
 | Commit | Proje sahibinin onayı ve değişiklikleriyle. Push proje sahibinde. |
+
+## Kayıt 032 — 27 Aralık 2026 · 4. oturum, 2. parça, 4. adım: Genel bakış, Olay grupları, Analizler (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Genel bakış (en yüksek riskli gruplar, son analizler), Olay grupları (sayfalı, tekrarlar gizli, `?job=` ile tek analiz), Analizler (satır dökümü, sorunlu satırlar, başarısız analizin nedeni). Onaylı plan ve 3. adımdaki onay ("4. ve 5. adımı testler, ruff ve mypy temizse sormadan commit et"). |
+| Claude Code'un kendi seçtiği | Genel bakışta en çok 5 grup ve 5 analiz, fazlası için bağlantı. Satırdaki kısa izde (karar 7: en çok 6 işaret ve "+N") ilk 3 ve son 3 işaret; aria-label görünen işaretlerin sayısını söyler. "Tekrarlanan analizler gizli" yazısı, `latest_only=false` toplamı daha büyükse görünür (bir ek istek, `limit=1`). Satır kutuları türe göre sıralı (yeni, daha önce kayıtlı, tekrar, çakışan, geçersiz); API satır başına tür vermiyor, sayaçlardan çizilir. Analizler'de sonuç metni ("1 olay grubu, 80,50") her tamamlanmış satır için ayrı istekle, aynı anda en çok 3. Adreste `?job=` varsa o analiz açık gelir, yoksa ilki. Sayfa verisi çizilince `main` öğesine `data-ready` yazılır (açılış süresi ölçümü için). |
+| Doğrulama | Headless Chromium 1440x900 ve 1280x585; 100 satırlık sentetik dosyada (çakışan ve geçersiz satırlı) orantılı şerit, guide'da tek tek kutular ve kesik kenarlı çakışan kutular görüldü. `scripts/ui_check.py` bütün sayfalarda geçti. |
+| Test | `.venv/bin/pytest -m "not slow"` → 1004 passed; ruff, ruff format, mypy temiz. |
+| Commit | Proje sahibinin izniyle sormadan. Push proje sahibinde. |

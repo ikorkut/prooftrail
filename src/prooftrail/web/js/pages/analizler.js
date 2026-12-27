@@ -1,9 +1,253 @@
-// analizler: sayfa içeriği sonraki adımda (4. oturum, 2. parça).
+// Analizler: bütün analizler (tekrarlar dahil); açılınca satır dökümü ve sorunlu satırlar.
+// Satır kutuları en çok 60 satırda tek tek; daha fazlasında orantılı tek şerit (TASARIM §4.4).
 
-import { pageHead, shell } from "../shell.js";
-import { t } from "../sozluk.js";
+import { getJson } from "../api.js";
+import { h, replace, setVar } from "../dom.js";
+import { integer, localDate, score } from "../format.js";
+import { statusLabel } from "../rows.js";
+import { emptySystem, errorState, load, pageHead, shell } from "../shell.js";
+import { errorText, t } from "../sozluk.js";
 
-export function render(root) {
+const PAGE = 50;
+const BOX_LIMIT = 60;
+const ISSUE_PAGE = 20;
+const CONCURRENT = 3;
+const KINDS = [
+  ["new", "new_events", "New"],
+  ["reused", "reused_events", "Reused"],
+  ["duplicate", "duplicate_rows", "Duplicate"],
+  ["conflict", "conflict_rows", "Conflict"],
+  ["invalid", "invalid_rows", "Invalid"],
+];
+
+export function render(root, params) {
   const main = shell(root, "analizler");
-  main.append(pageHead(t("page.analizler.heading"), t("page.analizler.lead")));
+  const wanted = params.get("job");
+  load(
+    main,
+    () => getJson("/analyses", { limit: PAGE }),
+    (data) => {
+      if (data.jobs.length === 0) {
+        main.append(emptySystem());
+        return;
+      }
+      main.append(pageHead(t("page.analizler.heading"), t("page.analizler.lead")));
+      const list = h("section", { class: "job-list", "aria-label": t("analyses.list") });
+      const more = h("div", { class: "list-more" });
+      main.append(list, more);
+      const results = resultLoader();
+      let opened = false;
+      const add = (page) => {
+        for (const job of page.jobs) {
+          const open = wanted ? job.job_id === wanted : !opened;
+          list.append(jobBlock(job, open, results));
+          opened = opened || open;
+        }
+        replace(more);
+        if (page.next_before) {
+          const button = h(
+            "button",
+            {
+              type: "button",
+              class: "btn",
+              on: {
+                click: async () => {
+                  button.disabled = true;
+                  try {
+                    add(await getJson("/analyses", { limit: PAGE, before: page.next_before }));
+                  } catch (failure) {
+                    replace(more, errorState(failure));
+                  }
+                },
+              },
+            },
+            t("analyses.loadMore"),
+          );
+          more.append(button);
+        }
+      };
+      add(data);
+    },
+  );
+}
+
+/** Tamamlanmış analizin sonuç metni ("1 olay grubu, 80,50"); en çok 3 istek aynı anda. */
+function resultLoader() {
+  const queue = [];
+  let running = 0;
+  const next = () => {
+    while (running < CONCURRENT && queue.length) {
+      const [job, node] = queue.shift();
+      running += 1;
+      getJson("/incidents", { job_id: job.job_id, limit: 1, latest_only: false })
+        .then((page) => {
+          if (page.total === 0) node.textContent = t("analyses.noGroup");
+          else {
+            const key = page.total === 1 ? "analyses.oneGroup" : "analyses.manyGroups";
+            node.textContent = t(key, { n: integer(page.total), score: score(page.incidents[0].score) });
+          }
+        })
+        .catch(() => {
+          node.textContent = "";
+        })
+        .finally(() => {
+          running -= 1;
+          next();
+        });
+    }
+  };
+  return (job, node) => {
+    queue.push([job, node]);
+    next();
+  };
+}
+
+function jobBlock(job, open, results) {
+  const file = job.source_file ? job.source_file.filename : job.job_id;
+  const result = h("span", { class: "job-result" });
+  if (job.status === "completed") results(job, result);
+  else if (job.status === "failed") result.textContent = t("analyses.noResult");
+  const panelId = `job-${job.job_id}`;
+  const mark = h("span", { class: "job-mark", "aria-hidden": "true" });
+  const button = h(
+    "button",
+    { type: "button", class: "job-row", "aria-expanded": "false", "aria-controls": panelId },
+    h(
+      "span",
+      { class: "job-name" },
+      h("span", { class: "job-file" }, file),
+      h("span", { class: "job-when" }, localDate(job.created_at)),
+    ),
+    statusLabel(job.status),
+    result,
+    mark,
+  );
+  const panel = h("div", { class: "job-panel", id: panelId, hidden: true });
+  let built = false;
+  const toggle = (state) => {
+    button.setAttribute("aria-expanded", state ? "true" : "false");
+    mark.textContent = state ? "\u2212" : "+";
+    panel.hidden = !state;
+    if (state && !built) {
+      built = true;
+      replace(panel, details(job));
+    }
+  };
+  button.addEventListener("click", () => toggle(button.getAttribute("aria-expanded") !== "true"));
+  toggle(open);
+  return h("div", { class: "job" }, button, panel);
+}
+
+function details(job) {
+  if (job.status === "failed") {
+    const code = job.error && job.error.code ? job.error.code : "other";
+    const text = errorText("jobError", code);
+    return h(
+      "div",
+      { class: "job-failed" },
+      h("h2", {}, text.title),
+      h("p", {}, text.text),
+      job.error && job.error.code ? h("p", { class: "state-code" }, t("analyses.errorCode", { code: job.error.code })) : null,
+      job.error && job.error.detail ? h("p", { class: "state-code" }, job.error.detail) : null,
+      h("a", { class: "btn", href: "/yeni-analiz" }, t("jobError.reupload")),
+    );
+  }
+  if (job.status !== "completed" || !job.counters) {
+    return h("p", { class: "job-pending" }, t("analyses.pending"));
+  }
+  const issues = h("p", { class: "issue-text" });
+  const more = h("div", {});
+  loadIssues(job, issues, more, 0);
+  return h(
+    "div",
+    { class: "job-details" },
+    h("div", { class: "job-rows" }, h("h2", {}, t("analyses.dataRows", { n: integer(job.counters.data_rows) })), rowPicture(job.counters), legend(job.counters)),
+    h(
+      "div",
+      { class: "job-issues" },
+      h("h2", {}, t("analyses.issues")),
+      issues,
+      more,
+      h(
+        "p",
+        { class: "job-link" },
+        h("a", { class: "btn", href: `/olay-gruplari?job=${encodeURIComponent(job.job_id)}` }, t("analyses.openGroups")),
+      ),
+    ),
+  );
+}
+
+/** Satır başına kutu (en çok 60) ya da orantılı şerit; sıfır olmayan pay görünür kalır. */
+function rowPicture(counters) {
+  const total = counters.data_rows;
+  const label = t("analyses.stripLabel", { n: integer(total) });
+  if (total <= BOX_LIMIT) {
+    const boxes = [];
+    for (const [kind, field] of KINDS) {
+      for (let i = 0; i < (counters[field] ?? 0); i += 1) boxes.push(h("span", { class: "row-box", "data-kind": kind }));
+    }
+    return h("div", { class: "row-boxes", role: "img", "aria-label": label }, boxes);
+  }
+  const strip = h("div", { class: "row-strip", role: "img", "aria-label": label });
+  for (const [kind, field] of KINDS) {
+    const n = counters[field] ?? 0;
+    if (!n) continue;
+    const part = h("span", { class: "row-part", "data-kind": kind });
+    setVar(part, "--share", String(n / total));
+    strip.append(part);
+  }
+  return strip;
+}
+
+function legend(counters) {
+  return h(
+    "div",
+    { class: "row-kinds" },
+    KINDS.filter(([, field]) => counters[field]).map(([kind, field, name]) =>
+      h(
+        "span",
+        { class: "legend-item" },
+        h("span", { class: "row-box row-box-small", "data-kind": kind, "aria-hidden": "true" }),
+        t(`analyses.legend${name}`, { n: integer(counters[field]) }),
+      ),
+    ),
+  );
+}
+
+async function loadIssues(job, node, more, offset) {
+  let page;
+  try {
+    page = await getJson(`/analyses/${encodeURIComponent(job.job_id)}/issues`, { limit: ISSUE_PAGE, offset });
+  } catch (failure) {
+    replace(more, errorState(failure));
+    return;
+  }
+  if (page.total === 0) {
+    node.textContent = t("analyses.noIssues");
+    return;
+  }
+  const blocks = [];
+  let line = null;
+  for (const issue of page.issues) {
+    if (issue.line !== line) {
+      line = issue.line;
+      blocks.push(
+        issue.event_id
+          ? t("analyses.issueLine", { line: issue.line, id: issue.event_id })
+          : t("analyses.issueLineNoId", { line: issue.line }),
+      );
+    }
+    blocks.push(issue.field ? `${issue.field.padEnd(10)} ${issue.code}` : issue.code);
+  }
+  node.textContent = (node.textContent ? node.textContent + "\n" : "") + blocks.join("\n");
+  replace(more);
+  if (page.next_offset !== null) {
+    more.append(
+      h(
+        "button",
+        { type: "button", class: "btn btn-small", on: { click: () => loadIssues(job, node, more, page.next_offset) } },
+        t("analyses.moreIssues"),
+      ),
+    );
+  }
 }
