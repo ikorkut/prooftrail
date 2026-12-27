@@ -38,6 +38,8 @@ def build_preview(report: Json) -> Json:
             **_cut("warnings", verification["warnings"]),
             **_cut("invalid_rows", verification["invalid_rows"]),
             **_cut("conflicts", verification["conflicts"]),
+            **_cut("id_reuses", verification["id_reuses"]),  # K-123
+            **_cut("excluded_rows", verification["excluded_rows"]),  # K-123
             "incidents": [_components(verified[no]) for no in top],
             "incident_count": len(verified),
             "relation_count": len(verification["relations"]),

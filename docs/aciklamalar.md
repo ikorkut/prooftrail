@@ -876,3 +876,11 @@ Veritabanı dosyasının yapısı değişti (şema sürümü 2). Eski dosyayla P
 Dosyaya dokunmaz, ne yapılacağını yazar: dosyayı kenara alıp yeniden başlatmak (Docker'da yeni
 bir volume). Taşıma betiği yazılmadı, çünkü henüz bir sürüm yayımlanmadı ve veritabanında
 yalnızca deneme verisi var.
+
+**Raporda (K-123, 3. adım):** Sayaçlara `variant_events` eklendi. Bu, numarası daha önce başka
+içerikle kaydedilmiş yeni olayların sayısıdır ve toplama girmez, çünkü bu olaylar zaten
+`new_events` içinde. Yönetici özeti üç yeni cümle yazabilir: bir kimliğin bu dosyada başka içerikle
+geldiğini, aynı dosyada çakışan kimlikleri ve severity 4 bir satırın analize girmediğini ("Dikkat").
+Kimlik çoksa yalnızca sayı ve ilk 5 kimlik yazılır, tam liste doğrulama bölümündedir. Sorunlar CSV'sinde
+`severity` sütunu ve `id_reuse` satırları var. Raporun ayrı bir şema sürüm numarası yok; bu yüzden
+artırılacak bir sürüm de yoktu.

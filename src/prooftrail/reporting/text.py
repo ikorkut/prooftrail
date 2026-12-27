@@ -122,3 +122,65 @@ def proximity_sentence(other_incident: int, gap_seconds: Decimal) -> str:
         f"Incident {other_incident} ile yakın zamanda oldu ({value(gap_seconds)} sn), "
         "ilişkisi kanıtlanmadı."
     )
+
+
+# --- K-123: ids stored with other content, in-file conflicts, critical rows left out ------------
+
+
+def _ids(event_ids: Sequence[str], total: int) -> str:
+    shown = ", ".join(event_ids)
+    rest = total - len(event_ids)
+    return f"{shown} ve {integer(rest)} tane daha" if rest > 0 else shown
+
+
+def _lines(lines: Sequence[int]) -> str:
+    numbers = [f"{integer(n)}." for n in lines]
+    joined = numbers[0] if len(numbers) == 1 else ", ".join(numbers[:-1]) + " ve " + numbers[-1]
+    return f"{joined} satır"
+
+
+def id_reuse_one(event_id: str) -> str:
+    return (
+        f"{event_id} bu dosyada başka bir içerikle geldi; aynı kimlikle kayıtlı eski olay "
+        "değişmedi, bu analizde dosyadaki kullanıldı."
+    )
+
+
+def id_reuse_many(count: int, first: Sequence[str]) -> str:
+    return (
+        f"{integer(count)} olay kimliği daha önce başka içerikle kaydedilmiş: "
+        f"{_ids(first, count)}. Kayıtlı olaylar değişmedi; bu analizde dosyadakiler kullanıldı. "
+        "Tam liste doğrulama bölümünde."
+    )
+
+
+def conflict_one(event_id: str, lines: Sequence[int]) -> str:
+    return (
+        f"{event_id} bu dosyada farklı içeriklerle geçiyor ({_lines(lines)}); hangisinin doğru "
+        "olduğu bilinmediği için analize girmedi."
+    )
+
+
+def conflict_many(count: int, first: Sequence[str]) -> str:
+    return (
+        f"{integer(count)} olay kimliği bu dosyada farklı içeriklerle geçiyor: "
+        f"{_ids(first, count)}. Hangisinin doğru olduğu bilinmediği için bu satırlar analize "
+        "girmedi. Tam liste doğrulama bölümünde."
+    )
+
+
+def attention_one(event_id: str | None, line: int, conflict: bool) -> str:
+    who = f"{event_id}, {integer(line)}. satır" if event_id else f"{integer(line)}. satır"
+    why = "çakışma yüzünden" if conflict else "başka bir alanı geçersiz olduğu için"
+    return f"Dikkat: severity 4 bir satır ({who}) {why} analize girmedi; sonuç bu olayı içermiyor."
+
+
+def attention_many(count: int, first: Sequence[tuple[str | None, int]]) -> str:
+    items = [
+        f"{event_id} ({integer(line)}. satır)" if event_id else f"{integer(line)}. satır"
+        for event_id, line in first
+    ]
+    return (
+        f"Dikkat: severity 4 olan {integer(count)} satır analize girmedi (çakışma ya da geçersiz "
+        f"alan): {_ids(items, count)}. Sonuç bu olayları içermiyor. Tam liste doğrulama bölümünde."
+    )

@@ -188,19 +188,28 @@ Taslaktır; alan adları 2. oturumda kesinleşir, anlamları değişmez. 2. otur
 
 ### 6.1 Satır sınıflandırma (K-01…K-04, K-27)
 
-Adım 1-2 dosyayla, adım 3-6 dosya + `stored_hashes: Mapping[str, str]` parametresiyle çalışır.
+Adım 1-2 dosyayla, adım 3-6 dosya + `stored_hashes: Mapping[str, Set[str]]` parametresiyle çalışır
+(4. oturumda değişti, K-123: bir kimlik birden çok içerikle kayıtlı olabilir; *önceki tip:*
+`Mapping[str, str]`).
 Sınıflandırıcı veritabanını bilmez; sözlüğü core verir (K-51).
 
 1. Her satır doğrulanır (K-22…K-25, K-50). Geçersizse → `invalid_rows`. Geçersiz satırlar sonraki adımlara girmez.
+   Severity'si 4 okunabilen geçersiz satır ayrıca `excluded_rows`'a yazılır (K-123).
 2. Geçerli satır normalleştirilir (K-50): metinler kırpılır ve Unicode NFC'ye çevrilir; zaman UTC'ye çevrilip
    tek biçimde yazılır: `YYYY-MM-DDTHH:MM:SS.ffffffZ` (her zaman 6 kesir basamağı). Saklama, korelasyon
    ve hash aynı normalize değeri kullanır.
 3. Geçerli satırlar `event_id`'ye göre gruplanır ve her satırın `content_hash`'i hesaplanır (K-44).
-4. Bir grupta birden çok farklı hash varsa → grubun **tüm** satırları `conflict_rows`.
-5. Grup tek bir hash taşıyorsa ve `stored_hashes`'te aynı kimlik **farklı** hash ile varsa → tüm satırlar `conflict_rows`; kayıtlı olay değişmez.
-6. Aksi halde grubun ilk satırı `new_events` ya da (`stored_hashes`'te aynı hash ile varsa) `reused_events` olur; kalan satırlar `duplicate_rows` olur.
+4. Bir grupta birden çok farklı hash varsa → grubun **tüm** satırları `conflict_rows` ve `excluded_rows`
+   (satır, kimlik, severity, actor, asset_id; K-123).
+5. *(4. oturumda değişti, K-123)* Grubun hash'i `stored_hashes`'teki kümede varsa → ilk satır `reused_events`.
+   Yoksa → ilk satır `new_events`; kimlik başka içerikle kayıtlıysa ayrıca `id_reuses`'a yazılır
+   ve yeni içerik ikinci bir olay olarak saklanır; kayıtlı olay değişmez.
+   *Önceki metin: "Grup tek bir hash taşıyorsa ve `stored_hashes`'te aynı kimlik farklı hash ile varsa →
+   tüm satırlar `conflict_rows`; kayıtlı olay değişmez."*
+6. Grubun kalan satırları `duplicate_rows` olur.
 
-Sonuç satır sırasından bağımsızdır (T-13).
+Sonuç satır sırasından bağımsızdır (T-13). Analiz, veritabanında daha önce ne olduğundan
+bağımsızdır (T-55, K-123); yalnızca sayaçlar (yeni / yeniden kullanılan) geçmişe bağlıdır.
 
 ### 6.2 Pencereler ve FailedLoginBurst (K-06, K-28)
 
@@ -382,6 +391,11 @@ K-111'de. Aşağıdaki maddeler geçerlidir; OBSERVED/INFERRED/UNKNOWN teknik an
   birleşimi, tekrarlar atılmış ve sıralı).
 - JSON: `summary` (sayaçlar, uyarılar, çevrilen zaman damgası sayısı), `versions` (K-05),
   `invalid_rows`, `conflicts`, `incidents[]` (bulgular, kanıtlar, döküm).
+  *(4. oturumda eklendi, K-123)* Sayaçlarda `variant_events` (toplama girmez); doğrulamada tam
+  `id_reuses` ve `excluded_rows` listeleri; yönetici özetinde `id_reuses` ve `attention`
+  (sayı + ilk 5) ile çakışma, kimlik yeniden kullanımı ve "Dikkat" cümleleri. issues CSV'sine
+  `severity` sütunu ve `id_reuse` satırları eklendi. Raporun ayrı bir şema sürümü yoktur;
+  sürüm alanları `rule_set_version` ve `risk_model_version`'dır (K-05).
 - CSV: *(3. oturumda değişti, K-116)* beş tablo: summary, findings, evidence, relations, issues.
   *Önceki metin:* tek dosya, `record_type ∈ {summary, incident, finding, relation, invalid_row, conflict}`
   (K-41, v0.4). `incident` satırı: incident no, başlangıç, bitiş, süre, olay sayısı, puan, seviye.

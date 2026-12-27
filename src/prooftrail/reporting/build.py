@@ -16,6 +16,7 @@ from prooftrail.domain import (
     ComponentEvidence,
     ComponentLevels,
     Event,
+    ExcludedRow,
     FindingRelation,
     Incident,
     IncidentRisk,
@@ -32,6 +33,7 @@ from prooftrail.reporting import text as t
 LIST_LIMIT = 20  # lines per list in the technical analysis
 TOP_INCIDENTS = 5  # incidents in the executive summary
 TOP_DESCRIPTIONS = 5  # distinct finding descriptions per incident in the executive summary
+SHOWN_IDS = 5  # K-123: ids named in the executive summary; the full list is in verification
 LEVEL_ORDER = (RiskLevel.HIGH, RiskLevel.MEDIUM, RiskLevel.LOW)
 _ZERO = Decimal(0)
 
@@ -125,6 +127,8 @@ class _View:
             "duplicate_rows": c.duplicate_rows,
             "invalid_rows": c.invalid_rows,
             "conflict_rows": c.conflict_rows,
+            # K-123: new events whose id was stored with other content; not part of the sum
+            "variant_events": len(self.data.id_reuses),
         }
 
     def by_level(self) -> Json:
@@ -149,6 +153,9 @@ class _View:
             f"{t.integer(counters['invalid_rows'])} geçersiz satır, "
             f"{t.integer(counters['conflict_rows'])} çakışan satır.",
             *self.warning_lines(),
+            *self.id_reuse_lines(),
+            *self.conflict_lines(),
+            *self.attention_lines(),
         ]
         top_items: list[Json] = []
         if highest is None:
@@ -206,6 +213,14 @@ class _View:
             "highest_level": str(highest.level) if highest else None,
             "top_incidents": top_items,
             "to_verify": to_verify,
+            "id_reuses": {
+                "count": len(self.data.id_reuses),
+                "first": [r.event_id for r in self.data.id_reuses[:SHOWN_IDS]],
+            },
+            "attention": {
+                "count": len(self.critical()),
+                "first": [_excluded(r) for r in self.critical()[:SHOWN_IDS]],
+            },
             "text": lines,
         }
 
@@ -219,6 +234,41 @@ class _View:
                 f"Tanınmayan {t.integer(codes[WarningCode.EXTRA_FIELD])} alan yok sayıldı."
             )
         return lines
+
+    def critical(self) -> list[Any]:
+        """K-123: severity 4 rows left out of the analysis (conflict or invalid), by line."""
+        return [r for r in self.data.excluded_rows if r.severity == MAX_SEVERITY]
+
+    def id_reuse_lines(self) -> list[str]:
+        reuses = self.data.id_reuses
+        if not reuses:
+            return []
+        if len(reuses) == 1:
+            return [t.id_reuse_one(reuses[0].event_id)]
+        return [t.id_reuse_many(len(reuses), [r.event_id for r in reuses[:SHOWN_IDS]])]
+
+    def conflict_lines(self) -> list[str]:
+        lines_of: dict[str, list[int]] = {}
+        for r in self.data.excluded_rows:
+            if r.code is RowIssueCode.ID_CONFLICT and r.event_id is not None:
+                lines_of.setdefault(r.event_id, []).append(r.line)
+        if not lines_of:
+            return []
+        if len(lines_of) == 1:
+            ((event_id, lines),) = lines_of.items()
+            return [t.conflict_one(event_id, lines)]
+        return [t.conflict_many(len(lines_of), list(lines_of)[:SHOWN_IDS])]
+
+    def attention_lines(self) -> list[str]:
+        critical = self.critical()
+        if not critical:
+            return []
+        if len(critical) == 1:
+            row = critical[0]
+            return [t.attention_one(row.event_id, row.line, row.code is RowIssueCode.ID_CONFLICT)]
+        return [
+            t.attention_many(len(critical), [(r.event_id, r.line) for r in critical[:SHOWN_IDS]])
+        ]
 
     # --- 2. technical analysis ---------------------------------------------------------------
 
@@ -365,6 +415,9 @@ class _View:
                 for i in data.row_issues
                 if i.code is RowIssueCode.ID_CONFLICT
             ],
+            # K-123: the full lists; the summary shows the count and the first ids
+            "id_reuses": [{"line": r.line, "event_id": r.event_id} for r in data.id_reuses],
+            "excluded_rows": [_excluded(r) for r in data.excluded_rows],
             "incidents": [self.verified_incident(no) for no in self.numbers],
             "relations": self.relations(),
         }
@@ -451,6 +504,17 @@ class _View:
                 for w in finding.windows
             ],
         }
+
+
+def _excluded(row: ExcludedRow) -> Json:
+    return {
+        "line": row.line,
+        "event_id": row.event_id,
+        "code": str(row.code),
+        "severity": row.severity,
+        "actor": row.actor,
+        "asset_id": row.asset_id,
+    }
 
 
 def _utc_or_none(moment: datetime | None) -> str | None:

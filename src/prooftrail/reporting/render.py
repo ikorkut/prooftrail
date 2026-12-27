@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
-from prooftrail.domain import CsvTable
+from prooftrail.domain import CsvTable, WarningCode
 
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
@@ -37,7 +37,7 @@ COLUMNS: dict[CsvTable, tuple[str, ...]] = {
         "job_id", "relation_no", "incident_a", "incident_b", "finding_a", "finding_b",
         "relation_type", "merges", "gap_seconds", "shared_event_id",
     ),
-    CsvTable.ISSUES: ("job_id", "kind", "line", "event_id", "field", "code"),
+    CsvTable.ISSUES: ("job_id", "kind", "line", "event_id", "field", "code", "severity"),
 }  # fmt: skip
 
 type Row = dict[str, object]
@@ -185,13 +185,18 @@ def _relations(report: dict[str, Any]) -> Iterator[Row]:
 
 
 def _issues(report: dict[str, Any]) -> Iterator[Row]:
+    """K-123: ``severity`` is filled for the rows left out that kept it (conflicts, and invalid
+    rows whose severity reads as 4); ``id_reuse`` rows name ids stored with other content."""
     verification = report["verification"]
+    severity = {r["line"]: r["severity"] for r in verification["excluded_rows"]}
     for issue in verification["invalid_rows"]:
-        yield {"kind": "invalid_row", **issue}
+        yield {"kind": "invalid_row", **issue, "severity": severity.get(issue["line"])}
     for issue in verification["conflicts"]:
-        yield {"kind": "conflict", **issue}
+        yield {"kind": "conflict", **issue, "severity": severity.get(issue["line"])}
     for warning in verification["warnings"]:
         yield {"kind": "warning", "field": warning["field"], "code": warning["code"]}
+    for reuse in verification["id_reuses"]:
+        yield {"kind": "id_reuse", **reuse, "code": str(WarningCode.ID_REUSED_DIFFERENT_CONTENT)}
 
 
 _TABLES = {

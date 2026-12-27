@@ -16,6 +16,7 @@
 <job_id>,duplicate_rows,0
 <job_id>,invalid_rows,0
 <job_id>,conflict_rows,0
+<job_id>,variant_events,0
 <job_id>,converted_timestamp_count,0
 <job_id>,incident_count,1
 <job_id>,incidents_high,1

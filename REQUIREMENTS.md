@@ -85,7 +85,7 @@ Her satır tam olarak bir sayaca girer. Sayaçların toplamı veri satırı say�
 | `reused_events` | Veritabanında aynı kimlik ve aynı içerikle zaten bulunan olay (K-02) |
 | `duplicate_rows` | Aynı dosyada, aynı kimlik ve aynı içerikle gelen fazladan kopya |
 | `invalid_rows` | Kurala uymayan satır (K-04) |
-| `conflict_rows` | Aynı kimlik, farklı içerik (K-03). Dosya içinde çakışma varsa o kimliğin bütün geçerli satırları buraya girer (K-27) |
+| `conflict_rows` | Aynı dosyada aynı kimlik, farklı içerik (K-03, K-123). O kimliğin bütün geçerli satırları buraya girer (K-27). Başka dosyada kayıtlı kimliğin farklı içeriği çakışma değil, yeni olaydır |
 
 Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 

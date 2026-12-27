@@ -14,7 +14,8 @@
       "reused_events": 0,
       "duplicate_rows": 0,
       "invalid_rows": 0,
-      "conflict_rows": 0
+      "conflict_rows": 0,
+      "variant_events": 0
     },
     "incident_count": 1,
     "incidents_by_level": {
@@ -46,6 +47,14 @@
       "Denemelerin kasıtlı mı, unutulan bir parola yüzünden mi olduğu bilinmiyor.",
       "Denemelerin kaynağı (IP, cihaz) veride yok."
     ],
+    "id_reuses": {
+      "count": 0,
+      "first": []
+    },
+    "attention": {
+      "count": 0,
+      "first": []
+    },
     "text": [
       "İncelenecek 1 olay grubu bulundu: 1 yüksek, 0 orta, 0 düşük risk.",
       "En yüksek risk puanı 80,50 (yüksek).",
@@ -122,12 +131,15 @@
       "reused_events": 0,
       "duplicate_rows": 0,
       "invalid_rows": 0,
-      "conflict_rows": 0
+      "conflict_rows": 0,
+      "variant_events": 0
     },
     "converted_timestamp_count": 0,
     "warnings": [],
     "invalid_rows": [],
     "conflicts": [],
+    "id_reuses": [],
+    "excluded_rows": [],
     "incidents": [
       {
         "incident_no": 1,

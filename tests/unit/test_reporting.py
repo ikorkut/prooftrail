@@ -194,8 +194,16 @@ def test_layers_and_csv_agree_for_every_fixture(db: Database, uploads: list[Any]
         assert Counter(r["kind"] for r in issues) == Counter(
             {"invalid_row": len(verification["invalid_rows"]),
              "conflict": len(verification["conflicts"]),
-             "warning": len(verification["warnings"])}
+             "warning": len(verification["warnings"]),
+             "id_reuse": len(verification["id_reuses"])}  # K-123
         ) - Counter()  # fmt: skip
+        # K-123: the full lists in verification, the count and first ids in the summary
+        assert executive["id_reuses"]["count"] == len(verification["id_reuses"])
+        assert executive["id_reuses"]["first"] == [
+            r["event_id"] for r in verification["id_reuses"][:5]
+        ]
+        critical = [r for r in verification["excluded_rows"] if r["severity"] == 4]
+        assert executive["attention"] == {"count": len(critical), "first": critical[:5]}
         for data in tables.values():
             assert masked(db, data, job_id).count(b"<job_id>") == data.count(b"\r\n") - 1
 

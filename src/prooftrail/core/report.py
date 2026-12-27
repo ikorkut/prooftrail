@@ -43,6 +43,8 @@ def report_input(db: Database, record: JobRecord) -> ReportInput:
             )
             for risk in stored.risk.incidents
         ),
+        id_reuses=batch.id_reuses,
+        excluded_rows=batch.excluded_rows,
     )
 
 

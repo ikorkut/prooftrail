@@ -532,3 +532,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Mesaj | Eski şema mesajı (proje sahibinin isteği): dosya silinmez ve değiştirilmez; dosyanın tam yolu, `mkdir … && mv …` örneği ve Docker için eski volume'u silmeden yeni volume'la başlatma (`-v prooftrail-data-yeni:/data`). Testi genişletildi. |
 | Test | `.venv/bin/pytest -m "not slow"` → hepsi geçti; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 040 — 27 Aralık 2026 · 4. oturum, 3. parça: K-123, 3. adım: rapor (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Yapılan | `ReportInput`'a `id_reuses` ve `excluded_rows` eklendi (core, kayıttaki batch'ten okur). Sayaçlara `variant_events` eklendi; toplama girmez. Yönetici özetinde `id_reuses` ve `attention` (sayı + ilk 5) var; üç cümle türü yazılır: başka içerikle gelen kimlik, dosya içi çakışma, "Dikkat" (çakışma ya da başka alanı geçersiz olduğu için girmeyen severity 4 satır). Kimlik birden fazlaysa sayı, ilk 5 kimlik ve "ve N tane daha" yazılır. Doğrulamada tam `id_reuses` ve `excluded_rows` listeleri var. issues CSV'sine `severity` sütunu ve `id_reuse` satırları eklendi (kod `ID_REUSED_DIFFERENT_CONTENT`). Web önizlemesine iki liste, en çok 20 öğe ve tam sayıyla eklendi. ARCHITECTURE §6.1 (5. adım eski metniyle) ve §6.7 ile REQUIREMENTS `conflict_rows` tanımı güncellendi. |
+| Rapor şema sürümü | Raporda ayrı bir şema sürümü yok (yalnızca `rule_set_version`, `risk_model_version`); artırılacak sürüm bulunmadı. Proje sahibine bildirilecek. |
+| Golden dosyalar (`t04_e01_e04`) | Yalnızca yeni alanlar değişti. report.json'a `counters.variant_events` = 0 (iki yerde), `executive_summary.id_reuses` / `attention` = {count 0, first []}, `verification.id_reuses` / `excluded_rows` = [] eklendi. summary.csv'ye bir satır (`variant_events,0`) eklendi. issues.csv'nin başlığına `severity` eklendi (dosyada veri satırı yok). findings, evidence, relations CSV'leri bayt bayt aynı. Bulgular, puan (80,50), dataset_hash ve config_hash değişmedi. |
+| Testler | `test_layers_and_csv_agree_for_every_fixture` artık `id_reuse` satırlarını ve özetle doğrulamanın tutarlılığını da denetliyor. Yeni dosya `tests/unit/test_excluded_rows.py` (T-57): dosya içi kritik çakışma (iki satır, severity 4 ve 2; cümle, Dikkat, CSV severity'si); geçersiz zaman damgalı severity 4 satır Dikkat alır, severity 7 almaz; sekiz kimlik başka içerikle geldiğinde sayı, ilk beşi ve tam liste; tek kimlik tek cümle. |
+| Test | pytest (yavaş test hariç) hepsi geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

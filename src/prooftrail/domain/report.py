@@ -7,7 +7,7 @@ from enum import StrEnum
 from prooftrail.domain.codes import FileFormat, RiskLevel
 from prooftrail.domain.correlation import CorrelationResult
 from prooftrail.domain.events import Event
-from prooftrail.domain.imports import Counters, ImportWarning, RowIssue
+from prooftrail.domain.imports import Counters, ExcludedRow, IdReuse, ImportWarning, RowIssue
 from prooftrail.domain.risk import RiskResult
 
 
@@ -60,3 +60,5 @@ class ReportInput:
     window_counts: tuple[int, ...]  # [k - 1] for finding number k
     windows_truncated: tuple[bool, ...]
     levels_without: tuple[ComponentLevels, ...]  # [k - 1] for incident number k
+    id_reuses: tuple[IdReuse, ...] = ()  # K-123: ids stored with other content
+    excluded_rows: tuple[ExcludedRow, ...] = ()  # K-123: conflicts and critical invalid rows
