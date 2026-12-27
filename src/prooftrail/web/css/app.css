@@ -1,0 +1,371 @@
+/* ProofTrail arayüzü: Cinematic Archive (arayuz-tasarim/TASARIM.md).
+   Satır içi stil yok (CSP style-src 'self'); değişen değerler JS'te CSSOM ile verilir. */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/static/fonts/InstrumentSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/static/fonts/InstrumentSans-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/static/fonts/InstrumentSans-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/static/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/static/fonts/JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  color-scheme: dark;
+  /* TASARIM §2 */
+  --bg: #17181a;
+  --nav-bg: #121315;
+  --surface: #202122;
+  --line: #34332f;
+  --line-strong: #57513f;
+  --text: #ede6d6;
+  --text-2: #c9c1b0;
+  --muted: #a8a194;
+  --amber: #d2a24c;
+  --amber-light: #e2bd74;
+  --light: #e9be6b;
+  --teal: #82b8b1;
+  --teal-fill: #5f9e98;
+  --red: #de8175;
+  --red-fill: #a23f35;
+  /* kaynak/ dosyalarındaki ara tonlar */
+  --surface-2: #232322;
+  --surface-bar: #1e1f20;
+  --stage: #131416;
+  --nav-line: #2c2c2a;
+  --nav-active: #1f1f1e;
+  --nav-foot: #918a7c;
+  --link: #b9b1a1;
+  --body: #d6cebe;
+  --rule: #3a3934;
+  --rule-2: #45423a;
+  --edge: #4a463b;
+  --button-line: #4a4840;
+  --amber-line: #8a6c35;
+  --pressed-bg: #2b261b;
+  --pressed-text: #f0d59c;
+  --trail-line: #a98342;
+  --finding-line: #6f6a5e;
+  --tick: #6e695e;
+  --grey: #8e8778;
+  --grey-fill: #4a463d;
+  --diamond-line: #c0564a;
+  --row-hover: #1f1e1b;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+body {
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--text);
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+a,
+button {
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.mono {
+  font-family: var(--mono);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- sayfa geçişi (yalnız CSS, kısa solma) ------------------------------------------------ */
+
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.16s;
+}
+::view-transition-group(nav) {
+  animation: none;
+}
+.nav {
+  view-transition-name: nav;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* --- iskelet: menü ve içerik ---------------------------------------------------------------- */
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--bg);
+}
+
+.nav {
+  flex: 1 1 248px;
+  padding: 36px 28px 28px;
+  background: var(--nav-bg);
+  border-right: 1px solid var(--nav-line);
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+.brand-name {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.brand-motto {
+  font-size: 14px;
+  color: var(--muted);
+}
+.nav-new {
+  display: block;
+  padding: 11px 16px;
+  border: 1px solid var(--amber-line);
+  color: var(--amber-light);
+  font-weight: 500;
+}
+.nav-new:hover {
+  color: var(--pressed-text);
+  box-shadow: 0 0 0 1px var(--amber-line), 0 0 18px rgba(210, 162, 76, 0.16);
+}
+.nav-links {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+}
+.nav-links a {
+  padding: 10px 14px;
+}
+.nav-links a:hover {
+  box-shadow: inset 2px 0 0 var(--amber);
+}
+.nav-links a[aria-current="page"] {
+  color: var(--text);
+  background: var(--nav-active);
+  box-shadow: inset 2px 0 0 var(--amber);
+}
+.nav-foot {
+  margin-top: auto;
+  font: 400 12px/1.7 var(--mono);
+  color: var(--nav-foot);
+}
+
+.main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: 40px clamp(20px, 4.4vw, 64px) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  background: radial-gradient(
+    760px 440px at var(--lamp-x, 70%) var(--lamp-y, 330px),
+    rgba(210, 162, 76, var(--lamp-alpha, 0.14)),
+    rgba(210, 162, 76, 0)
+  );
+}
+.main[data-page="genel-bakis"],
+.main[data-page="olay-gruplari"] {
+  --lamp-x: 12%;
+  --lamp-y: 150px;
+  gap: 44px;
+  padding-bottom: 56px;
+}
+.main[data-page="analizler"] {
+  --lamp-x: 70%;
+  --lamp-y: 330px;
+}
+.main[data-page="bulgular"] {
+  --lamp-x: 72%;
+  --lamp-y: 380px;
+}
+.main[data-page="raporlar"] {
+  --lamp-x: 40%;
+  --lamp-y: 420px;
+  --lamp-alpha: 0.16;
+}
+.main[data-page="ayarlar"] {
+  --lamp-x: 22%;
+  --lamp-y: 180px;
+}
+
+.page-head {
+  padding-top: 28px;
+}
+.page-head h1,
+.title {
+  margin: 0;
+  max-width: 18em;
+  font-size: clamp(30px, 3.1vw, 44px);
+  line-height: 1.14;
+  font-weight: 500;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.main[data-page="genel-bakis"] .page-head h1,
+.main[data-page="olay-gruplari"] .page-head h1 {
+  max-width: 17em;
+}
+.lead {
+  margin: 14px 0 0;
+  max-width: 38em;
+  font-size: 18px;
+  color: var(--text-2);
+}
+.lead .mono {
+  font-size: 16px;
+}
+
+/* --- düğmeler ----------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--amber-line);
+  background: transparent;
+  color: var(--amber-light);
+  font-weight: 500;
+}
+.btn:hover {
+  color: var(--pressed-text);
+  box-shadow: 0 0 0 1px var(--amber-line), 0 0 18px rgba(210, 162, 76, 0.16);
+}
+.btn-solid {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--bg);
+  font-weight: 600;
+}
+.btn-solid:hover {
+  color: var(--bg);
+  background: var(--amber-light);
+}
+.opt {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--button-line);
+  background: transparent;
+  color: var(--body);
+  font-size: 15px;
+}
+.opt:hover {
+  box-shadow: 0 0 0 1px var(--amber-line), 0 0 18px rgba(210, 162, 76, 0.16);
+}
+.opt[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: var(--pressed-bg);
+  color: var(--pressed-text);
+}
+
+/* --- durumlar: yükleniyor, boş, hata ----------------------------------------------------- */
+
+.state {
+  max-width: 44em;
+  padding: 26px 30px 28px;
+  background: var(--surface);
+}
+.state h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.state p {
+  margin: 0 0 14px;
+  color: var(--body);
+}
+.state .state-code {
+  margin: 0 0 20px;
+  font: 400 14px var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.state-error h2 {
+  color: var(--red);
+}
+.state > :last-child {
+  margin-bottom: 0;
+}
+.loading {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.loading[hidden] {
+  display: none;
+}

@@ -26,6 +26,7 @@ from starlette.responses import Response
 from prooftrail.api.errors import JSON_TYPE, ApiCode, ApiError, error_response
 from prooftrail.api.guard import Guard
 from prooftrail.api.upload import MIB, receive_upload
+from prooftrail.api.web import add_web_routes
 from prooftrail.core import (
     Application,
     CsvTable,
@@ -364,5 +365,6 @@ def create_app(application: Application) -> FastAPI:
     def get_settings() -> Response:
         return json_response(browse.settings())
 
+    add_web_routes(app)  # the local web interface (K-122)
     log_event(_log, logging.INFO, "api_ready")
     return app

@@ -1,0 +1,115 @@
+"""Static checks of the web interface's files (K-122, TASARIM §6, §7).
+
+* No HTML-parsing sinks (``innerHTML`` and the like), no ``eval``, no inline event handlers,
+  no inline styles or scripts: untrusted text is written only with ``textContent``.
+* Nothing is loaded from another address: no ``http://`` or ``https://`` in HTML, CSS or JS.
+* Every user-facing text is in the dictionary (``sozluk.js``): other modules hold no Turkish
+  letters in string literals.
+* Fonts are present as woff2 with their licenses and source note.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from prooftrail.api.web import web_root
+
+ROOT = Path(str(web_root()))
+CODE = sorted(p for p in ROOT.rglob("*") if p.suffix in {".html", ".css", ".js"})
+SCRIPTS = [p for p in CODE if p.suffix == ".js"]
+DICTIONARY = ROOT / "js" / "sozluk.js"
+
+FORBIDDEN_JS = [
+    r"\.innerHTML\b",
+    r"\.outerHTML\b",
+    r"insertAdjacentHTML",
+    r"document\.write",
+    r"\beval\s*\(",
+    r"new\s+Function\b",
+    r"\bsetTimeout\s*\(\s*['\"`]",
+    r"\bsetInterval\s*\(\s*['\"`]",
+    r"createContextualFragment",
+    r"DOMParser",
+    r"\.srcdoc\b",
+    r"setAttribute\(\s*['\"](on\w+|style)['\"]",
+    r"\.style\.cssText",
+    r"javascript:",
+    r"\bimport\s*\(",  # no dynamic import: every module is listed statically
+]
+
+
+def rel(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
+
+def test_files_exist() -> None:
+    names = {rel(p) for p in CODE}
+    assert {"app.html", "css/app.css", "js/main.js", "js/dom.js", "js/sozluk.js"} <= names
+
+
+@pytest.mark.parametrize("path", SCRIPTS, ids=rel)
+def test_no_html_sinks_or_eval(path: Path) -> None:
+    text = path.read_text("utf-8")
+    found = [pattern for pattern in FORBIDDEN_JS if re.search(pattern, text)]
+    assert not found, found
+
+
+@pytest.mark.parametrize("path", CODE, ids=rel)
+def test_no_external_address(path: Path) -> None:
+    assert not re.search(r"https?://", path.read_text("utf-8"), re.IGNORECASE)
+
+
+def test_shell_has_no_inline_script_style_or_handler() -> None:
+    html = (ROOT / "app.html").read_text("utf-8")
+    assert not re.search(r"\sstyle\s*=", html, re.IGNORECASE)
+    assert not re.search(r"\son\w+\s*=", html, re.IGNORECASE)
+    assert not re.search(r"<style", html, re.IGNORECASE)
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, re.IGNORECASE | re.DOTALL)
+    assert scripts, "the shell loads its module"
+    for attributes, body in scripts:
+        assert body.strip() == "", "inline script"
+        assert re.search(r'src="/static/', attributes)
+    for href in re.findall(r'(?:href|src)="([^"]+)"', html):
+        assert href.startswith("/static/"), href
+
+
+def test_dom_helper_refuses_handlers_and_style() -> None:
+    dom = (ROOT / "js" / "dom.js").read_text("utf-8")
+    allowed = re.search(r"ALLOWED_ATTRIBUTES = new Set\(\[(.*?)\]\)", dom, re.DOTALL)
+    assert allowed is not None
+    names = re.findall(r'"([^"]+)"', allowed.group(1))
+    assert names and not [n for n in names if n.startswith("on") or n in {"style", "srcdoc"}]
+
+
+TURKISH = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+STRING = re.compile(r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
+
+
+@pytest.mark.parametrize("path", [p for p in SCRIPTS if p != DICTIONARY], ids=rel)
+def test_texts_live_in_the_dictionary(path: Path) -> None:
+    code = COMMENT.sub("", path.read_text("utf-8"))
+    texts = [s for s in STRING.findall(code) if TURKISH.search(s)]
+    assert not texts, texts
+
+
+def test_fonts_and_licenses() -> None:
+    fonts = ROOT / "fonts"
+    woff2 = sorted(p.name for p in fonts.glob("*.woff2"))
+    assert woff2 == [
+        "InstrumentSans-Medium.woff2",
+        "InstrumentSans-Regular.woff2",
+        "InstrumentSans-SemiBold.woff2",
+        "JetBrainsMono-Medium.woff2",
+        "JetBrainsMono-Regular.woff2",
+    ]
+    for name in woff2:
+        assert (fonts / name).read_bytes()[:4] == b"wOF2"
+    for license_name in ("OFL-InstrumentSans.txt", "OFL-JetBrainsMono.txt"):
+        assert "SIL OPEN FONT LICENSE Version 1.1" in (fonts / license_name).read_text("utf-8")
+    source = (fonts / "KAYNAK.txt").read_text("utf-8")
+    import hashlib
+
+    for name in woff2:
+        assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() in source, name

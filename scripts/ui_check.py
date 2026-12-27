@@ -1,0 +1,199 @@
+"""Browser check of the web interface (K-122): CSP really applied, untrusted text never code.
+
+Runs locally with headless Chromium (``--dump-dom``); it is not part of pytest or CI, like
+``docker_check.sh``. A temporary database and a live server (the real uvicorn configuration
+and the real application with its Guard) are started in this process.
+
+1. CSP probe. A page added only here, served through the same Guard, holds an inline script,
+   an inline ``onerror`` handler, an inline ``style`` attribute and a script from another
+   address. Expected: none of them runs or applies; the same-origin script does run.
+2. Untrusted text. A file named ``<img src=x onerror=…>.csv`` with such text as actor and
+   asset is analysed; every page is opened. Expected: the document title is unchanged by any
+   payload, the DOM holds no element the payload would create, and the text is shown as text.
+
+Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH]
+Exit code 0 when every check passes.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from starlette.responses import Response
+
+from prooftrail.api.server import uvicorn_config
+from prooftrail.config import parse_config
+from prooftrail.core.startup import start_application
+
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 18765
+BASE = f"http://127.0.0.1:{PORT}"
+MARK = "PWNED"
+
+PROBE_HTML = f"""<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>CSP-OK</title>
+<script>document.title = "{MARK}-inline";</script>
+<script src="http://127.0.0.2:9/x.js"></script>
+<script src="/csp-probe.js"></script>
+</head><body>
+<p id="styled" style="color: rgb(255, 0, 0)">metin</p>
+<img src="/nothing.png" onerror="document.title = '{MARK}-onerror'">
+</body></html>
+"""
+PROBE_JS = """
+document.addEventListener("DOMContentLoaded", () => {
+  const color = getComputedStyle(document.getElementById("styled")).color;
+  document.body.dataset.selfScript = "ran";
+  document.body.dataset.inlineColor = color;
+});
+"""
+
+NAME = f"<img src=x onerror=\"document.title='{MARK}-name'\">.csv"
+ACTOR = f"<img src=x onerror=document.title='{MARK}-actor'>"
+ASSET = f"<script>document.title='{MARK}-asset'</script>"
+EVENT = "<b>login_failed</b>"
+
+
+def config_text(db_path: Path) -> str:
+    text = (ROOT / "config.toml").read_text(encoding="utf-8")
+    text = text.replace('"sqlite:///./data/prooftrail.db"', f'"sqlite:///{db_path}"', 1)
+    return text.replace("port = 8000", f"port = {PORT}", 1)
+
+
+def dump(chromium: str, profile: Path, url: str) -> str:
+    result = subprocess.run(
+        [
+            chromium,
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            f"--user-data-dir={profile}",
+            "--virtual-time-budget=6000",
+            "--dump-dom",
+            url,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=90,
+        check=True,
+    )
+    return result.stdout
+
+
+def upload(name: str, data: bytes) -> str:
+    boundary = "uicheckboundary"
+    body = (
+        (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+            "Content-Type: text/csv\r\n\r\n"
+        ).encode()
+        + data
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
+    request = urllib.request.Request(
+        f"{BASE}/api/v1/analyses",
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        job_id: str = json.load(response)["job_id"]
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        with urllib.request.urlopen(f"{BASE}/api/v1/analyses/{job_id}", timeout=10) as response:
+            if json.load(response)["status"] in ("completed", "failed"):
+                return job_id
+        time.sleep(0.2)
+    raise SystemExit("analysis did not finish")
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    chromium = args[args.index("--chromium") + 1] if "--chromium" in args else None
+    chromium = chromium or shutil.which("chromium") or shutil.which("google-chrome")
+    if chromium is None:
+        print("chromium not found")
+        return 2
+    failures: list[str] = []
+
+    def check(label: str, ok: bool) -> None:
+        print(("ok    " if ok else "FAIL  ") + label)
+        if not ok:
+            failures.append(label)
+
+    with tempfile.TemporaryDirectory(prefix="prooftrail-ui-check-") as tmp:
+        folder = Path(tmp)
+        application = start_application(parse_config(config_text(folder / "prooftrail.db")))
+        config = uvicorn_config(application)
+        app = config.app
+        assert isinstance(app, FastAPI)
+
+        async def probe() -> Response:
+            return Response(PROBE_HTML, media_type="text/html; charset=utf-8")
+
+        async def probe_js() -> Response:
+            return Response(PROBE_JS, media_type="text/javascript; charset=utf-8")
+
+        app.add_api_route("/csp-probe", probe, methods=["GET"])
+        app.add_api_route("/csp-probe.js", probe_js, methods=["GET"])
+        server = uvicorn.Server(config)
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        while not server.started:
+            time.sleep(0.05)
+        try:
+            profile = folder / "chromium"
+            # 1. CSP probe
+            with urllib.request.urlopen(f"{BASE}/csp-probe", timeout=10) as response:
+                csp = response.headers.get("content-security-policy", "")
+            check("probe page carries the CSP header", "script-src 'self'" in csp)
+            dom = dump(chromium, profile, f"{BASE}/csp-probe")
+            check("inline script and onerror did not run", "<title>CSP-OK</title>" in dom)
+            check("same-origin script ran", 'data-self-script="ran"' in dom)
+            check(
+                "inline style attribute was not applied",
+                "rgb(255, 0, 0)" not in dom.split("<body")[1].split(">")[0],
+            )
+            # 2. untrusted text on every page
+            rows = "".join(
+                f"E{i},2026-01-01T10:0{i}:00Z,auth,{ASSET},{EVENT},{4 if i == 3 else 2},{ACTOR}\n"
+                for i in range(4)
+            )
+            header = "event_id,timestamp,source,asset_id,event_type,severity,actor\n"
+            job_id = upload(NAME, (header + rows).encode())
+            pages = [
+                "/",
+                "/analizler",
+                "/olay-gruplari",
+                f"/olay-grubu?job={job_id}&no=1",
+                f"/bulgular?job={job_id}",
+                f"/raporlar?job={job_id}",
+                "/ayarlar",
+                "/yeni-analiz",
+            ]
+            for page in pages:
+                dom = dump(chromium, profile, BASE + page)
+                body = dom.split("<body", 1)[1] if "<body" in dom else ""
+                check(f"{page}: page rendered", 'id="app"' in dom and "<main" in dom)
+                check(f"{page}: no payload ran", MARK not in dom.split("</title>")[0])
+                check(f"{page}: no payload element", "<img" not in body and "<b>" not in body)
+                if "&lt;img" in body or "&lt;script" in body:
+                    print(f"      {page}: payload shown as text")
+        finally:
+            server.should_exit = True
+            thread.join(10)
+            application.shutdown()
+    print("all checks passed" if not failures else f"{len(failures)} check(s) failed")
+    return 0 if not failures else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

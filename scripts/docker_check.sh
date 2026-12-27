@@ -123,6 +123,12 @@ check "JSON report" "highest score $(json 'd["executive_summary"]["highest_score
 check "CSV report" "evidence table" bash -c \
     "curl -fs 'http://127.0.0.1:$ALT_PORT$API/analyses/$guide/report?format=csv&table=evidence' | head -c 40 | grep -q 'job_id,incident_no'"
 
+check "web interface in the image" "page, module, font, sample file (K-122)" bash -c \
+    "curl -fs -D - -o /dev/null 'http://127.0.0.1:$ALT_PORT/' | grep -qi '^content-security-policy: default-src' \
+     && curl -fs -o /dev/null 'http://127.0.0.1:$ALT_PORT/static/js/main.js' \
+     && curl -fs 'http://127.0.0.1:$ALT_PORT/static/fonts/InstrumentSans-Regular.woff2' | head -c 4 | grep -q wOF2 \
+     && curl -fs -o /dev/null 'http://127.0.0.1:$ALT_PORT/static/ornek/guide_7rows.csv'"
+
 # --- 5. data set (a), 10 MB, with every documented restriction -----------------------------
 (cd "$ROOT" && .venv/bin/python -c "
 from pathlib import Path

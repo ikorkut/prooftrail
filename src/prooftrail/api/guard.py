@@ -5,7 +5,10 @@
 * Origin: absent (curl) is allowed. Otherwise exactly one, not ``null``, and equal to the
   request's own origin: scheme ``http``, the same host name and the same port, compared after
   lower-casing and filling in the default port 80. There is no CORS layer.
-* Every response gets ``X-Content-Type-Options: nosniff`` and ``Cache-Control: no-store``.
+* Every response gets ``X-Content-Type-Options: nosniff``, the Content-Security-Policy of the web
+  interface (K-122: only the own origin; no inline script or style; ``frame-ancestors 'none'``)
+  and ``Referrer-Policy: no-referrer``. ``Cache-Control: no-store`` is added unless the response
+  set its own (static CSS, JavaScript and fonts, ``web.py``).
 * An unexpected exception is answered with the fixed 500 body here and **not** re-raised:
   Starlette's ServerErrorMiddleware re-raises (``starlette/middleware/errors.py``) and uvicorn
   then logs it with ``exc_info`` (``h11_impl.py``: "Exception in ASGI application"), message and
@@ -22,7 +25,17 @@ from prooftrail.core import error_location, get_logger, log_event
 
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1"})
 DEFAULT_PORT = 80
-SAFE_HEADERS = ((b"x-content-type-options", b"nosniff"), (b"cache-control", b"no-store"))
+CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+    "img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+SAFE_HEADERS = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"content-security-policy", CSP.encode()),
+    (b"referrer-policy", b"no-referrer"),
+)
+NO_STORE = (b"cache-control", b"no-store")
 _HOST = re.compile(r"([A-Za-z0-9.]+)(?::([0-9]{1,5}))?")
 _ORIGIN = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*)://([A-Za-z0-9.]+)(?::([0-9]{1,5}))?")
 
@@ -59,7 +72,9 @@ class Guard:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                message["headers"] = [*message.get("headers", []), *SAFE_HEADERS]
+                headers = list(message.get("headers", []))
+                own_cache = any(k.lower() == b"cache-control" for k, _ in headers)
+                message["headers"] = [*headers, *SAFE_HEADERS, *(() if own_cache else (NO_STORE,))]
             await send(message)
 
         refusal = self._refusal(scope)

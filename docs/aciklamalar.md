@@ -736,3 +736,27 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   tablosunun tamamını tarıyordu; veritabanına analiz eklendikçe yavaşlayacaktı. Sorgu, tablonun
   birincil anahtarından okuyacak şekilde yeniden yazıldı. 174 bin kanıtlı grupta olay grupları
   listesi yaklaşık 0,9 sn'den 0,3-0,5 sn'ye indi. Sayılar `docs/olcumler.md`'de.
+
+### 2. parça, 2. adım: arayüzün iskeleti (27 Aralık 2026)
+
+- **Ne var?** ProofTrail artık tarayıcıda da açılıyor: `python -m prooftrail` çalışırken
+  `http://127.0.0.1:8000/`. Sayfalar aynı sunucudan geliyor; internetten hiçbir şey
+  yüklenmiyor. Bu adımda menü, renkler, yazı tipleri, sözlük, güvenlik başlıkları ve boş, yükleniyor
+  ve hata durumları var; sayfaların içeriği sonraki adımlarda.
+- **Yazı tipleri** pakete kondu (Instrument Sans ve JetBrains Mono, ikisi de açık lisanslı; lisans
+  metinleri ve indirildikleri adres `src/prooftrail/web/fonts/` içinde). Türkçe harfler tarayıcıda
+  denendi.
+- **Güvenlik:** Tarayıcıya "yalnızca bu sunucudan gelen dosyaları çalıştır, sayfanın içine
+  yazılmış kodu çalıştırma, başka bir sitenin içinde açılma" diyen bir kural (CSP) her yanıtta
+  gönderiliyor. Dosya adı, aktör gibi kullanıcıdan gelen metinler sayfaya her zaman düz yazı olarak
+  konuyor, HTML olarak yorumlanmıyor. Bunun gerçekten işlediği gerçek bir tarayıcıyla
+  (`scripts/ui_check.py`) gösterildi: sayfaya konan bir kod parçası ve `onerror` çalışmadı.
+- **Hızlı sayfa geçişi:** Yazı tipleri bir yıl önbellekte tutuluyor, bu yüzden sayfa değişince
+  yazı titremiyor. CSS ve JavaScript her seferinde "değişti mi?" diye soruluyor; değişmediyse
+  yeniden indirilmiyor. Sayfalar ve veriler hiç önbelleğe alınmıyor. Sayfa değişirken kısa bir
+  solma var; hareketi azaltma ayarı açık olan bilgisayarda kapalı.
+- **Metinler** tek bir sözlük dosyasında (`web/js/sozluk.js`). İleride başka bir dil eklemek için
+  yalnızca bu dosya çoğaltılır.
+- **Docker imajında** da açıldığı denendi (ayrı bir deneme imajıyla; proje sahibinin imajına ve
+  konteynerine dokunulmadı). CI'ın Docker işi de sayfayı, bir yazı tipini ve örnek dosyayı
+  istiyor.
