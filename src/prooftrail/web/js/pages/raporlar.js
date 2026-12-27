@@ -4,6 +4,7 @@
 import { getJson, reportUrl } from "../api.js";
 import { h, replace } from "../dom.js";
 import { integer, localShort, score } from "../format.js";
+import { noticeBlock } from "../notices.js";
 import { completedJobs, picker } from "../picker.js";
 import { errorState, load, notice, pageHead, shell } from "../shell.js";
 import { t } from "../sozluk.js";
@@ -129,8 +130,12 @@ function summary(preview) {
   } else {
     parts.push(h("h2", {}, lines[0]));
   }
-  // Raporun son iki cümlesi: satır sayaçları ve "Puan bir olasılık değil…".
-  parts.push(h("p", { class: "report-foot" }, lines.slice(-2).join(" ")));
+  // K-123: satır hesabından sonraki uyarılar (Dikkat öne çıkar); en altta satır sayaçları ve
+  // varsa "Puan bir olasılık değil…" (raporun son cümlesi, yalnız olay grubu varken).
+  const [count, ...notes] = ex.records;
+  parts.push(noticeBlock(notes.map((r) => ({ attention: r.attention, text: r.text }))));
+  const foot = ex.incident_count > 0 ? [count.text, lines.at(-1)] : [count.text];
+  parts.push(h("p", { class: "report-foot" }, foot.join(" ")));
   return h("div", { class: "report-summary" }, parts);
 }
 
@@ -187,13 +192,20 @@ function verification(preview) {
       ]);
     }
   }
-  for (const [term, items, count] of [
-    [t("reports.invalid"), groupByLine(v.invalid_rows), v.invalid_rows_count],
-    [t("reports.conflict"), groupByLine(v.conflicts), v.conflicts_count],
-    [t("reports.warning"), v.warnings.map((w) => Object.values(w).join(", ")), v.warnings_count],
+  for (const [term, items, count, shown] of [
+    [t("reports.invalid"), groupByLine(v.invalid_rows), v.invalid_rows_count, rowsOf(v.invalid_rows)],
+    [t("reports.conflict"), groupByLine(v.conflicts), v.conflicts_count, rowsOf(v.conflicts)],
+    [t("reports.warning"), v.warnings.map((w) => Object.values(w).join(", ")), v.warnings_count, v.warnings.length],
+    // K-123: başka içerikle kayıtlı kimlikler ve analize girmeyen satırlar (severity'leriyle)
+    [t("reports.idReuse"), v.id_reuses.map((r) => t("analyses.issueLine", { line: r.line, id: r.event_id })), v.id_reuses_count, v.id_reuses.length],
+    [
+      t("reports.excluded"),
+      v.excluded_rows.map((r) => [t("analyses.issueLine", { line: r.line, id: r.event_id ?? "" }), r.code, t("reports.severity", { n: r.severity ?? "?" })].join(", ")),
+      v.excluded_rows_count,
+      v.excluded_rows.length,
+    ],
   ]) {
     for (const text of items) pairs.push([term, text]);
-    const shown = term === t("reports.warning") ? v.warnings.length : rowsOf(term === t("reports.invalid") ? v.invalid_rows : v.conflicts);
     if (count > shown) pairs.push([term, t("reports.moreItems", { n: integer(count - shown) })]);
   }
   if (v.converted_timestamp_count) pairs.push([t("reports.converted"), integer(v.converted_timestamp_count)]);

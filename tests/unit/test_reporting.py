@@ -202,6 +202,10 @@ def test_layers_and_csv_agree_for_every_fixture(db: Database, uploads: list[Any]
         assert executive["id_reuses"]["first"] == [
             r["event_id"] for r in verification["id_reuses"][:5]
         ]
+        # the record sentences are the text's lines just before the score note (K-123)
+        records = [r["text"] for r in executive["records"]]
+        tail = executive["text"][-len(records) - 1 : -1] if verified else executive["text"][1:]
+        assert records == tail and records[0].startswith("Dosyada ")
         critical = [r for r in verification["excluded_rows"] if r["severity"] == 4]
         assert executive["attention"] == {"count": len(critical), "first": critical[:5]}
         for data in tables.values():

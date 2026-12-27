@@ -15,6 +15,7 @@ import {
   utcTime,
   value,
 } from "../format.js";
+import { groupNotice } from "../notices.js";
 import { errorState, load, shell } from "../shell.js";
 import { t } from "../sozluk.js";
 
@@ -230,7 +231,8 @@ function draw(main, detail, settings) {
     t("incident.tabs"),
   );
 
-  main.append(meta, head, trailSection, layers);
+  // K-123 (karar 3-A): bu grubun aktörü ve varlığıyla eşleşen, analize girmemiş satırlar.
+  main.append(meta, head, groupNotice(detail.excluded), trailSection, layers);
 
   function pick(key) {
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", options[i][0] === key ? "true" : "false"));

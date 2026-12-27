@@ -10,6 +10,9 @@ and the real application with its Guard) are started in this process.
 2. Untrusted text. A file named ``<img src=x onerror=…>.csv`` with such text as actor and
    asset is analysed; every page is opened. Expected: the document title is unchanged by any
    payload, the DOM holds no element the payload would create, and the text is shown as text.
+3. Notices (K-123). A second file with the same actor and asset brings E0 with other content
+   and an in-file conflict on a severity 4 row. Expected: the "Dikkat" notice on Genel bakış,
+   in the group, in Analizler and in the report preview, and the id reuse notice.
 
 Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH]
 Exit code 0 when every check passes.
@@ -200,6 +203,28 @@ def main() -> int:
                     )
                 elif "&lt;img" in body or "&lt;script" in body:
                     print(f"      {page}: payload shown as text")
+            # 3. notices (K-123)
+            second = (
+                f"E0,2026-01-01T11:00:00Z,auth,{ASSET},{EVENT},3,{ACTOR}\n"
+                + "".join(
+                    f"N{i},2026-01-01T11:0{i}:00Z,auth,{ASSET},login_failed,2,{ACTOR}\n"
+                    for i in range(1, 4)
+                )
+                + f"C1,2026-01-01T11:05:00Z,file,{ASSET},file_changed,4,{ACTOR}\n"
+                + f"C1,2026-01-01T11:06:00Z,file,{ASSET},file_changed,2,{ACTOR}\n"
+            )
+            notice_job = upload("notices.csv", (header + second).encode())
+            for page, wanted in (
+                ("/", ('class="latest-notices"', "notice notice-attention", "C1")),
+                (f"/olay-grubu?job={notice_job}&no=1", ("notice notice-attention", "C1 (")),
+                (f"/analizler?job={notice_job}", ("notice notice-attention", "E0 ")),
+                (f"/raporlar?job={notice_job}", ("notice notice-attention", "E0 ")),
+            ):
+                dom = dump(chromium, profile, BASE + page)
+                body = dom.split("<body", 1)[1] if "<body" in dom else ""
+                check(f"{page}: notices shown", all(w in body for w in wanted))
+                rest = LOGO.sub("", body)
+                check(f"{page}: no payload element", "<img" not in rest and "<b>" not in rest)
         finally:
             server.should_exit = True
             thread.join(10)

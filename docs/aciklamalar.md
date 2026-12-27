@@ -884,3 +884,18 @@ geldiğini, aynı dosyada çakışan kimlikleri ve severity 4 bir satırın anal
 Kimlik çoksa yalnızca sayı ve ilk 5 kimlik yazılır, tam liste doğrulama bölümündedir. Sorunlar CSV'sinde
 `severity` sütunu ve `id_reuse` satırları var. Raporun ayrı bir şema sürüm numarası yok; bu yüzden
 artırılacak bir sürüm de yoktu.
+
+**Arayüzde (K-123, 4. adım):** Uyarılar dört yerde görünür:
+
+- *Yeni analiz* sonucunda, olay grubu çıkmasa bile.
+- *Genel bakış*'ta, son analizin uyarıları başlığın hemen altında.
+- *Olay grubu*'nda, aktörü ve varlığı o grupla aynı olan ama analize girmemiş satırlar varsa.
+- *Analizler*'de, açılan analizin yanında.
+
+"Dikkat" satırları amber çizgi ve amber yazıyla öne çıkar. Bunlar severity 4 olup çakışma ya da
+geçersiz bir alan yüzünden analize girmeyen satırlardır. Kırmızı kullanılmaz, çünkü bu bir hata
+değil. Analizler'deki satır kutularında "yeni sürüm" için yarısı dolu yeni bir kutu var: olay yenidir
+ama aynı kimlik daha önce başka içerikle kaydedilmişti. Raporlar sayfası yönetici özetindeki
+uyarıları da aynı biçimde gösterir. Aynı kimliğin iki sürümü arayüzde hiçbir yerde yan yana
+gelmez, çünkü bir analizde her kimliğin tek sürümü vardır. Bu yüzden kısa içerik hash'i
+eklenmedi.

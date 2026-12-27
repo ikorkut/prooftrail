@@ -55,6 +55,12 @@
       "count": 0,
       "first": []
     },
+    "records": [
+      {
+        "text": "Dosyada 4 veri satırı var: 4 benzersiz olay (4 yeni, 0 daha önce kayıtlı), 0 tekrar eden satır, 0 geçersiz satır, 0 çakışan satır.",
+        "attention": false
+      }
+    ],
     "text": [
       "İncelenecek 1 olay grubu bulundu: 1 yüksek, 0 orta, 0 düşük risk.",
       "En yüksek risk puanı 80,50 (yüksek).",

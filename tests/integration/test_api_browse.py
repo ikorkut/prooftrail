@@ -407,3 +407,55 @@ def test_failed_job(tmp_path: Path) -> None:
         assert get(api, "incidents")["total"] == 0
     finally:
         application.shutdown()
+
+
+# --- K-123: the owner's case and rows left out ----------------------------------------------
+
+
+def test_k123_guide_then_t39_gives_91_with_a_reuse_notice(api: Api) -> None:
+    guide = analysed(api, GUIDE)
+    t39 = analysed(api, T39)
+    job = get(api, f"analyses/{t39}")
+    assert job["counters"]["conflict_rows"] == 0 and job["counters"]["variant_events"] == 1
+    assert job["notices"]["id_reuses"] == {"count": 1, "first": ["E05"]}
+    assert job["notices"]["critical"] == {"count": 0, "first": []}
+    detail = get(api, f"analyses/{t39}/incidents/1")
+    assert detail["incident"]["score"] == "91.00"
+    assert detail["excluded"] == {"items": [], "total": 0}
+    assert get(api, f"analyses/{guide}")["notices"]["id_reuses"]["count"] == 0
+    listed = {j["job_id"]: j for j in get(api, "analyses")["jobs"]}
+    assert listed[t39]["notices"] == job["notices"]
+
+
+def test_k123_excluded_critical_conflict_shows_in_the_matching_group(api: Api) -> None:
+    rows = [
+        "E01,2026-01-01T10:00:00Z,auth,LAB-01,login_failed,2,u1",
+        "E02,2026-01-01T10:01:00Z,auth,LAB-01,login_failed,2,u1",
+        "E03,2026-01-01T10:02:00Z,auth,LAB-01,login_failed,2,u1",
+        "E07,2026-01-01T10:05:00Z,file,LAB-01,file_changed,4,u1",
+        "E07,2026-01-01T10:06:00Z,file,LAB-01,file_changed,2,u1",
+        "E08,2026-01-01T10:07:00Z,file,LAB-09,file_changed,4,svc",
+        "E08,2026-01-01T10:08:00Z,file,LAB-09,file_changed,3,svc",
+    ]
+    job_id = analysed(api, GUIDE, "c.csv", (HEADER + "\n".join(rows) + "\n").encode())
+    notices = get(api, f"analyses/{job_id}")["notices"]
+    assert notices["conflicts"] == {
+        "count": 2,
+        "first": [{"event_id": "E07", "lines": [5, 6]}, {"event_id": "E08", "lines": [7, 8]}],
+    }
+    assert notices["critical"]["count"] == 2
+    assert [(r["line"], r["event_id"]) for r in notices["critical"]["first"]] == [
+        (5, "E07"),
+        (7, "E08"),
+    ]
+    incidents = get(api, f"incidents?job_id={job_id}")["incidents"]
+    (u1,) = [i for i in incidents if i["actor"] == "u1"]
+    detail = get(api, f"analyses/{job_id}/incidents/{u1['incident_no']}")
+    # only E07 is u1 on LAB-01; E08 (svc, LAB-09) does not belong to this group
+    assert detail["excluded"] == {
+        "items": [
+            {"line": 5, "event_id": "E07", "code": "ID_CONFLICT", "severity": 4},
+            {"line": 6, "event_id": "E07", "code": "ID_CONFLICT", "severity": 2},
+        ],
+        "total": 2,
+    }

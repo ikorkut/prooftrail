@@ -35,6 +35,7 @@ _SEQUENCE = str(SignalType.SEQUENCE)
 CRITICAL_SEVERITY = 4  # TASARIM §4.2: the marker reads severity, not the event type
 GROUP_ABOVE = 50  # findings in an incident above which the trail rows are grouped in SQL
 _FINDINGS_OF = "SELECT id FROM finding WHERE incident_id = :i"
+EXCLUDED_SHOWN = 5  # K-123: rows left out named in a group; the full list is in the report
 # K-123: an id may be stored with several contents; the job's own version is the one its
 # analysis_job_event row names. Evidence rows carry the job id for this join.
 _EVIDENCE_EVENT = (
@@ -281,7 +282,32 @@ class Browse:
                     c, "a.incident_id = :i AND r.merges = 1", {"i": row.id}
                 ),
                 "proximity": self._proximity(c, row.id),
+                "excluded": self._excluded(c, job_id, row.actor, row.asset_id),
             }
+
+    def _excluded(self, c: Connection, job_id: str, actor: str, asset_id: str) -> dict[str, Any]:
+        """K-123 (3-A, proje sahibinin kararı): rows left out of the analysis (in-file
+        conflicts, severity 4 invalid rows) whose actor and asset are this group's."""
+        rows = c.execute(
+            text(
+                "SELECT json_extract(x.value, '$.line') AS line, "
+                "json_extract(x.value, '$.event_id') AS event_id, "
+                "json_extract(x.value, '$.code') AS code, "
+                "json_extract(x.value, '$.severity') AS severity, COUNT(*) OVER () AS total "
+                "FROM analysis_job j JOIN import_batch b ON b.id = j.batch_id, "
+                "json_each(b.excluded_rows) x WHERE j.job_id = :j "
+                "AND json_extract(x.value, '$.actor') = :a "
+                "AND json_extract(x.value, '$.asset_id') = :s ORDER BY line LIMIT :n"
+            ),
+            {"j": job_id, "a": actor, "s": asset_id, "n": EXCLUDED_SHOWN},
+        ).all()
+        return {
+            "items": [
+                {"line": r.line, "event_id": r.event_id, "code": r.code, "severity": r.severity}
+                for r in rows
+            ],
+            "total": rows[0].total if rows else 0,
+        }
 
     def _job(self, c: Connection, job_id: str) -> dict[str, Any]:
         row = c.execute(

@@ -5,6 +5,7 @@ import { ApiFailure, getJson, upload } from "../api.js";
 import { h, replace } from "../dom.js";
 import { integer, score } from "../format.js";
 import { lamp } from "../lamp.js";
+import { noticeBlock, noticeItems } from "../notices.js";
 import { errorState, logo } from "../shell.js";
 import { errorText, t } from "../sozluk.js";
 
@@ -208,7 +209,9 @@ export function render(root) {
     );
     if (c.reused_events) lines.push(t("upload.reused", { n: integer(c.reused_events) }));
     if (c.conflict_rows) lines.push(t("upload.conflicts", { n: integer(c.conflict_rows) }));
-    replace(view.after, h("div", { class: "busy-done" }, h("p", {}, lines.join(" ")), link));
+    // K-123: grup çıkmasa da uyarılar burada görünür.
+    const notices = noticeBlock(noticeItems(job.notices));
+    replace(view.after, h("div", { class: "busy-done" }, h("p", {}, lines.join(" ")), notices, link));
     view.status.textContent = "";
   }
 

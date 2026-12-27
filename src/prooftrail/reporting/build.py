@@ -144,6 +144,7 @@ class _View:
         top = ranked[:TOP_INCIDENTS]
         highest = self.risk(ranked[0]) if ranked else None
         to_verify = self.unknown(self.numbers)
+        attention = self.attention_lines()
         records = [
             f"Dosyada {t.integer(counters['data_rows'])} veri satırı var: "
             f"{t.integer(counters['valid_unique_events'])} benzersiz olay "
@@ -153,9 +154,9 @@ class _View:
             f"{t.integer(counters['invalid_rows'])} geçersiz satır, "
             f"{t.integer(counters['conflict_rows'])} çakışan satır.",
             *self.warning_lines(),
-            *self.id_reuse_lines(),
+            *attention,  # K-123: the most important first, as in the interface
             *self.conflict_lines(),
-            *self.attention_lines(),
+            *self.id_reuse_lines(),
         ]
         top_items: list[Json] = []
         if highest is None:
@@ -221,6 +222,9 @@ class _View:
                 "count": len(self.critical()),
                 "first": [_excluded(r) for r in self.critical()[:SHOWN_IDS]],
             },
+            # K-123: the row accounting and notice sentences of ``text`` on their own, so a
+            # reader need not guess which lines they are; "Dikkat" lines are marked.
+            "records": [{"text": line, "attention": line in attention} for line in records],
             "text": lines,
         }
 

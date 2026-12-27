@@ -64,6 +64,8 @@ def test_in_file_conflict_with_a_critical_row_is_named(db: Database, tmp_path: P
         "sonuç bu olayı içermiyor."
     ) in text
     assert report["executive_summary"]["attention"]["count"] == 1
+    marked = [r["text"] for r in report["executive_summary"]["records"] if r["attention"]]
+    assert marked == [t for t in text if t.startswith("Dikkat:")] and len(marked) == 1
     issues = render_csv(report, CsvTable.ISSUES).decode("utf-8-sig").splitlines()
     assert sum(",conflict,3,E07,,ID_CONFLICT,4" in line for line in issues) == 1
     assert sum(",conflict,4,E07,,ID_CONFLICT,2" in line for line in issues) == 1
@@ -128,3 +130,34 @@ def test_one_reused_id_is_one_sentence(db: Database, tmp_path: Path) -> None:
         "analizde dosyadaki kullanıldı."
     ) in report["executive_summary"]["text"]
     assert report["executive_summary"]["attention"]["count"] == 0  # nothing was left out
+
+
+def test_batch_notices_count_and_name_the_first_five(db: Database, tmp_path: Path) -> None:
+    """K-123: the listing reads counts and the first ids with SQLite's JSON functions."""
+    rows = [f"C{n:02d},2026-01-01T10:00:00Z,auth,LAB-01,login_failed,4,u1" for n in range(7)]
+    rows += [f"C{n:02d},2026-01-01T10:01:00Z,auth,LAB-01,login_failed,2,u1" for n in range(7)]
+    rows += ["E09,yesterday,file,LAB-01,file_changed,4,u1"]
+    run = run_with_database(db, csv_file(tmp_path, "many.csv", rows))
+    batch_id = db.get_job(run.job_id).batch_id or 0
+    notices = db.batch_summaries([batch_id])[batch_id].notices
+    assert notices.conflict_id_count == 7
+    assert notices.conflict_first == tuple((f"C{n:02d}", (n + 2, n + 9)) for n in range(5))
+    assert notices.critical_count == 8  # seven conflicting copies with severity 4, and E09
+    assert [(r.line, r.event_id) for r in notices.critical_first] == [
+        (n + 2, f"C{n:02d}") for n in range(5)
+    ]
+    assert notices.id_reuse_count == 0 and notices.id_reuse_first == ()
+    ids = [f"E{n:02d}" for n in range(1, 9)]
+    for minute, severity in ((0, 2), (30, 3)):
+        path = csv_file(
+            tmp_path,
+            f"r{minute}.csv",
+            [
+                f"{i},2026-01-01T11:{minute + n:02d}:00Z,auth,LAB-01,x,{severity},u1"
+                for n, i in enumerate(ids)
+            ],
+        )
+        second = run_with_database(db, path)
+    batch_id = db.get_job(second.job_id).batch_id or 0
+    notices = db.batch_summaries([batch_id])[batch_id].notices
+    assert (notices.id_reuse_count, notices.id_reuse_first) == (8, tuple(ids[:5]))

@@ -29,6 +29,8 @@ def without_job_values(report: dict[str, Any]) -> dict[str, Any]:
         del report[layer]["counters"]["new_events"], report[layer]["counters"]["reused_events"]
     text = report["executive_summary"]["text"]
     report["executive_summary"]["text"] = [COUNTS_TEXT.sub("(…)", line) for line in text]
+    for record in report["executive_summary"]["records"]:  # the same sentences (K-123)
+        record["text"] = COUNTS_TEXT.sub("(…)", record["text"])
     return report
 
 

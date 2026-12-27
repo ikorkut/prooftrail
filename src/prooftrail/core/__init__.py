@@ -21,6 +21,7 @@ from prooftrail.core.service import JobService, JobView
 from prooftrail.core.startup import EXIT_LOCKED, EXIT_STARTUP_ERROR, Application, start_or_exit
 from prooftrail.domain import (
     CsvTable,
+    ExcludedRow,
     FileErrorCode,
     FileFormat,
     JobStatus,
@@ -29,15 +30,17 @@ from prooftrail.domain import (
 )
 from prooftrail.ingest import FileRejectedError
 from prooftrail.logging_setup import configure_logging, error_location, get_logger, log_event
-from prooftrail.persistence import ItemNotFoundError, JobNotFoundError, Page
+from prooftrail.persistence import BatchNotices, ItemNotFoundError, JobNotFoundError, Page
 
 __all__ = [
     "EXIT_LOCKED",
     "EXIT_STARTUP_ERROR",
     "AlreadyRunningError",
     "Application",
+    "BatchNotices",
     "ConfigError",
     "CsvTable",
+    "ExcludedRow",
     "FileErrorCode",
     "FileFormat",
     "FileRejectedError",

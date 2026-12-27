@@ -22,13 +22,26 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, Table, and_, create_engine, event, insert, or_, select, update
+from sqlalchemy import (
+    Engine,
+    Table,
+    and_,
+    bindparam,
+    create_engine,
+    event,
+    insert,
+    or_,
+    select,
+    text,
+    update,
+)
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import ConnectionPoolEntry, QueuePool
 
 from prooftrail.domain import (
     JOB_TRANSITIONS,
+    MAX_SEVERITY,
     ComponentEvidence,
     CorrelationResult,
     Counters,
@@ -161,6 +174,19 @@ class BatchRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class BatchNotices:
+    """K-123: what the interface says about rows and ids, as counts and the first few; the
+    full lists stay in the batch (and in the report's verification layer)."""
+
+    id_reuse_count: int = 0
+    id_reuse_first: tuple[str, ...] = ()
+    conflict_id_count: int = 0  # distinct ids with differing content inside the file
+    conflict_first: tuple[tuple[str, tuple[int, ...]], ...] = ()  # (event_id, lines)
+    critical_count: int = 0  # severity 4 rows left out (conflict or invalid)
+    critical_first: tuple[ExcludedRow, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class BatchSummary:
     """The batch fields a job listing shows; row issues and warnings are not read."""
 
@@ -168,6 +194,7 @@ class BatchSummary:
     file_format: FileFormat
     size_bytes: int
     counters: Counters
+    notices: BatchNotices = BatchNotices()
 
 
 @dataclass(frozen=True, slots=True)
@@ -329,9 +356,10 @@ class Database:
         with self._transaction() as session:
             for start in range(0, len(batch_ids), HASH_CHUNK):
                 chunk = list(batch_ids[start : start + HASH_CHUNK])
+                notices = _notices(session, chunk)
                 for row in session.execute(select(*columns).where(ImportBatchRow.id.in_(chunk))):
                     found[row[0]] = BatchSummary(
-                        row[1], FileFormat(row[2]), row[3], Counters(*row[4:9])
+                        row[1], FileFormat(row[2]), row[3], Counters(*row[4:9]), notices[row[0]]
                     )
         return found
 
@@ -447,17 +475,7 @@ class Database:
                 ),
                 converted_timestamp_count=row.converted_timestamp_count,
                 id_reuses=tuple(IdReuse(r["line"], r["event_id"]) for r in row.id_reuses),
-                excluded_rows=tuple(
-                    ExcludedRow(
-                        r["line"],
-                        r["event_id"],
-                        RowIssueCode(r["code"]),
-                        r["severity"],
-                        r["actor"],
-                        r["asset_id"],
-                    )
-                    for r in row.excluded_rows
-                ),
+                excluded_rows=tuple(_excluded_row(r) for r in row.excluded_rows),
             )
 
     def load_events(self, job_id: str) -> tuple[Event, ...]:
@@ -696,6 +714,62 @@ def _insert_returning_ids(
         return []
     statement = insert(model).returning(model.id, sort_by_parameter_order=True)
     return list(session.execute(statement, rows).scalars())
+
+
+# K-123: counts and the first NOTICE_FIRST items, read with SQLite's JSON functions so a
+# listing does not turn a 100 000-item list into Python objects.
+_NOTICES = text(
+    "SELECT b.id, json_array_length(b.id_reuses), "
+    "(SELECT json_group_array(v) FROM (SELECT json_extract(value, '$.event_id') AS v "
+    "  FROM json_each(b.id_reuses) ORDER BY key LIMIT :n)), "
+    "(SELECT COUNT(DISTINCT json_extract(value, '$.event_id')) FROM json_each(b.excluded_rows) "
+    "  WHERE json_extract(value, '$.code') = :conflict), "
+    "(SELECT json_group_array(json_array(v, json(ls))) FROM ("
+    "  SELECT v, json_group_array(line) AS ls, MIN(line) AS first FROM ("
+    "    SELECT json_extract(value, '$.event_id') AS v, json_extract(value, '$.line') AS line "
+    "    FROM json_each(b.excluded_rows) WHERE json_extract(value, '$.code') = :conflict "
+    "    ORDER BY line) GROUP BY v ORDER BY first LIMIT :n)), "
+    "(SELECT COUNT(*) FROM json_each(b.excluded_rows) "
+    "  WHERE json_extract(value, '$.severity') = :critical), "
+    "(SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(b.excluded_rows) "
+    "  WHERE json_extract(value, '$.severity') = :critical ORDER BY key LIMIT :n)) "
+    "FROM import_batch b WHERE b.id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+NOTICE_FIRST = 5
+
+
+def _notices(session: Session, batch_ids: Sequence[int]) -> dict[int, BatchNotices]:
+    params = {
+        "ids": list(batch_ids),
+        "n": NOTICE_FIRST,
+        "conflict": RowIssueCode.ID_CONFLICT.value,
+        "critical": MAX_SEVERITY,
+    }
+    out: dict[int, BatchNotices] = {}
+    for (
+        batch_id,
+        reuses,
+        reuse_first,
+        conflicts,
+        conflict_first,
+        critical,
+        critical_first,
+    ) in session.execute(_NOTICES, params):
+        out[batch_id] = BatchNotices(
+            reuses,
+            tuple(json.loads(reuse_first)),
+            conflicts,
+            tuple((event_id, tuple(lines)) for event_id, lines in json.loads(conflict_first)),
+            critical,
+            tuple(_excluded_row(r) for r in json.loads(critical_first)),
+        )
+    return out
+
+
+def _excluded_row(r: Mapping[str, Any]) -> ExcludedRow:
+    return ExcludedRow(
+        r["line"], r["event_id"], RowIssueCode(r["code"]), r["severity"], r["actor"], r["asset_id"]
+    )
 
 
 def _batch_values(record: ImportRecord) -> dict[str, Any]:

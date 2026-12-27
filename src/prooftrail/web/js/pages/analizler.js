@@ -4,6 +4,7 @@
 import { getJson } from "../api.js";
 import { h, replace, setVar } from "../dom.js";
 import { integer, localDate, score } from "../format.js";
+import { noticeBlock, noticeItems } from "../notices.js";
 import { statusLabel } from "../rows.js";
 import { emptySystem, errorState, load, pageHead, shell } from "../shell.js";
 import { errorText, t } from "../sozluk.js";
@@ -12,8 +13,10 @@ const PAGE = 50;
 const BOX_LIMIT = 60;
 const ISSUE_PAGE = 20;
 const CONCURRENT = 3;
+// K-123: "Yeni sürüm" yeni olaydır (new_events içinde); kimliği başka içerikle kayıtlıydı.
 const KINDS = [
-  ["new", "new_events", "New"],
+  ["new", "plain_new", "New"],
+  ["variant", "variant_events", "Variant"],
   ["reused", "reused_events", "Reused"],
   ["duplicate", "duplicate_rows", "Duplicate"],
   ["conflict", "conflict_rows", "Conflict"],
@@ -155,16 +158,18 @@ function details(job) {
   if (job.status !== "completed" || !job.counters) {
     return h("p", { class: "job-pending" }, t("analyses.pending"));
   }
+  const counters = { ...job.counters, plain_new: job.counters.new_events - (job.counters.variant_events ?? 0) };
   const issues = h("p", { class: "issue-text" });
   const more = h("div", {});
   loadIssues(job, issues, more, 0);
   return h(
     "div",
     { class: "job-details" },
-    h("div", { class: "job-rows" }, h("h2", {}, t("analyses.dataRows", { n: integer(job.counters.data_rows) })), rowPicture(job.counters), legend(job.counters)),
+    h("div", { class: "job-rows" }, h("h2", {}, t("analyses.dataRows", { n: integer(counters.data_rows) })), rowPicture(counters), legend(counters)),
     h(
       "div",
       { class: "job-issues" },
+      noticeBlock(noticeItems(job.notices)),
       h("h2", {}, t("analyses.issues")),
       issues,
       more,

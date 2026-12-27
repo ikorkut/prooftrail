@@ -1306,6 +1306,68 @@ button {
   font-size: 15px;
 }
 
+/* --- K-123: analizin uyarıları ---------------------------------------------------------------- */
+
+.notices {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 22px;
+}
+.notice {
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--rule-2);
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+/* Dikkat: severity 4 bir satır sonuçta yok. Amber çizgi ve açık yazı, kırmızı değil (hata değil). */
+.notice-attention {
+  border-left-color: var(--amber);
+  color: var(--amber-light);
+  font-weight: 600;
+}
+.notice-foot {
+  border-left-color: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.busy-done .notices {
+  flex: 1 1 100%;
+  order: 1;
+  margin: 0;
+}
+.busy-done .btn-solid {
+  order: 2;
+}
+/* Ana sütun flex ve 44 px aralıklı: blok kendi boşluğunu eklemez. */
+.latest-notices {
+  margin: 0;
+}
+.latest-notices .notices {
+  margin-bottom: 0;
+}
+.latest-notices h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.latest-notices h2 a {
+  color: var(--text);
+}
+.job-issues .notices {
+  margin-bottom: 18px;
+}
+.short-notice {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.short-notice-attention {
+  color: var(--amber-light);
+  font-weight: 600;
+}
+
 /* --- son analizler ve durum ---------------------------------------------------------------- */
 
 .recent h2 {
@@ -1469,6 +1531,10 @@ button {
 .row-box[data-kind="reused"] {
   background: transparent;
 }
+/* K-123: yeni sürüm (yeni olay, kimliği başka içerikle kayıtlıydı): alt yarısı dolu. */
+.row-box[data-kind="variant"] {
+  background: linear-gradient(to top, var(--amber) 50%, transparent 50%);
+}
 .row-box[data-kind="duplicate"] {
   border-color: var(--grey);
   background: var(--grey-fill);
@@ -1501,6 +1567,10 @@ button {
 }
 .row-part[data-kind="reused"] {
   background: transparent;
+}
+/* K-123: yeni sürüm (yeni olay, kimliği başka içerikle kayıtlıydı): alt yarısı dolu. */
+.row-part[data-kind="variant"] {
+  background: linear-gradient(to top, var(--amber) 50%, transparent 50%);
 }
 .row-part[data-kind="duplicate"] {
   border-color: var(--grey);
@@ -1844,6 +1914,16 @@ button {
   margin: 18px 0 0;
   color: var(--body);
   overflow-wrap: anywhere;
+}
+.report-summary .notices {
+  margin: 22px 0 0;
+}
+.report-summary .notices p {
+  margin: 0;
+  color: var(--text-2);
+}
+.report-summary .notices .notice-attention {
+  color: var(--amber-light);
 }
 .report-summary h3 {
   margin: 28px 0 8px;

@@ -29,7 +29,9 @@ from prooftrail.api.upload import MIB, receive_upload
 from prooftrail.api.web import add_web_routes
 from prooftrail.core import (
     Application,
+    BatchNotices,
     CsvTable,
+    ExcludedRow,
     FileRejectedError,
     ItemNotFoundError,
     JobFailedError,
@@ -90,6 +92,7 @@ def job_json(view: JobView) -> dict[str, Any]:
             "duplicate_rows": c.duplicate_rows,
             "invalid_rows": c.invalid_rows,
             "conflict_rows": c.conflict_rows,
+            "variant_events": batch.notices.id_reuse_count,  # K-123, not part of data_rows
         }
     return {
         "job_id": record.job_id,
@@ -108,6 +111,33 @@ def job_json(view: JobView) -> dict[str, Any]:
             "size_bytes": batch.size_bytes,
         },
         "counters": counters,
+        "notices": None if batch is None else notices_json(batch.notices),
+    }
+
+
+def notices_json(n: BatchNotices) -> dict[str, Any]:
+    """K-123: counts and the first ids; the full lists are in the report's verification."""
+    return {
+        "id_reuses": {"count": n.id_reuse_count, "first": list(n.id_reuse_first)},
+        "conflicts": {
+            "count": n.conflict_id_count,
+            "first": [{"event_id": e, "lines": list(lines)} for e, lines in n.conflict_first],
+        },
+        "critical": {
+            "count": n.critical_count,
+            "first": [excluded_json(r) for r in n.critical_first],
+        },
+    }
+
+
+def excluded_json(row: ExcludedRow) -> dict[str, Any]:
+    return {
+        "line": row.line,
+        "event_id": row.event_id,
+        "code": str(row.code),
+        "severity": row.severity,
+        "actor": row.actor,
+        "asset_id": row.asset_id,
     }
 
 

@@ -4,6 +4,7 @@
 import { getJson } from "../api.js";
 import { h } from "../dom.js";
 import { integer, localDate } from "../format.js";
+import { noticeBlock, noticeItems, shortNotices } from "../notices.js";
 import { eventsText, incidentRow, issuesText, markLegend, statusLabel } from "../rows.js";
 import { emptySystem, load, pageHead, shell } from "../shell.js";
 import { t } from "../sozluk.js";
@@ -27,11 +28,13 @@ export function render(root) {
         return;
       }
       const hiddenRepeats = everything.total > incidents.total;
+      const notices = latestNotices(jobs.jobs[0]);
       if (incidents.total === 0) {
-        main.append(pageHead(t("page.genel-bakis.headingNone"), t("page.genel-bakis.leadNone")));
+        main.append(pageHead(t("page.genel-bakis.headingNone"), t("page.genel-bakis.leadNone")), notices);
       } else {
         main.append(
           pageHead(t("page.genel-bakis.heading", { n: integer(incidents.total) }), t("page.genel-bakis.lead")),
+          notices,
           h(
             "section",
             { class: "incident-list", "aria-label": t("rows.label") },
@@ -55,6 +58,22 @@ export function render(root) {
       main.append(recent(jobs.jobs));
     },
   );
+}
+
+/** K-123: son analizin uyarıları, grup çıkmasa da (ör. kritik satır çakışma yüzünden girmediyse). */
+function latestNotices(job) {
+  const items = noticeItems(job.notices);
+  if (!items.length) return null;
+  return h(
+    "section",
+    { class: "latest-notices", "aria-label": t("notice.label") },
+    h("h2", {}, h("a", { href: `/analizler?job=${encodeURIComponent(job.job_id)}` }, t("notice.latest", { file: job.source_file ? job.source_file.filename : job.job_id }))),
+    noticeBlock(items),
+  );
+}
+
+function noticeSpan(part) {
+  return h("span", { class: part.attention ? "short-notice short-notice-attention" : "short-notice" }, part.text);
 }
 
 function recent(jobs) {
@@ -82,7 +101,7 @@ function recent(jobs) {
               ),
               h("td", { class: "recent-when" }, localDate(job.created_at)),
               h("td", { class: "recent-events" }, eventsText(job.counters)),
-              h("td", { class: "recent-issues" }, issuesText(job.counters)),
+              h("td", { class: "recent-issues" }, issuesText(job.counters), shortNotices(job.notices).map(noticeSpan)),
               h("td", { class: "recent-status" }, statusLabel(job.status)),
             ),
           ),
