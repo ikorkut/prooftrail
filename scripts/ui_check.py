@@ -185,7 +185,12 @@ def main() -> int:
                 check(f"{page}: page rendered", 'id="app"' in dom and "<main" in dom)
                 check(f"{page}: no payload ran", MARK not in dom.split("</title>")[0])
                 check(f"{page}: no payload element", "<img" not in body and "<b>" not in body)
-                if "&lt;img" in body or "&lt;script" in body:
+                if page.startswith("/olay-grubu"):
+                    check(f"{page}: data drawn", 'class="trail-events' in body)
+                    check(
+                        f"{page}: payload shown as text", "&lt;img" in body and "&lt;script" in body
+                    )
+                elif "&lt;img" in body or "&lt;script" in body:
                     print(f"      {page}: payload shown as text")
         finally:
             server.should_exit = True

@@ -760,3 +760,23 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - **Docker imajında** da açıldığı denendi (ayrı bir deneme imajıyla; proje sahibinin imajına ve
   konteynerine dokunulmadı). CI'ın Docker işi de sayfayı, bir yazı tipini ve örnek dosyayı
   istiyor.
+
+### 2. parça, 3. adım: Yeni analiz ve Olay grubu (27 Aralık 2026)
+
+- **Yeni analiz:** Dosyayı kutuya bırakınca ya da "Örnek dosyayla dene"ye basınca yükleme
+  başlar. Sayfa analizin gerçek durumunu her saniye sorar ve yalnızca gerçek durumları gösterir:
+  Sırada, Analiz ediliyor, Tamamlandı ya da Başarısız. Uydurma yüzde yok. Bitince kaç olay grubu
+  bulunduğu, en yüksek puan ve satırların hesabı yazar; "Olay grubunu aç" düğmesi grubun
+  sayfasını açar. Hatalarda (boş dosya, büyük dosya, sıra dolu…) ne olduğu ve ne yapılacağı yazar.
+- **Olay grubu:** Başlık, puan, olayların zaman çizgisi ve bulgular. "Bir sinyali çıkar"
+  düğmeleri puanın nasıl değişeceğini gösterir; bu sayılar hesaplanmaz, motorun daha önce
+  hesapladığı "olmasaydı" puanlarıdır. Özet, Analiz ve Kanıt sekmeleri aynı grubun üç ayrıntı
+  seviyesidir. 174 bin olaylı bir grupta bile sayfa yalnızca ilk 6 ve son 6 olayı ister
+  (yaklaşık 4 KB), büyük raporu indirmez.
+- **Proje sahibinin tarayıcı denemesinden sonra (1280x585 ekranda bulundu):** sinyal düğmeleri
+  puanın hemen altına taşındı; kısa ekranda Yeni analiz sayfası küçülüyor, böylece "Örnek
+  dosyayla dene" kaydırmadan görünüyor; sol menü geniş ekranda sabit kalıyor.
+- **Proje sahibinin isteğiyle:** ekran renkleri biraz aydınlatıldı ve amber ışık biraz
+  güçlendirildi. En parlak yerde bile yazıların okunurluğu ölçüldü (en düşük 5,00:1; sınır
+  4,5:1). Yazıcıdan çıkan görünüm değişmedi. "Neden önemli?" cümleleri artık en yüksek puanlı
+  bulgudan başlıyor; raporun kendisi değişmedi. Sekmede küçük bir simge (favicon) var.

@@ -41,6 +41,7 @@ TYPES = {
     ".woff2": "font/woff2",
     ".csv": "text/csv; charset=utf-8",
     ".txt": "text/plain; charset=utf-8",
+    ".svg": "image/svg+xml",
 }
 REVALIDATE = "no-cache"
 LONG_CACHE = "public, max-age=31536000, immutable"

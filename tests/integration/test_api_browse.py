@@ -5,6 +5,7 @@ report preview and settings. Expected values come from the fixtures' documented 
 
 import json
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -149,7 +150,13 @@ def test_t39_incident_detail(api: Api) -> None:
     assert events[0]["finding_nos"] == [1, 2] and events[-1]["finding_nos"] == [3]
     assert [f["finding_no"] for f in body["findings"]["items"]] == [1, 2, 3]
     assert body["findings"]["total"] == 3
-    assert body["importance"] == list(dict.fromkeys(f["importance"] for f in report["findings"]))
+    # Highest standalone score first (proje sahibinin kararı, 4. oturum); the report keeps
+    # finding order.
+    by_score = sorted(
+        report["findings"], key=lambda f: (-Decimal(f["standalone_score"]), f["finding_no"])
+    )
+    assert body["importance"] == list(dict.fromkeys(f["importance"] for f in by_score))
+    assert body["importance"] != list(dict.fromkeys(f["importance"] for f in report["findings"]))
     full = api.client.get(f"{API}/analyses/{job_id}/report").json()
     assert body["unknown"] == full["technical_analysis"]["incidents"][0]["unknown"]
     assert body["unknown"]

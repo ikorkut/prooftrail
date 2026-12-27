@@ -113,3 +113,19 @@ def test_fonts_and_licenses() -> None:
 
     for name in woff2:
         assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() in source, name
+
+
+def test_print_keeps_the_approved_colours() -> None:
+    """The screen is lighter (4. oturum); the printed page keeps the approved TASARIM colours."""
+    css = (ROOT / "css" / "app.css").read_text("utf-8")
+    block = re.search(r"@media print \{\s*:root \{(.*?)\}", css, re.DOTALL)
+    assert block is not None
+    for name, value in [
+        ("--bg", "#17181a"),
+        ("--nav-bg", "#121315"),
+        ("--surface", "#202122"),
+        ("--line", "#34332f"),
+        ("--muted", "#a8a194"),
+        ("--lamp-gain", "1"),
+    ]:
+        assert f"{name}: {value};" in block.group(1), name

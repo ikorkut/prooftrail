@@ -125,3 +125,21 @@ def test_package_data_patterns_cover_the_web_folder() -> None:
     files = [f for f in files if "__pycache__" not in f]
     missing = [f for f in files if not any(fnmatch.fnmatchcase(f, p) for p in patterns)]
     assert not missing, missing
+
+
+def test_sample_file_is_the_guide_fixture(api: Api) -> None:
+    """ "Örnek dosyayla dene" uploads exactly the guide's 7 rows (TASARIM §4.8)."""
+    fixture = Path(__file__).parents[1] / "fixtures" / "inputs" / "guide_7rows.csv"
+    response = api.client.get("/static/ornek/guide_7rows.csv")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/csv; charset=utf-8"
+    assert response.content == fixture.read_bytes()
+
+
+def test_favicon_is_a_plain_svg(api: Api) -> None:
+    response = api.client.get("/static/favicon.svg")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/svg+xml"
+    text = response.text
+    assert "<script" not in text and "href" not in text and " on" not in text
+    assert '<link rel="icon" href="/static/favicon.svg"' in api.client.get("/").text

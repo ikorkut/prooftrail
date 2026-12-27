@@ -239,11 +239,12 @@ class Browse:
                 ),
                 {"i": row.id, "n": LIST_LIMIT},
             ).all()
-            # The report's order: importance in finding order (K-117), unknowns sorted (K-14).
+            # Importance: highest standalone score first, tie -> smaller finding number (K-121,
+            # proje sahibinin kararı; the report keeps finding order, K-117). Unknowns sorted.
             importance = c.execute(
                 text(
-                    "SELECT importance FROM finding WHERE incident_id = :i "
-                    "GROUP BY importance ORDER BY MIN(finding_no) LIMIT :n"
+                    "SELECT importance FROM finding WHERE incident_id = :i GROUP BY importance "
+                    "ORDER BY MAX(CAST(standalone_score AS REAL)) DESC, MIN(finding_no) LIMIT :n"
                 ),
                 {"i": row.id, "n": LIST_LIMIT},
             ).scalars()

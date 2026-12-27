@@ -102,3 +102,31 @@ export function localShort(iso) {
 export function eventLabel(eventType) {
   return eventTypeLabel(eventType);
 }
+
+/** Kesin fark a - b, metin olarak ("80.50", "70.00" -> "10.50"); kayan nokta yok. */
+export function difference(a, b) {
+  const parse = (text) => {
+    const raw = String(text);
+    const negative = raw.startsWith("-");
+    const [whole, fraction = ""] = (negative ? raw.slice(1) : raw).split(".");
+    return { negative, whole, fraction };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  const digits = Math.max(x.fraction.length, y.fraction.length);
+  const scaled = (p) => {
+    const n = BigInt(p.whole + p.fraction.padEnd(digits, "0"));
+    return p.negative ? -n : n;
+  };
+  const result = scaled(x) - scaled(y);
+  const negative = result < 0n;
+  const text = (negative ? -result : result).toString().padStart(digits + 1, "0");
+  const cut = text.length - digits;
+  return (negative ? "-" : "") + text.slice(0, cut) + (digits ? "." + text.slice(cut) : "");
+}
+
+/** Puan çubuğunun genişliği (0-100 arası puan, yalnız çizim için). */
+export function percent(text) {
+  const n = Number(text);
+  return `${Math.min(100, Math.max(0, Number.isFinite(n) ? n : 0))}%`;
+}

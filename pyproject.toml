@@ -30,7 +30,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 # The local web interface (K-122): HTML, CSS, JavaScript modules, fonts with their licenses.
-prooftrail = ["web/*.html", "web/css/*.css", "web/js/*.js", "web/js/pages/*.js", "web/fonts/*.woff2", "web/fonts/*.txt", "web/ornek/*.csv"]
+prooftrail = ["web/*.html", "web/*.svg", "web/css/*.css", "web/js/*.js", "web/js/pages/*.js", "web/fonts/*.woff2", "web/fonts/*.txt", "web/ornek/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
