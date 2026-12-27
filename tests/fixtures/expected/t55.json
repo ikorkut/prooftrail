@@ -1,0 +1,408 @@
+{
+  "test": "T-55",
+  "title": "Yükleme sırası sonucu değiştirmez: bir dosyanın analizi yalnızca o dosyaya ve ayarlara bağlıdır",
+  "decisions": [
+    "K-123",
+    "K-01",
+    "K-03",
+    "K-27"
+  ],
+  "cases": [
+    {
+      "name": "guide_then_t39",
+      "note": "Proje sahibinin gerçek kullanımda bulduğu durum: rehber yüklüyken t39. Rehberdeki E05 (severity 3) kayıtlıyken t39'daki E05 (severity 4) analize girer; sonuç t39'un tek başına sonucudur (91,00).",
+      "uploads": [
+        {
+          "file": "inputs/guide_7rows.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 1,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50",
+                "level": "high",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "74.00",
+                  "Q": "51.25"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:03:00.000000Z",
+                "duration_seconds": 180,
+                "event_count": 4
+              }
+            ]
+          }
+        },
+        {
+          "file": "inputs/t39_sequence_then_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 4,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "id_reuses": [
+            {
+              "line": 6,
+              "event_id": "E05"
+            }
+          ],
+          "stored_versions": {
+            "E05": [
+              {
+                "severity": 3
+              },
+              {
+                "severity": 4
+              }
+            ]
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "a": "Q",
+                "b": "K",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 120
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q",
+                  "K"
+                ],
+                "score": "91.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.0.analysis": "derived",
+        "uploads.1.counters": "derived",
+        "uploads.1.id_reuses": "derived",
+        "uploads.1.stored_versions": "doc",
+        "uploads.1.analysis": "doc"
+      }
+    },
+    {
+      "name": "t39_then_guide",
+      "note": "Ters sıra: t39 kayıtlıyken rehber. Rehberin E05'i yeni sürüm olarak saklanır; sonuç rehberin tek başına sonucudur (80,50).",
+      "uploads": [
+        {
+          "file": "inputs/t39_sequence_then_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 5,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E05"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              },
+              {
+                "a": "Q",
+                "b": "K",
+                "type": "behavioral_sequence",
+                "merges": true,
+                "gap_seconds": 120
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q",
+                  "K"
+                ],
+                "score": "91.00"
+              }
+            ]
+          }
+        },
+        {
+          "file": "inputs/guide_7rows.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 1,
+            "reused_events": 4,
+            "duplicate_rows": 1,
+            "invalid_rows": 1,
+            "conflict_rows": 0
+          },
+          "id_reuses": [
+            {
+              "line": 6,
+              "event_id": "E05"
+            }
+          ],
+          "stored_versions": {
+            "E05": [
+              {
+                "severity": 3
+              },
+              {
+                "severity": 4
+              }
+            ]
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "B",
+                "plugin": "FailedLoginBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 3
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": [],
+                "windows": 1,
+                "standalone_score": "51.25"
+              },
+              {
+                "label": "Q",
+                "plugin": "FailedThenSuccessfulLogin",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E04"
+                ],
+                "context": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "standalone_score": "74.00"
+              }
+            ],
+            "relations": [
+              {
+                "a": "B",
+                "b": "Q",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "B",
+                  "Q"
+                ],
+                "score": "80.50",
+                "level": "high",
+                "score_without": {
+                  "S": "70.00",
+                  "F": "74.00",
+                  "Q": "51.25"
+                },
+                "first_ts": "2026-01-01T10:00:00.000000Z",
+                "last_ts": "2026-01-01T10:03:00.000000Z",
+                "duration_seconds": 180,
+                "event_count": 4
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis": "derived",
+        "uploads.1.counters": "derived",
+        "uploads.1.id_reuses": "derived",
+        "uploads.1.stored_versions": "doc",
+        "uploads.1.analysis": "doc"
+      }
+    }
+  ]
+}

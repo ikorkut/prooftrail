@@ -43,6 +43,7 @@ SESSION_2 = (
     + ["T-29", "T-33"]
     + [f"T-{n:02d}" for n in range(38, 47)]
     + ["T-50", "T-51", "T-52"]
+    + ["T-55"]  # 4. oturum, K-123: the result depends only on the file and the settings
 )
 
 

@@ -505,3 +505,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Doğrulama | 1280x520'de menü `scrollHeight` = `clientHeight` = 520 (çubuk yok); logo menüdeki ad ve slogan bloğundan alçak olduğu için yükseklik değişmedi. 390 px'te Genel bakış ve Yeni analiz taşmıyor (390 px). Görsel 40 ve 32 px çiziliyor, `alt` boş. |
 | Test | Yeni `test_logo_is_a_plain_svg_without_a_spoken_name_in_the_menu`. `.venv/bin/pytest -m "not slow"` → 1011 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
 | Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |
+
+## Kayıt 038 — 27 Aralık 2026 · 4. oturum, 3. parça: K-123, 1. adım: kararlar ve beklenen değerler (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Sorun | Sorunu proje sahibi gerçek kullanımda buldu. guide_7rows.csv yüklüyken t39_sequence_then_critical.csv'yi yükledi. Rehberdeki E05 (file, LAB-02, severity 3, svc) kayıtlıydı; t39'daki kritik E05 (LAB-01, severity 4, u1) onunla çakıştığı için analize girmedi ve 91,00 yerine 80,50 çıktı. Aynı dosyanın sonucu veritabanının geçmişine bağlıydı. |
+| Neden yakalanmadı | K-03 baştan proje sahibinin ve sohbetteki Claude'un verdiği karardı ve eksikti. Kod K-03'e uygundu. Testler de (T-11) kararı doğruladığı için sorunu yakalayamadı: T-11 tam olarak bu davranışı bekliyordu. Hiçbir test "aynı dosya boş ve dolu veritabanında aynı sonucu verir" demiyordu. |
+| Karar | K-123 (proje sahibinin kararı): olayın kimliği event_id + content_hash. Farklı dosyada farklı içerikte iki olay da saklanır ve yüklenen olay analize girer; aynı dosyada farklı içerik yine çakışmadır, ama dışarıda kalan kritik satır görünür. Proje sahibinin cevapları: rapor tek parça kalır, sayaçlar geçmişe bağlı (1-A); taşıma betiği yok, eski şema reddedilir (2-B); Olay grubu'nda uyarı, çakışan satırlardan birinin actor ve asset_id'si eşleşirse (3-A); yeni sürüm new_events'te sayılır, toplama girmeyen `variant_events` eklenir (4). K-01, K-03, K-27, K-42, K-51 ve K-55 eski metinleriyle birlikte güncellendi. |
+| Beklenen değerler | Kod yazılmadan önce commit'lendi (K-46). T-11: ikinci yüklemede `new_events` 1 → 2, `conflict_rows` 1 → 0, `row_issues` ID_CONFLICT → boş; yeni `id_reuses` [satır 2, E01] ve iki sürüm (severity 2 ve 3); analiz yine boş (iki başarısız giriş bulgu üretmez). Gerekçe: K-123, eski beklenti eski K-03'ün kendisiydi. Yeni T-55: rehber → t39 sonucu 91,00 (proje sahibinin yaşadığı durum birebir), t39 → rehber sonucu 80,50, analizler tek başına yüklemenin beklenen analizleriyle aynı. REQUIREMENTS'a T-55, T-56 ve T-57 eklendi. T-54'teki eski sürüm örneği 2 → 1 ve 3 oldu, çünkü şema sürümü 2 oluyor. Rehber örneğinin değerleri (5 benzersiz, 1 tekrar, 1 geçersiz, 80,50) değişmedi. |
+| Geçici | `tests/conftest.py`, kodu henüz yazılmamış 11 durumu `xfail(strict=True)` olarak işaretler. Bir sonraki commit bu dosyayı siler. |
+| Test | `.venv/bin/pytest -m "not slow"` → 1015 passed, 11 xfailed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

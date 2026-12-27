@@ -263,7 +263,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-08 | Aynı aktör, farklı varlık; ve tersi | Olaylar karışmaz, bulgu yok |
 | T-09 | 2 dakika arayla 5 deneme | 1 incident, 3 pencere, n = 3 |
 | T-10 | Birbirinden uzak iki deneme kümesi | 2 ayrı incident |
-| T-11 | Aynı kimlik, farklı içerik | Çakışma raporlanır, kayıtlı olay değişmez |
+| T-11 | *(4. oturumda değişti, K-123)* Aynı kimlik, farklı içerik, farklı dosyada | İki olay da saklanır, kayıtlı olay değişmez; ikinci dosyadaki olay analize girer ve uyarı (`id_reuses`) raporlanır. *Önceki: "Çakışma raporlanır, kayıtlı olay değişmez"* |
 | T-12 | Boş dosya, bozuk JSON, severity 7 | Çökme yok, anlaşılır hata |
 | T-13 | Satır ve eklenti sırası değişir | Sonuç değişmez |
 | T-14 | Eklenti veya veritabanı hata verir | Sistem sessizce başarı bildirmez |
@@ -306,7 +306,10 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-51 | F kanıtı: T-09 verisi (2 dakika arayla 5 deneme) | F contributing = en erken en yoğun pencere (0., 2., 4. dakika); F'de contributing ∩ context = ∅; aynı olaylar S contributing'de de bulunabilir (izinli) (K-13) |
 | T-52 | Q kanıtı: 10:00-10:02 başarısız, 10:03 başarılı; 10:20-10:22 başarısız, 10:23 başarılı; 10:05'ten 10:25'e 4 dakika arayla `file_changed` severity 4 | 1 incident, puan 91,00; Q contributing = iki başarılı giriş; Q context = altı başarısız deneme; ayrık (K-13) |
 | T-53 | Risk sonucuna analiz dışı bir olay; ayrıca aynı bileşende hem contributing hem context olan bir olay enjekte edilir | İki durumda da iş failed + INTERNAL_ERROR; bu iş için sonuç tablolarında kayıt yok (K-13, K-36) |
-| T-54 | Veritabanı dosyası: yok; 0 bayt; tabloları var ve sürümü 0; sürümü 2; çökmeden kalmış WAL'lı dosya | İlk ikisinde normal kurulum, `user_version` = 1. Tabloları olan 0 ve 2'de açılış kod 2 ile durur. Mesajda dosya yolu ile "taşıyın ya da silin" yazar. Dosya, running iş ve geçici dosyalar değişmez, dosya silinmez. WAL'daki sürüm okunur (K-118) |
+| T-54 | *(4. oturumda değişti: şema sürümü 2, K-123)* Veritabanı dosyası: yok; 0 bayt; tabloları var ve sürümü 0; sürümü 1 (eski) ve 3; çökmeden kalmış WAL'lı dosya | İlk ikisinde normal kurulum, `user_version` = 2. Tabloları olan 0, 1 ve 3'te açılış kod 2 ile durur. Mesajda dosya yolu ile "taşıyın ya da silin" yazar. Dosya, running iş ve geçici dosyalar değişmez, dosya silinmez. WAL'daki sürüm okunur (K-118) |
+| T-55 | Rehber yüklüyken t39; t39 yüklüyken rehber | Her dosya boş veritabanındaki sonucunu verir: t39 91,00, rehber 80,50; aynı bulgular ve dataset_hash. Farklı içerikli E05 iki sürüm olarak saklanır, uyarı raporlanır (K-123) |
+| T-56 | Rehberin raporu alınır, sonra t39 yüklenir | Rehberin JSON ve CSV raporu bayt bayt aynı kalır; kayıtlı rehber E05'i severity 3 kalır (K-123) |
+| T-57 | Dosyada aynı kimlik iki farklı içerikle, biri severity 4; ayrıca severity 4 okunabilen ama zamanı geçersiz bir satır | Satırlar analize girmez; ikisi de yönetici özetinde "Dikkat" uyarısıyla, doğrulamada satır, kimlik ve severity ile görünür; Genel bakış, Yeni analiz sonucu ve eşleşen Olay grubu da gösterir (K-123) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
