@@ -117,7 +117,8 @@ def test_fonts_and_licenses() -> None:
 
 def test_approved_colours_and_no_glow_in_print() -> None:
     """The base colours are the approved TASARIM values (the 4. oturum lightening was a
-    misunderstanding: only the amber light grows); printing shows no light or glow."""
+    misunderstanding: only the amber light grows). Thin separators are translucent on screen so
+    they stay visible under the light; printing shows solid lines and no light or glow."""
     css = (ROOT / "css" / "app.css").read_text("utf-8")
     root = re.search(r":root \{(.*?)\n\}", css, re.DOTALL)
     assert root is not None
@@ -125,7 +126,7 @@ def test_approved_colours_and_no_glow_in_print() -> None:
         ("--bg", "#17181a"),
         ("--nav-bg", "#121315"),
         ("--surface", "#202122"),
-        ("--line", "#34332f"),
+        ("--line", "rgba(237, 230, 214, 0.13)"),
         ("--muted", "#a8a194"),
         ("--text", "#ede6d6"),
         ("--amber", "#d2a24c"),
@@ -137,6 +138,8 @@ def test_approved_colours_and_no_glow_in_print() -> None:
     prints = re.findall(r"@media print \{(.*?)\n\}", css, re.DOTALL)
     assert prints, "print rules missing"
     block = "".join(prints)
+    assert "--line: #34332f;" in block  # printed separators stay visible
     assert "background: var(--bg);" in block
+    assert "background: var(--surface);" in block  # no light inside boxes when printed
     assert "text-shadow: none;" in block
     assert "box-shadow: none;" in block

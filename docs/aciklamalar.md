@@ -838,3 +838,13 @@ sabit menü gibi diğer düzeltmeler yerinde kaldı.
   altında kaldı (Olay grubu'ndaki puan notu 3,85, Raporlar'daki sekmeler 3,95). Işık kısılmadı;
   bu iki yazı #C9C1B0 oldu. Şimdi en düşük değer 4,64:1.
 - **Yazıcıda** ışık ve ışıltı yok.
+
+### 2. parça, üç rötuş: kutulara ışık, Analizler'de lamba, ince çizgiler (27 Aralık 2026)
+
+- Bulgular'daki ayrıntı kutusuna ve Analizler'de açık analizin kutusuna üst kenardan hafif bir
+  ışık düşüyor. Bu ışık tasarımda vardı, önceki istekte yazılmamıştı. Kutulardaki en düşük yazı
+  kontrastı 5,45:1; renk değiştirmek gerekmedi.
+- Analizler'de lambanın merkezi sağ köşede kalıyordu ve ışığın yarısı ekran dışına taşıyordu.
+  Merkez artık aynı yükseklikte, yatayda içerik alanının %70'inde.
+- İnce ayırıcı çizgiler ışığın altında kayboluyordu. Ekranda yarı saydam açık bir çizgi
+  kullanılıyor; yazıcıda çizgiler eski düz renkte kalıyor.

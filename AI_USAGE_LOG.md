@@ -481,3 +481,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test değişikliği | `test_print_keeps_the_approved_colours` testinin yerine `test_approved_colours_and_no_glow_in_print` geldi: ekran renklerinin onaylı TASARIM değerleri olduğunu ve yazıcıda ışık ya da ışıltı olmadığını denetler. Eski test, artık geçersiz olan aydınlatma kararına (Kayıt 031) aitti. Analiz, risk ve rapor beklentileri değişmedi. |
 | Test | `.venv/bin/pytest -m "not slow"` → 1010 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
 | Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |
+
+## Kayıt 036 — 27 Aralık 2026 · 4. oturum, 2. parça: üç rötuş (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi önceki iki commit'i gerçek Chrome'da gezip onayladı ve üç rötuş istedi. (1) Bulgular'daki ayrıntı kutusuna ve Analizler'deki açık analiz kutusuna üstten ışık: tasarımda vardı, önceki istekte yazılmamıştı. (2) Analizler'de lambanın merkezi. (3) Işığın altında kaybolan ince çizgiler. |
+| Yapılan | (1) `.finding-detail` ve `.job-panel` zemini `radial-gradient(760px 300px at 70% 0, rgba(210,162,76,.11), rgba(210,162,76,0)) #202122`; yazıcıda düz `--surface`. (2) `js/lamp.js`'te Analizler merkezi: y açık satırın üst kenarı (değişmedi), x içerik alanının (padding içi) %70'i. 1280x585'te 700 px, 1440x900'de 809 px. (3) `--line` ekranda `rgba(237,230,214,.13)`, yazıcıda `#34332f`. `--rule`, `--rule-2` ve `--nav-line` gibi ayrı ara tonlara dokunulmadı. |
+| Kontrast | Kutularda her yazının, ışığın merkezine en yakın noktasında: en düşük değer 5,45:1 (Bulgular'da "Tek başına puanı"). #C9C1B0 gerekmedi. Sayfa ışığında Analizler'in yeni merkeziyle en düşük değer 4,79:1. Bütün sayfalarda en düşük değer 4,64:1, değişmedi. Ölçüler 1440x900, 1280x585 ve 1024x700. |
+| Test değişikliği | `test_approved_colours_and_no_glow_in_print`: ekranda `--line` artık yarı saydam (proje sahibinin kararı). Test ayrıca yazıcıda `#34332f` çizgisini ve kutu ışığı olmadığını denetler. |
+| Test | `.venv/bin/pytest -m "not slow"` → 1010 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
+| Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |

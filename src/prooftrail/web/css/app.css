@@ -46,7 +46,8 @@
   --bg: #17181a;
   --nav-bg: #121315;
   --surface: #202122;
-  --line: #34332f;
+  /* İnce ayırıcılar ışığın altında kaybolmasın: yarı saydam açık çizgi (yazıcıda #34332f). */
+  --line: rgba(237, 230, 214, 0.13);
   --line-strong: #57513f;
   --text: #ede6d6;
   --text-2: #c9c1b0;
@@ -85,6 +86,8 @@
   --mono: "JetBrains Mono", ui-monospace, monospace;
   /* Işığın üstünde 4,5:1'in altına düşen soluk yazı için (proje sahibinin kuralı). */
   --muted-lit: #c9c1b0;
+  /* Kutunun üst kenarından düşen hafif ışık (Bulgular ayrıntısı, Analizler'de açık analiz). */
+  --box-light: radial-gradient(760px 300px at 70% 0, rgba(210, 162, 76, 0.11), rgba(210, 162, 76, 0));
 }
 
 /* Işık: iki katman, aynı merkez (parlak orta, geniş hale). Opaklıklar sayı olarak kayıtlı,
@@ -1403,7 +1406,7 @@ button {
 .job-panel {
   margin-bottom: 20px;
   padding: 26px 30px 28px;
-  background: var(--surface);
+  background: var(--box-light) var(--surface);
   box-shadow:
     0 15px 0 -5px #1d1e1f,
     0 16px 0 -5px var(--line-strong);
@@ -1614,7 +1617,7 @@ button {
   flex: 2 1 480px;
   min-width: 0;
   padding: 32px 36px 36px;
-  background: var(--surface);
+  background: var(--box-light) var(--surface);
 }
 .finding-top {
   display: flex;
@@ -2086,9 +2089,16 @@ button {
 /* --- yazıcı: ışık ve ışıltı yok ------------------------------------------------------------- */
 
 @media print {
+  :root {
+    --line: #34332f;
+  }
   .main,
   .stage {
     background: var(--bg);
+  }
+  .job-panel,
+  .finding-detail {
+    background: var(--surface);
   }
   .score-value,
   .row-points,

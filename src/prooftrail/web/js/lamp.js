@@ -6,7 +6,7 @@ const AIM = {
   "genel-bakis": heading,
   "olay-gruplari": heading,
   ayarlar: heading,
-  analizler: () => corner(document.querySelector('.job-row[aria-expanded="true"]'), 1, 0),
+  analizler: openAnalysis,
   bulgular: () => corner(document.querySelector(".finding-points"), 0.5, 0.5),
   raporlar: () => corner(document.querySelector(".report-sheet"), 0.5, 0),
   "olay-grubu": scoreToLastEvent,
@@ -28,6 +28,18 @@ function heading() {
   range.selectNodeContents(h1);
   const r = range.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** Açık analizin üst kenarı; yatayda içerik alanının %70'i (sağ köşede ışığın yarısı taşıyordu). */
+function openAnalysis() {
+  const row = document.querySelector('.job-row[aria-expanded="true"]');
+  const main = document.querySelector(".main");
+  if (!row || !main) return null;
+  const box = main.getBoundingClientRect();
+  const style = getComputedStyle(main);
+  const left = box.left + parseFloat(style.paddingLeft);
+  const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  return { x: left + width * 0.7, y: row.getBoundingClientRect().top };
 }
 
 /** Puan ile izdeki son olayın arası. */
