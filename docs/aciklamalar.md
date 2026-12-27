@@ -793,3 +793,16 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   görünür: yeni olay, daha önce kayıtlı, tekrar, çakışan (kırmızı kesik kenarlı boş kutu) ve
   geçersiz. 60 satıra kadar her satır bir kutu, daha fazlasında orantılı tek şerit; küçük pay da
   görünür kalır. Yanında sorunlu satırların numarası ve nedeni yazar.
+
+### 2. parça, 5. adım: Bulgular, Raporlar, Ayarlar (27 Aralık 2026)
+
+- **Bulgular:** Üstte analiz seçilir. Soldaki listeden bir bulgu seçilince sağda açıklaması,
+  tek başına puanı, dayandığı olaylar (kanıt ve bağlam; ellişer ellişer), onu üreten eklentinin
+  adı ve sürümü (Ayarlar'a bağlantıyla) ve başka bulgularla bağlantısı görünür.
+- **Raporlar:** Aynı raporun üç katmanı: yönetici özeti, teknik analiz, doğrulama. Metinler
+  raporun kendi cümleleridir. Sağda tam JSON rapor ve beş CSV tablosu indirilebilir. Büyük bir
+  analizde ilk açılış birkaç saniye sürer (önizleme hazırlanır), sonra hemen açılır.
+- **Ayarlar:** `config.toml`'daki değerler yalnızca okunur: kural eşikleri, sınırlar, etkin
+  eklentiler, risk seviyelerinin sınırları, adres ve ayarların parmak izi.
+- **Açılış süreleri** 10 MB'lık analizde ölçüldü (`docs/olcumler.md`): çoğu sayfa 0,5-2 sn'de
+  açılıyor; hiçbiri büyük raporu indirmiyor.

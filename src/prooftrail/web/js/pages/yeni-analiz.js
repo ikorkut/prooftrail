@@ -237,6 +237,7 @@ export function render(root) {
   getJson("/settings")
     .then((settings) => {
       limits.textContent = t("upload.limits", { mb: integer(settings.limits.max_upload_mb) });
+      stage.dataset.ready = "true"; // ölçüm: scripts/measure_pages.py
     })
     .catch(() => {
       limits.textContent = t("upload.limits", { mb: "?" });

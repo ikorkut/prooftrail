@@ -445,3 +445,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Doğrulama | Headless Chromium 1440x900 ve 1280x585; 100 satırlık sentetik dosyada (çakışan ve geçersiz satırlı) orantılı şerit, guide'da tek tek kutular ve kesik kenarlı çakışan kutular görüldü. `scripts/ui_check.py` bütün sayfalarda geçti. |
 | Test | `.venv/bin/pytest -m "not slow"` → 1004 passed; ruff, ruff format, mypy temiz. |
 | Commit | Proje sahibinin izniyle sormadan. Push proje sahibinde. |
+
+## Kayıt 033 — 27 Aralık 2026 · 4. oturum, 2. parça, 5. adım: Bulgular, Raporlar, Ayarlar (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Görev | Bulgular (analiz seçici, sayfalı bulgu listesi, kanıt tablosu, eklenti ve bağlantı), Raporlar (önizleme ucuyla üç katman, JSON ve beş CSV bağlantısı), Ayarlar (güvenli alanlar). Sayfa açılış süreleri ölçüldü. |
+| Claude Code'un kendi seçtiği | Analiz seçici son 6 tamamlanmış analizi gösterir; aynı adlı dosyalar için düğmenin `title`'ında yerel zaman. Raporlar'daki metinler raporun kendi cümleleridir (yönetici özetinin ilk cümlesi ve son iki cümlesi, teknik analizin satırları); sayı ekleri ("5'i", "3'ü") arayüzde yeniden kurulmadı. Bağlantı cümleleri rapordaki `relation_sentence` diliyle. Ayarlar'a kural seti ve risk modeli sürümü satırları eklendi. Bulgu yoksa "Tanımlı kurallara uyan bulgu yok." `scripts/measure_pages.py`: DevTools protokolüyle Chromium; yeni bağımlılık yok, standart kütüphaneyle küçük bir WebSocket istemcisi. |
+| Claude Code'un bulduğu | 390 px'te Olay grubu sayfası 533 px genişliğe taşıyordu: izdeki görünmez işaret metinleri (`visually-hidden`, mutlak konumlu) kaydırma kutusunun dışına çıkıyordu. Kutuya `position: relative` verildi; sekiz adres de 390 px'te taşmıyor (`scrollWidth` 390). |
+| Doğrulama | Sekiz adres 1440x900, 1280x585 ve 390 px'te headless Chromium ile görüntülendi. `scripts/ui_check.py` bütün sayfalarda geçti (Bulgular ve Raporlar'da `<img onerror>` adlı dosya seçici düğmesinde ve rapor başlığında düz yazı). Açılış süreleri `docs/olcumler.md`'de; Raporlar'ın ilk açılışı 10,4 sn (önizleme üretimi), sonra 0,76 sn. |
+| Test | `.venv/bin/pytest -m "not slow"` → 1007 passed; ruff, ruff format, mypy temiz; `mypy --strict` scripts/ui_check.py, measure_ui.py, measure_pages.py temiz. |
+| Commit | Proje sahibinin izniyle sormadan. Push proje sahibinde. |

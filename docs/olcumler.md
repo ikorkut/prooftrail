@@ -93,3 +93,31 @@ USING COVERING INDEX`). Süre veritabanındaki bütün kanıtlarla büyürdü. `
 FROM finding WHERE incident_id = :i)` ile birincil anahtar araması oldu (`SEARCH fe … (finding_id=?)`);
 tek sorgu 0,298 → 0,132 sn. Uçlarda önce/sonra (ortanca): olay grupları sayfası 0,919 → 0,456,
 olay grubu ayrıntısı 0,747 → 0,461 sn. Yeni dizin eklenmedi (şema sürümü değişmedi, K-118).
+
+## 4. oturum, 2. parça: sayfaların açılış süreleri (27 Aralık 2026)
+
+`PYTHONPATH=src:scripts .venv/bin/python scripts/measure_pages.py 3 --keep DIR`: (a) veri kümesinin
+10 MiB analizi (`measure_ui.py` ile aynı veritabanı), gerçek uvicorn yapılandırması, headless
+Chromium 1440x900, bu makine (4 GB). Süre: gezinmenin başından sayfanın ilk verisi çizilene kadar
+(`data-ready`), sayfanın içinde `performance.now()` ile. Her sayfa yeni bir sekmede 3 kez açıldı.
+Bayt: sayfanın o ana kadar indirdiği API yanıtları. Hiçbir sayfa büyük raporu indirmez.
+
+| Sayfa | İlk açılış | Ortanca | En çok | API bayt (istek) |
+|---|---:|---:|---:|---:|
+| Genel bakış | 3460 ms | 1413 ms | 3460 ms | 2.496 (3) |
+| Olay grupları | 1014 ms | 1014 ms | 1215 ms | 2.028 (2) |
+| Olay grubu (174.761 olay) | 1142 ms | 979 ms | 1142 ms | 4.258 (2) |
+| Analizler | 442 ms | 446 ms | 638 ms | 468 (1) |
+| Bulgular | 2501 ms | 1793 ms | 2501 ms | 8.845 (3) |
+| Raporlar | 10376 ms | 763 ms | 10376 ms | 5.609 (2) |
+| Ayarlar | 454 ms | 463 ms | 636 ms | 554 (1) |
+| Yeni analiz | 603 ms | 554 ms | 603 ms | 554 (1) |
+
+- Yaklaşık 0,45 sn'lik taban süre, modüllerin ETag ile yeniden doğrulanması ve sayfanın kurulmasıdır
+  (Ayarlar'ın tek isteği 14 ms).
+- Raporlar'ın ilk açılışı rapor önizlemesini tam rapordan üretir (karar 2); bu sırada "Rapor
+  önizlemesi hazırlanıyor…" görünür. Sonraki açılışlar sunucudaki önbellekten gelir (0,76 sn).
+  Uç tek başına ölçüldüğünde 4,1 sn idi (yukarıda); tarayıcıyla aynı anda çalışan 4 GB'lık
+  makinede 10,4 sn sürdü.
+- Genel bakış'ın ilk açılışı (3,5 sn) üç isteği aynı anda gönderir; biri yalnızca tekrarlanan
+  analizlerin gizlenip gizlenmediğini anlamak içindir.
