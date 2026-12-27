@@ -1,5 +1,6 @@
 """Database Manager: the only module that accesses the database."""
 
+from prooftrail.persistence.browse import Browse, ItemNotFoundError, Page
 from prooftrail.persistence.database import (
     DATABASE_ERRORS,
     HASH_CHUNK,
@@ -24,10 +25,13 @@ __all__ = [
     "WINDOW_LIMIT",
     "BatchRecord",
     "BatchSummary",
+    "Browse",
     "Database",
     "InvalidTransitionError",
+    "ItemNotFoundError",
     "JobNotFoundError",
     "JobRecord",
+    "Page",
     "SchemaVersionError",
     "StoredAnalysis",
     "check_schema_version",

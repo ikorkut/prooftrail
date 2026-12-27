@@ -16,7 +16,7 @@ import logging
 import re
 from typing import Annotated, Any
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -30,10 +30,12 @@ from prooftrail.core import (
     Application,
     CsvTable,
     FileRejectedError,
+    ItemNotFoundError,
     JobFailedError,
     JobNotFinishedError,
     JobNotFoundError,
     JobView,
+    Page,
     ReportFormat,
     ServiceError,
     UnknownCursorError,
@@ -46,6 +48,9 @@ API = "/api/v1"
 JOB_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 MAX_UPLOADS = 2  # uploads streaming at once (K-119); with the queue: ≤ (10 + 2) x 10 MB on disk
 LIST_DEFAULT, LIST_MAX = 50, 500
+PAGE_DEFAULT, PAGE_MAX = 20, 100  # pages of the web interface's reads (K-121)
+EVIDENCE_DEFAULT, EVIDENCE_MAX = 50, 200
+OFFSET_MAX = 10**9
 CSV_TYPE = "text/csv; charset=utf-8"
 
 _log = get_logger("api")
@@ -116,6 +121,22 @@ def job_error(exc: Exception, path_id: str) -> ApiError:
         code = exc.error_code or "UNKNOWN"
         return ApiError(409, ApiCode.JOB_FAILED, f"Analiz başarısız oldu ({code}).", job_id)
     raise exc
+
+
+def page_json(key: str, page: Page, offset: int) -> dict[str, Any]:
+    end = offset + len(page.items)
+    return {
+        key: list(page.items),
+        "total": page.total,
+        "next_offset": end if end < page.total else None,
+    }
+
+
+def item_error(exc: Exception, path_id: str) -> ApiError:
+    if isinstance(exc, ItemNotFoundError):
+        job_id = path_id if JOB_ID.fullmatch(path_id) else None
+        return ApiError(404, ApiCode.NOT_FOUND, "Bu analizde bu numara yok.", job_id)
+    return job_error(exc, path_id)
 
 
 def single(request: Request, name: str) -> str | None:
@@ -270,6 +291,78 @@ def create_app(application: Application) -> FastAPI:
         # The download name comes from the job id, never from the client's file name.
         disposition = f'attachment; filename="prooftrail-{job_id}-{table}.csv"'
         return Response(body, media_type=CSV_TYPE, headers={"Content-Disposition": disposition})
+
+    # --- reads for the web interface (K-121) ---------------------------------------------------
+
+    browse = service.browse
+    Limit = Annotated[int, Query(ge=1, le=PAGE_MAX)]
+    Offset = Annotated[int, Query(ge=0, le=OFFSET_MAX)]
+    JOB_ERRORS = (JobNotFoundError, JobNotFinishedError, JobFailedError, ItemNotFoundError)
+
+    @app.get(f"{API}/incidents")
+    def list_incidents(
+        limit: Limit = PAGE_DEFAULT,
+        offset: Offset = 0,
+        latest_only: bool = True,
+        job_id: Annotated[str | None, Query(max_length=64)] = None,
+    ) -> Response:
+        try:
+            page = browse.incidents(limit, offset, latest_only, job_id)
+        except JOB_ERRORS as exc:
+            raise item_error(exc, job_id or "") from None
+        return json_response(page_json("incidents", page, offset))
+
+    @app.get(f"{API}/analyses/{{job_id}}/incidents/{{incident_no}}")
+    def get_incident(job_id: str, incident_no: Annotated[int, Path(ge=1)]) -> Response:
+        try:
+            return json_response(browse.incident(job_id, incident_no))
+        except JOB_ERRORS as exc:
+            raise item_error(exc, job_id) from None
+
+    @app.get(f"{API}/analyses/{{job_id}}/finding-list")
+    def list_findings(job_id: str, limit: Limit = PAGE_DEFAULT, offset: Offset = 0) -> Response:
+        try:
+            page = browse.findings(job_id, limit, offset)
+        except JOB_ERRORS as exc:
+            raise item_error(exc, job_id) from None
+        return json_response({"job_id": job_id, **page_json("findings", page, offset)})
+
+    @app.get(f"{API}/analyses/{{job_id}}/findings/{{finding_no}}")
+    def get_finding(
+        job_id: str,
+        finding_no: Annotated[int, Path(ge=1)],
+        evidence_limit: Annotated[int, Query(ge=1, le=EVIDENCE_MAX)] = EVIDENCE_DEFAULT,
+        evidence_offset: Offset = 0,
+    ) -> Response:
+        try:
+            detail = browse.finding(job_id, finding_no, evidence_limit, evidence_offset)
+        except JOB_ERRORS as exc:
+            raise item_error(exc, job_id) from None
+        evidence = detail["evidence"]
+        end = evidence_offset + len(evidence["items"])
+        evidence["next_offset"] = end if end < evidence["total"] else None
+        return json_response(detail)
+
+    @app.get(f"{API}/analyses/{{job_id}}/issues")
+    def list_issues(job_id: str, limit: Limit = PAGE_DEFAULT, offset: Offset = 0) -> Response:
+        try:
+            page = browse.issues(job_id, limit, offset)
+        except JOB_ERRORS as exc:
+            raise item_error(exc, job_id) from None
+        return json_response({"job_id": job_id, **page_json("issues", page, offset)})
+
+    @app.get(f"{API}/analyses/{{job_id}}/report-preview")
+    async def get_report_preview(job_id: str) -> Response:
+        async with report_gate:  # builds the full report once; the same limit as /report
+            try:
+                body = await run_in_threadpool(browse.report_preview, job_id)
+            except JOB_ERRORS as exc:
+                raise item_error(exc, job_id) from None
+        return Response(body, media_type=JSON_TYPE)
+
+    @app.get(f"{API}/settings")
+    def get_settings() -> Response:
+        return json_response(browse.settings())
 
     log_event(_log, logging.INFO, "api_ready")
     return app

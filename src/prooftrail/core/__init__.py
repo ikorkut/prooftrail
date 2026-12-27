@@ -29,7 +29,7 @@ from prooftrail.domain import (
 )
 from prooftrail.ingest import FileRejectedError
 from prooftrail.logging_setup import configure_logging, error_location, get_logger, log_event
-from prooftrail.persistence import JobNotFoundError
+from prooftrail.persistence import ItemNotFoundError, JobNotFoundError, Page
 
 __all__ = [
     "EXIT_LOCKED",
@@ -41,12 +41,14 @@ __all__ = [
     "FileErrorCode",
     "FileFormat",
     "FileRejectedError",
+    "ItemNotFoundError",
     "JobFailedError",
     "JobNotFinishedError",
     "JobNotFoundError",
     "JobService",
     "JobStatus",
     "JobView",
+    "Page",
     "Pipeline",
     "QueueFullError",
     "ReportFormat",

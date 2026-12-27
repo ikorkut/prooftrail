@@ -19,6 +19,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from prooftrail.config import Settings
+from prooftrail.core.browse import BrowseService
 from prooftrail.core.errors import (
     JobFailedError,
     JobFailure,
@@ -86,6 +87,11 @@ class JobService:
         self._closing = False
         self._waiting: dict[str, _Waiting] = {}
         self._unrecorded: dict[str, str] = {}  # job_id -> original error code (K-104)
+        self.browse = BrowseService(settings, plugins, db, self)  # web interface reads (K-121)
+
+    @property
+    def rule_set_version(self) -> str:
+        return self._rule_set_version
 
     # --- creating jobs ------------------------------------------------------------------------
 

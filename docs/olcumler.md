@@ -64,3 +64,32 @@ makinenin o anki yüküyle daha yüksekti: iş 31,14 / 26,65 / 26,24 sn (ortanca
 olduğundan fark makineden geliyor; önce/sonra karşılaştırması bu yüzden yalnızca arka arkaya
 alınan ölçümlerle yapılır.
 
+
+## 4. oturum, 2. parça: arayüzün okuma uçları (27 Aralık 2026)
+
+Komut: `PYTHONPATH=src:scripts .venv/bin/python scripts/measure_ui.py 3 --keep DIR`. Veri (a)
+(10 MiB, 174.761 satır); tek olay grubu, tek bulgu, 174.761 kanıt olayı. Uçlar gerçek uygulamayla
+(TestClient: yönlendirme, JSON, başlıklar) üçer kez çağrıldı; süre saniye. Analiz 24,65 sn.
+Makinede 4 GB bellek, ölçüm sırasında swap kullanımdaydı.
+
+| Uç | En düşük | Ortanca | En yüksek | Gövde (bayt) |
+|---|---|---|---|---|
+| `GET /incidents` (20'lik sayfa) | 0,234 | 0,456 | 0,571 | 1.014 |
+| `GET /incidents?job_id=…&limit=1` | 0,284 | 0,341 | 0,387 | 1.014 |
+| `GET /analyses/{id}/incidents/1` | 0,424 | 0,461 | 0,548 | 3.704 |
+| `GET /analyses/{id}/finding-list` | 0,192 | 0,222 | 0,313 | 396 |
+| `GET …/findings/1` (ilk 50 kanıt) | 0,236 | 0,239 | 0,245 | 7.981 |
+| `GET …/findings/1` (son 50 kanıt) | 0,280 | 0,367 | 0,503 | 7.983 |
+| `GET …/issues` | 0,011 | 0,012 | 0,025 | 90 |
+| `GET /settings` | 0,011 | 0,014 | 0,023 | 554 |
+| `GET …/report-preview`, ilk çağrı (tam rapor kurulur) | 4,087 | | | 5.141 |
+| `GET …/report-preview`, bellekten | 0,006 | 0,010 | 0,019 | 5.141 |
+| Karşılaştırma: `GET …/report` (JSON) | 4,445 | | | 25.363.716 |
+| Karşılaştırma: `GET …/findings` | 4,480 | | | 25.359.758 |
+
+**Sorgu düzeltmesi (ölçümle bulundu):** İzin ilk sorgusu `finding` ile `finding_evidence`'ı
+birleştirirken SQLite `finding_evidence`'ın tamamını tarıyordu (`EXPLAIN QUERY PLAN`: `SCAN fe
+USING COVERING INDEX`). Süre veritabanındaki bütün kanıtlarla büyürdü. `fe.finding_id IN (SELECT id
+FROM finding WHERE incident_id = :i)` ile birincil anahtar araması oldu (`SEARCH fe … (finding_id=?)`);
+tek sorgu 0,298 → 0,132 sn. Uçlarda önce/sonra (ortanca): olay grupları sayfası 0,919 → 0,456,
+olay grubu ayrıntısı 0,747 → 0,461 sn. Yeni dizin eklenmedi (şema sürümü değişmedi, K-118).

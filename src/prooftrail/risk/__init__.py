@@ -1,6 +1,8 @@
 """Risk Engine: incident and finding scores, component breakdown (K-12, K-31)."""
 
 from prooftrail.risk.engine import (
+    HIGH_FROM,
+    MEDIUM_FROM,
     RISK_MODEL_VERSION,
     RiskEvidenceError,
     assess,
@@ -11,6 +13,8 @@ from prooftrail.risk.engine import (
 )
 
 __all__ = [
+    "HIGH_FROM",
+    "MEDIUM_FROM",
     "RISK_MODEL_VERSION",
     "RiskEvidenceError",
     "assess",

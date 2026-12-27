@@ -19,3 +19,6 @@ dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Onaylanan arayüz tasarımının kaynakları (referans, paylaşılmaz)
+arayuz-tasarim/

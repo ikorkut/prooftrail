@@ -713,3 +713,26 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   çalıştırıldı ve hepsi geçti. GitHub'daki gerçek sonuç, proje sahibi push yaptıktan sonra
   birlikte kontrol edilecek.
 
+
+### 2. parça, 1. adım: arayüz için okuma uçları (27 Aralık 2026)
+
+- **Neden?** Web arayüzünün sayfaları, 10 MB'lık bir analizde bile 25 MB'lık raporu indirmeden
+  açılmalı. Bu yüzden arayüz, veritabanındaki sonuçlardan yalnızca gösterdiği kadarını okuyan
+  yeni uçlar kullanıyor. Hepsi yalnızca okuyor; analiz, korelasyon, risk ve rapor kodu değişmedi,
+  hiçbir puan yeniden hesaplanmıyor.
+- **Yeni uçlar:** bütün analizlerin olay grupları (puana göre, sayfalı), tek bir olay grubunun
+  ayrıntısı, bir analizin bulguları (sayfalı) ve tek bir bulgu (kanıtları sayfalı), sorunlu satırlar
+  (sayfalı), raporun küçük bir önizlemesi ve güvenli ayar alanları. Ayrıntı ARCHITECTURE K-121'de.
+- **Olay grubu başlığı** elle yazılmıyor: tek başına puanı en yüksek bulgunun açıklaması.
+- **Zaman çizgisi** en çok 12 olay gösteriyor: ilk 6 ve son 6, arası sayıyla. İşaretler olay
+  türüne değil önem derecesine ve sinyale bakıyor: severity 4 kritik, sıra bulgusunun kanıtı
+  ışıklı, diğerleri boş daire.
+- **Tekrarlanan analizler:** Aynı dosyanın aynı ayarlarla yeniden analizi Genel bakış'ta tek
+  görünür; yalnızca en yenisi. Analizler sayfası hepsini gösterir.
+- **Rapor önizlemesi** tam rapordan kesiliyor; bir kez hazırlanınca bellekte tutuluyor, çünkü
+  tamamlanmış bir analizin sonucu değişmiyor. Son 8 analizin önizlemesi saklanıyor.
+- **Ayarlar ucu** sunucu adresini, portu, veritabanı yolunu ve eklenti dosya yollarını vermiyor.
+- **Ölçümle bulunan sorun:** İlk yazılan sorgu, bir olay grubunun kanıtlarını ararken kanıt
+  tablosunun tamamını tarıyordu; veritabanına analiz eklendikçe yavaşlayacaktı. Sorgu, tablonun
+  birincil anahtarından okuyacak şekilde yeniden yazıldı. 174 bin kanıtlı grupta olay grupları
+  listesi yaklaşık 0,9 sn'den 0,3-0,5 sn'ye indi. Sayılar `docs/olcumler.md`'de.

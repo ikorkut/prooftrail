@@ -58,6 +58,11 @@ def render_csv(report: dict[str, Any], table: CsvTable = CsvTable.FINDINGS) -> b
     return ("\ufeff" + buffer.getvalue()).encode("utf-8")  # BOM: Excel reads UTF-8 (K-112)
 
 
+def table_rows(report: dict[str, Any], table: CsvTable) -> Iterator[Row]:
+    """The rows of one CSV table before they become cells (used to count them, K-121)."""
+    return _TABLES[table](report)
+
+
 def cell(item: object) -> str:
     """Text cells starting like a formula get a leading quote (K-49); other values do not."""
     if item is None:
