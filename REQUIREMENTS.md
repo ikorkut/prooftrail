@@ -153,6 +153,11 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   [L−300 sn, L] aralığında en az 3 `login_failed` olmalıdır. Birden çok uygun L varsa en
   sonuncusu alınır. Aynı saniyedeki deneme sayılmaz. Her burst zinciri için ilk uygun başarılı
   giriş kanıt olur.
+- **FR-32** **MassFileChange (K-124):** Aynı aktör ve varlıkta 60 sn içinde (uç dahil) en az 20
+  `file_changed` varsa bulgu üretir (FREQUENCY). Yedekleme ve güncelleme de olabileceğini raporda söyler.
+- **FR-33** **SourceEscalation (K-125):** Aynı aktör ve varlıkta 300 sn içinde (uç dahil), zamanı ve
+  severity'si kesin artan, en az 3 farklı kaynaktan (büyük/küçük harf eşit sayılır) olay dizisi
+  varsa bulgu üretir (SEQUENCE). Zincirler olay paylaşmaz ve deterministiktir; saldırı iddiası değildir.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir. Korelasyonun süre sınırı (300 sn) ayrı bir ayardır:
   `correlation_window_seconds` (K-84).
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
@@ -310,6 +315,10 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-55 | Rehber yüklüyken t39; t39 yüklüyken rehber | Her dosya boş veritabanındaki sonucunu verir: t39 91,00, rehber 80,50; aynı bulgular ve dataset_hash. Farklı içerikli E05 iki sürüm olarak saklanır, uyarı raporlanır (K-123) |
 | T-56 | Rehberin raporu alınır, sonra t39 yüklenir | Rehberin JSON ve CSV raporu bayt bayt aynı kalır; kayıtlı rehber E05'i severity 3 kalır (K-123) |
 | T-57 | Dosyada aynı kimlik iki farklı içerikle, biri severity 4; ayrıca severity 4 okunabilen ama zamanı geçersiz bir satır | Satırlar analize girmez; ikisi de yönetici özetinde "Dikkat" uyarısıyla, doğrulamada satır, kimlik ve severity ile görünür; Genel bakış, Yeni analiz sonucu ve eşleşen Olay grubu da gösterir (K-123) |
+| T-58 | (a) 20 `file_changed`, severity 3, u1 LAB-01, 3 sn arayla (ilk ile son arası 57 sn); (b) 19 farklı `file_changed` ve birinin aynı kopyası | (a) 1 incident, 1 bulgu (MassFileChange, n = 20, contributing 20 olay, context boş); S 0,75, F 0,99862, Q 0 → 76,22, yüksek. (b) 1 tekrar, 19 olay, bulgu yok (K-124) |
+| T-59 | u1 LAB-01: auth `login_success` severity 1 10:00, app `app_error` severity 2 10:01, araya app `app_info` severity 1 10:01:30, file `file_changed` severity 3 10:02; u2 LAB-01: `AUTH` 1, `auth` 2, `app` 3 aynı saatlerde | u1: 1 incident, 1 bulgu (SourceEscalation), kanıt 10:00, 10:01, 10:02 olayları, context boş, araya giren olay kanıtta yok; S 0,75, Q 1 → 81,00, yüksek. u2: bulgu yok. Satırlar karıştırılınca aynı sonuç (K-125) |
+| T-60 | u1 LAB-01: auth severity 1 10:00, app severity 2 10:01, file severity 4 10:02 | 1 incident, 2 bulgu (CriticalSeverity, SourceEscalation), shared_evidence ilişkisi (10:02 olayı); S 1, Q 1 → 88,00. Bulgu puanları 70,00 ve 88,00 (K-125, K-31) |
+| T-61 | u1 LAB-01: auth severity 1 10:00, app severity 2 10:01, 20 `file_changed` severity 3 10:02:00–10:02:57 (3 sn arayla) | 1 incident, 2 bulgu (MassFileChange, SourceEscalation; zincirin sonu 10:02:00 olayı), shared_evidence; S 0,75, F 0,99862, Q 1 → 90,49. Bulgu puanları 76,22 ve 81,00. Mevcut bütün fixture beklentileri (rehber 80,50, t39 91,00 dahil) değişmez; yalnızca `rule_set_version` ve `config_hash` değişir (K-124, K-125) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
@@ -319,6 +328,17 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 
 - Puan bir saldırı olasılığı değil, açıklanabilir bir risk endeksidir. 80,50 "yüzde 80,5 saldırı" demek değildir.
 - Ağırlıklar (0,7 / 0,5 / 0,6) deneyseldir, gerçek veriyle kalibre edilmemiştir.
+- Kaynaklar arası tırmanma (auth 1 → app 2 → file 3) 81,00 alır. Rehberdeki başarısız
+  denemelerden sonra başarılı giriş senaryosu (80,50) bundan düşük kalır. Ağırlıklar ve eşikler
+  (60 sn'de 20 dosya, 300 sn'de 3 kaynak) gerçek veriyle ayarlanmadı (K-124, K-125).
+- Toplu dosya değişikliği yedekleme, güncelleme ve eşitlemede de tetiklenir. Kaynaklar arası
+  tırmanma olağan bir iş akışı da olabilir; kaynakların severity ölçekleri karşılaştırılabilir
+  olmayabilir.
+- Tırmanma zincirleri olay paylaşmaz. Seçim genişletilemeyen bir küme verir, en çok sayıda
+  zinciri değil (K-125).
+- Kendi eşiği olan bir eklenti `config.py` değişmeden eklenemez. Eşikler `[analysis]`
+  bölümündedir, bilinmeyen anahtar reddedilir (K-78). Eşiksiz bir eklenti yalnızca
+  yapılandırmayla eklenir (T-28).
 - Bileşenlerin birbirinden bağımsız olduğu kanıtlanmamıştır.
 - Belirsizlik puana karışmaz, raporda ayrı gösterilir.
 - Analiz yalnızca yüklenen dosyanın olaylarını kullanır. İki dosyaya bölünmüş bir burst görülmez (K-35).

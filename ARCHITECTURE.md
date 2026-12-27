@@ -419,6 +419,127 @@ K-111'de. Aşağıdaki maddeler geçerlidir; OBSERVED/INFERRED/UNKNOWN teknik an
   `reused_events` sayaçlarında farklıdır. Geçerli benzersiz olay sayısı, diğer sayaçlar,
   bulgular, puanlar, `dataset_hash` ve `config_hash` aynıdır (T-37).
 
+### 6.8 MassFileChange (K-124, 4. oturum, 3. parça)
+
+Her (actor, asset_id) için `event_type = "file_changed"` olayları (timestamp, event_id) sırasına
+dizilir. Tam eşleşmedir: `File_Changed` ya da `file_created` sayılmaz. `source`'a bakılmaz.
+
+- Pencere ve zincir FailedLoginBurst'le aynıdır (§6.2, ortak `find_bursts`):
+  `W_i = { e : t_i ≤ t_e ≤ t_i + file_change_window_seconds }`, iki uç dahil;
+  `count ≥ file_change_threshold` olan pencereler saklanır, ortak olaylı pencereler tek bulgudur.
+- Varsayılan 60 sn'de 20 olay. Eşikte bulgu var, bir eksiğinde yok. t_i + 60'taki olay sayılır,
+  t_i + 61'deki sayılmaz. Aynı saniyedeki olayların hepsi sayılır.
+- Aynı satırın kopyası içe aktarımda tekrar sayılır (K-02), analize bir kez girer: 19 farklı
+  değişiklik ve birinin kopyası (20 satır) bulgu üretmez.
+- `signal = FREQUENCY`, `n = max count`; contributing = zincirdeki bütün olaylar, context boş.
+- Neden 60 sn'de 20: elle çalışan biri bir dakikada 20 dosyayı nadiren değiştirir. Bir
+  editörün birkaç dosyayı kaydetmesi bunun altında kalır. Sentetik veride bir varsayımdır,
+  gerçek veriyle ayarlanmadı.
+- Yedekleme, güncelleme, eşitleme, derleme ya da tarama da aynı izi bırakır. Rapor bunu
+  açıkça yazar (`importance`, `missing_context`).
+- Süre: gruplamadan sonra O(n).
+
+### 6.9 SourceEscalation (K-125, 4. oturum, 3. parça)
+
+**Zincir.** Aynı (actor, asset_id) içinde, (timestamp, event_id) sırasında e_1 … e_k olayları:
+
+- zaman kesin artar (aynı saniyedeki iki olay ardışık adım olamaz);
+- severity kesin artar; düzey atlanabilir (1 → 3 → 4). Severity 0 (bilgi) basamak sayılmaz,
+  bu yüzden k ≤ 4 *(öneri, proje sahibinin onayını bekliyor: 0 da sayılırsa k ≤ 5 olur,
+  her düzeyde 5 aday gerekir ve son olay başına üst sınır 1275 zincire çıkar)*;
+- kaynaklar birbirinden farklıdır; `source.casefold()` ile karşılaştırılır. K-50 ve
+  `content_hash` değişmez, raporda özgün yazım kalır: "AUTH 1, auth 2, app 3" iki kaynaktır,
+  bulgu üretmez;
+- kaynak sırası serbesttir; auth → app → file zorunlu değildir;
+- `k ≥ escalation_min_sources` (varsayılan 3, izinli 3–4) ve
+  `t_k − t_1 ≤ escalation_window_seconds` (varsayılan 300, uç dahil).
+
+Araya giren olaylar zinciri bozmaz; ne kanıt ne bağlamdır. Bağlam olsalardı yüksek
+severity'li bir ara olay S'yi yükseltirdi.
+
+**Seçim (deterministik, olay paylaşmayan zincirler).**
+
+1. Son olay adayları `(−severity, timestamp, event_id)` sırasıyla işlenir.
+2. Kullanılmış olan atlanır. Değilse, yalnızca kullanılmamış olaylardan kurulabilen en uzun
+   zincir seçilir. Eşitlikte zincir sondan geriye karşılaştırılır; her konumda (timestamp,
+   event_id) değeri büyük olan kazanır. Olaylar ayrı olduğu için sıra tamdır.
+3. Zincir kabul edilir, olayları kullanılmış sayılır.
+
+Satır sırası sonucu değiştirmez: her şey (timestamp, event_id) sırasından türer.
+
+*Garanti:* bittiğinde kullanılmamış olaylardan geçerli zincir kurulamaz. Kanıt: kalan bir
+zincir C olsaydı, son olayı işlendiğinde C'nin bütün olayları kullanılmamıştı (kullanılmış
+küme yalnızca büyür). Algoritma o anda bir zincir seçer ve son olayı kullanılmış sayardı.
+
+Bu en çok sayıda zinciri değil, maksimal (genişletilemeyen) bir zincir kümesini verir.
+Taslakta 2500 rastgele küçük dosyanın 21'inde en iyi ayrık paketlemeden 1 zincir az buldu.
+En iyisini aramak genel durumda üstel; bu bilinçli karardır (K-125).
+
+**Aday sınırı ve hız.** Bir düzeyde, sonraki adımdan önce ve `[t_son − pencere, t_sonraki)`
+aralığında, kullanılmamış olaylardan her kaynağın en geç olayı alınır. Bunlar (timestamp,
+event_id) azalan sırada dizilir, ilk 4'ü aday olur.
+
+*4 neden yeter:* zincirde bu konum dışında en çok 3 olay, yani en çok 3 kaynak vardır. En iyi
+zincir bu konumda listede olmayan bir x kullansaydı, listedeki 4 kaynaktan en az biri
+zincirin öteki olaylarıyla çakışmazdı. Onun olayı y, x'ten geç ya da x'le aynı anda ve
+`t_sonraki`'den önce olurdu. x yerine y konunca:
+
+- alttaki adımların zaman koşulu gevşer;
+- süre kısalır;
+- zincir sondan geriye karşılaştırmada büyür.
+
+Bu, en iyi zincir varsayımıyla çelişir. 3 aday yetmez; karşı örnek K-125'te.
+
+*Üst sınırlar (son olay başına):*
+
+- 1–2–3–4 düzeyleri: 4³ = 64 dört olaylı zincir.
+- Üç olaylı zincirler: 3–2, 3–1 ve 2–1 öncül düzeyleri, her biri 4² = 16, toplam 48.
+- Toplam 112 zincir, en çok 31 aralık sorgusu.
+
+İlk planın "en çok 64" sayısı düzey atlayan zincirleri saymıyordu, yanlıştı.
+
+*Veri yapısı:* her (grup, severity) için olaylar sıralı tutulur. Bir segment ağacının her
+düğümü, kendi aralığındaki kullanılmamış olaylardan farklı kaynaklı en geç 4 olayı saklar.
+
+- Sorgu ve "kullanıldı" güncellemesi: O(log n).
+- Toplam: O(n log n). Olayların hepsi tek pencerede ve iki kaynakta olsa da sınırlı kalır;
+  pencere boyunca geriye yürüme (O(n·w)) yoktur.
+- Arama, kurulabilecek en uzun zincir bulununca durur. Daha uzununa ulaşamayacak dallar
+  kesilir.
+
+`signal = SEQUENCE` (Q); contributing = zincirin olayları (k tane), context boş.
+
+**Birim testleri (6.8 ve 6.9).**
+
+- *Sınırlar:* tam eşik ve bir eksiği; pencerenin tam sonu ve bir saniye sonrası; aynı saniyede
+  olaylar; zincir süresi 300 ve 301 sn.
+- *Üretmemeli:*
+  - 2 kaynak;
+  - aynı kaynak (`AUTH`/`auth` dahil);
+  - eşit ya da azalan severity;
+  - aynı saniyede adım;
+  - farklı actor ya da varlık;
+  - `File_Changed`, `file_created`;
+  - geçersiz satırlar;
+  - 19 olay ve bir kopya.
+- *Yanlış alarm senaryoları:*
+  - yedekleme gibi düzenli 20 değişiklik bulgu üretir ve rapor bunu söyler;
+  - olağan giriş → uygulama → dosya akışı tırmanma görünür.
+- *Proje sahibinin örneği:* auth1 t=0, auth1 t=10, app2 t=20, app2 t=30, file3 t=40,
+  file3 t=50 → iki ayrık zincir: (10, 30, 40) ve (0, 20, 50).
+- *Satır sırası:* karıştırılmış satır sırası.
+- *Kaba kuvvet karşılaştırması (sabit tohum, yeni bağımlılık yok):*
+  - Küçük rastgele dosyalarda bütün zincirler sayılır. Aynı seçim kuralının kaba kuvvetli
+    hâliyle sonuç aynı olmalı.
+  - Garanti sınanır: kalan olaylardan zincir kurulamamalı.
+  - Hazırlanmış bir dosyada son olay başına zincir sayısı en çok 112, sorgu sayısı en çok 31.
+- *Ölçüm (10 MB, 174.761 satır, 3 ölçüm, ortanca):*
+  - (a) verisinde analiz süresi en çok %10 artar.
+  - Hazırlanmış en kötü dosyalarda (hepsi tek pencerede ve iki kaynakta; hepsi tek pencerede
+    ve on kaynakta, çok sayıda zincirle) yalnızca SourceEscalation en çok 10 sn sürer.
+  - Hedef aşılırsa proje sahibine getirilir. Taslakta ölçülen süreler: (a) benzeri 1,0 sn,
+    iki kaynak 6,3 sn, on kaynak 8,5 sn (43.750 zincir).
+
 ## 7. Veri modeli
 
 | Tablo | Temel alanlar | Not |
@@ -592,12 +713,18 @@ url = "sqlite:///./data/prooftrail.db"   # kilit: ./data/prooftrail.lock, geçic
 window_seconds = 300
 failed_login_threshold = 3
 correlation_window_seconds = 300   # korelasyon sınırı (K-29, K-58, K-84); window_seconds'tan bağımsız
+file_change_window_seconds = 60     # MassFileChange (K-124)
+file_change_threshold = 20
+escalation_window_seconds = 300     # SourceEscalation (K-125)
+escalation_min_sources = 3          # 3 veya 4
 
 [plugins]
 enabled = [
   "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
   "prooftrail.plugins.critical_severity:CriticalSeverity",
   "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
+  "prooftrail.plugins.mass_file_change:MassFileChange",
+  "prooftrail.plugins.source_escalation:SourceEscalation",
 ]
 ```
 
@@ -709,7 +836,7 @@ maddelerde eski metin italik notla korunur.
 | K-75 | `EXTRA_FIELD` uyarısındaki alan adı UTF-8'e çevrilebilir hale getirilir (`backslashreplace` kaçışı, örn. `\ud800`) ve en fazla 100 karakter gösterilir. Sayım tam ad üzerinden yapılır: ilk 100 karakteri aynı iki farklı ad iki uyarıdır. | B |
 | K-76 | Hash biçimleri (K-44'ü tamamlar): content_hash = SHA-256(`json.dumps(7 alan, sort_keys=True, separators=(",", ":"), ensure_ascii=False)` UTF-8; severity tam sayı, zaman K-50 metni). dataset_hash = SHA-256(analizin olayları (yeni + yeniden kullanılan) için event_id'ye göre sıralı `"event_id:content_hash"` satırlarının `"\n"` ile birleşimi, UTF-8). | B |
 | K-77 | Ön kontrol (`precheck`) ingest modülündedir: dosyanın tamamını okur ve dosya düzeyindeki her sorunda `FileRejectedError` atar; core onu 3. oturumda threadpool'da çağırır (K-54). Seviye sınırları ve T-29 risk adımında yazılır; `RiskLevel` enum'u domain'dedir. | B |
-| K-78 | `PluginConfig` = `[analysis]` bölümü (`window_seconds`, `failed_login_threshold`); bütün eklentiler aynısını alır. Yerleşik eklentilerin `name`'i sınıf adıdır, sürümü `1.0.0`'dır. `description` ve `missing_context` Türkçe metinlerdir; rapor oturumunda değişebilir, testler metne bakmaz. | B |
+| K-78 | `PluginConfig` = `[analysis]` bölümü (`window_seconds`, `failed_login_threshold`); bütün eklentiler aynısını alır. Yerleşik eklentilerin `name`'i sınıf adıdır, sürümü `1.0.0`'dır. `description` ve `missing_context` Türkçe metinlerdir; rapor oturumunda değişebilir, testler metne bakmaz. **4. oturum, 3. parçada netleşti (proje sahibinin kararı):** `[analysis]`'e dört anahtar eklenir: `file_change_window_seconds` (≥ 1), `file_change_threshold` (≥ 2), `escalation_window_seconds` (≥ 1) ve `escalation_min_sources` (3 veya 4). Hepsi zorunludur ve `config_hash`'e girer. Bunun için `config.py` değişir (`AnalysisSettings`, `_SCHEMA`, sınır denetimi, `config_hash`). Ayarlar sayfasında görünsünler diye `core/browse.py`'deki `settings()` de değişir. Yani eşik isteyen bir eklenti bugün `config.py`'ye dokunmadan eklenemez. "Çekirdeğe dokunmadan eklenir" iddiasının kanıtı T-28'dir: kendi eşiği olmayan bir eklenti yalnızca yapılandırmayla yüklenir. Bu değişiklik analiz motoruna, korelasyona, riske, rapora ve mevcut üç eklentiye dokunmaz; eklentilere özel genel bir ayar tablosu seçenek olarak sunuldu, seçilmedi. | B |
 | K-79 | config.toml doğrulaması: bütün bölüm ve anahtarlar zorunludur, varsayılan yoktur, bilinmeyen bölüm/anahtar reddedilir. Tam sayı alanlarında `true` ve `3.0` geçersizdir. `failed_login_threshold` ≥ 2, `window_seconds` ≥ 1, `port` 1-65535, `max_upload_mb` ≥ 1, `host` boş olmayan metin. `database.url` `sqlite:///` ile başlayan bir **dosya** yolu olmalıdır: `sqlite:///:memory:`, boş yol, klasör yolu, `?` sorgusu ve `file:` reddedilir (kilit ve geçici klasör veritabanı klasörüne bağlıdır, K-53, K-62). Eklenti listesi boş olamaz; her yol `modül.yolu:SınıfAdı` biçimindedir ve iki kez yazılamaz. Yüklenemeyen modül/sınıf, arayüze uymayan sınıf ve aynı adlı iki eklenti de açılışta anlaşılır bir hatayla reddedilir. | B |
 | K-80 | `config_hash`'e eklenti listesi sıralanarak girer (sıra sonucu etkilemez, T-13). `rule_set_version` (K-05) = yüklü eklentilerin ada göre sıralı `"ad@sürüm"` listesi, virgülle. | B |
 | K-81 | Geçersiz bulgu (→ PLUGIN_ERROR): dönüş `list[Finding]` değil; `plugin_name`/`plugin_version` eklentininkinden farklı; actor/asset boş; contributing boş; kanıt alanları metin demeti değil; bir kimlik iki kez ya da hem contributing hem context'te (K-13); kanıt olayı analizde yok ya da bulgunun aktör/varlığıyla uyuşmuyor; FREQUENCY'de pencere yok ya da `n` en büyük pencere sayısına eşit değil; NONE/SEQUENCE'ta `n` dolu; pencerenin ilk/son olayı kanıtta yok, zamanı o olayınkiyle uyuşmuyor, sırası ters ya da sayısı < 1. Eklentiler yol sırasıyla yüklenir, ad sırasıyla çalışır. Bulgular (actor, asset_id, ilk contributing zamanı, plugin_name, ilk contributing event_id, kanıtlar) sırasına dizilir. | B |
@@ -755,4 +882,6 @@ maddelerde eski metin italik notla korunur.
 | K-121 | **Web arayüzünün okuma uçları (4. oturum, proje sahibinin kararı).** Arayüz 10 MB'lık analizde bile büyük raporu indirmeden açılsın diye saklanan sonuçlardan sınırlı dilimler okunur; analiz, korelasyon, risk ve rapor mantığı değişmez, hiçbir puan yeniden hesaplanmaz. Sorgular `persistence/browse.py`'de (parametreli, veritabanı kimliği döndürmez), `require_completed` ve "olmasaydı" seviyesi (`risk.level_for`) core'da. (1) `GET /incidents?limit=1-100&offset&latest_only=true&job_id`: tamamlanmış analizlerin olay grupları, puan azalan (sayısal), sonra yeni analiz, job_id, numara; `latest_only` dört değeri (dataset_hash, config_hash, rule_set_version, risk_model_version) aynı analizlerden yalnız en yenisini bırakır (TASARIM §4.6). Başlık: tek başına puanı en yüksek bulgunun açıklaması (eşitlikte küçük numara). İz: grubun ayrık kanıt olayları (zaman, event_id) sırasıyla, en çok 12 (ilk 6 ve son 6, arası `hidden_count`); işaret severity 4 → `critical`, değilse SEQUENCE bulgusunun contributing olayı → `sequence`, değilse `other`; event_type'a bakılmaz. (2) `GET /analyses/{id}/incidents/{no}`: iş ve sürümler, aynı girdili başka tamamlanmış analiz sayısı (karşılaştırma yapılmaz), S/F/Q (değer, olmasaydı puanı ve seviyesi, kanıt sayıları), iz (olay ayrıntısı ve bulgu numaralarıyla), en çok 20 bulgu, tekrarsız önem cümleleri (bulgu sırasıyla) ve bilinmeyenler (sıralı), en çok 20 doğrudan ilişki, yakınlık notları. (3) `finding-list` (sayfalı) ve `findings/{no}?evidence_limit=1-200&evidence_offset` (kanıt (zaman, event_id) sırasıyla sayfalı, ilişkiler en çok 20). (4) `issues`: işlem 1'deki geçersiz ve çakışan satırlar, sayfalı; başarısız işte de (K-01). (5) `report-preview`: tam rapordan (`build_report`) Reporting Engine'in kestiği önizleme: yönetici özeti, özetteki en çok 5 grubun teknik analizi, doğrulama başlıkları (listeler en çok 20 + toplam sayı), beş CSV tablosunun satır sayısı (tabloları yazan üreteçlerle sayılır). Tamamlanmış işin sonucu değişmediği için son 8 önizleme bellekte tutulur; ağır iş sınırına (K-119) dahildir. (6) `GET /settings`: yalnız güvenli alanlar (eşik, pencere, korelasyon süresi, yükleme ve kuyruk sınırı, eklenti adı ve sürümü, risk modeli sürümü ve seviye sınırları, config_hash, rule_set_version); host, port, veritabanı yolu ve eklenti yolları verilmez. Hatalar K-40 gövdesiyle: 404 JOB_NOT_FOUND, 404 NOT_FOUND (bilinmeyen grup/bulgu numarası), 409 JOB_NOT_FINISHED / JOB_FAILED, 422 VALIDATION_ERROR. Kanıt sorguları `finding_id IN (…)` ile birincil anahtar üzerinden okunur (tabloyu taramaz); yeni dizin eklenmedi, şema sürümü değişmedi (K-118). | B |
 | K-122 | **Yerel web arayüzünün sunumu (4. oturum, proje sahibinin kararı; tasarım `arayuz-tasarim/TASARIM.md`, git dışı).** Düz HTML, CSS ve JavaScript modülleri; framework ve derleme adımı yok. Dosyalar `src/prooftrail/web/` altında, pakete (package-data) ve Docker imajına girer; FastAPI aynı kökenden sunar (`api/web.py`). Sayfa adresleri (`/`, `/yeni-analiz`, `/analizler`, `/olay-gruplari`, `/olay-grubu`, `/bulgular`, `/raporlar`, `/ayarlar`) aynı HTML kabuğunu verir; modül adrese göre sayfayı kurar. Statik dosyalar açılışta bellekte okunur, yalnızca tam adıyla ve bilinen uzantılarla verilir (istek yolu dosya yoluna eklenmez). **CSP** (Guard, her yanıtta): `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`; ayrıca `Referrer-Policy: no-referrer`. Satır içi script ve stil yok; değişen ölçüler CSSOM ile (`style.setProperty`). Güvenilmez metin yalnızca `textContent` ile yazılır; `innerHTML` ve benzerleri yok (statik testle denetlenir). CSP'nin tarayıcıda gerçekten uygulandığı ve güvenilmez metnin kod olarak çalışmadığı `scripts/ui_check.py` ile (yerel headless Chromium) gösterilir; pytest'e ve CI'a girmez. **Önbellek** (proje sahibinin kararı): API ve HTML `no-store`; CSS ve JS `no-cache` + güçlü ETag (sha-256, 304); fontlar `public, max-age=31536000, immutable`. Guard `no-store`'u yalnızca yanıt kendi Cache-Control'ünü vermediyse ekler. **Fontlar:** Instrument Sans 400/500/600 ve JetBrains Mono 400/500, woff2, SIL OFL 1.1; kaynak, sürüm/commit ve SHA-256 `web/fonts/KAYNAK.txt`'te (`.md` değil: `.dockerignore` `*.md`'yi dışarıda bırakır). `font-display: block` ve preload: sayfa geçişinde yazı değişmez. **Sayfa geçişi:** yalnız CSS, `@view-transition { navigation: auto }` ile kısa solma; menü sabit; `prefers-reduced-motion`'da kapalı. **Dil:** bütün arayüz metinleri `web/js/sozluk.js`'te (tr); başka modüllerde Türkçe metin olmadığı testle denetlenir. Olay türünün okunur adı (login_failed "Başarısız giriş", login_success "Başarılı giriş", file_changed "Dosya değişti"; yoksa ham değer) yalnızca çeviridir; işaret, sıra ve başlık olay türüne bakmaz. "Örnek dosyayla dene" pakete konan rehberin 7 satırını (`web/ornek/guide_7rows.csv`, `tests/fixtures/inputs/` ile aynı) gerçekten yükler. **4. oturum, 3. adımda eklendi (proje sahibinin kararı):** Olay grubu sayfasında sinyal düğmeleri başlık ve puanın hemen altında, izin üstünde; kısa ekranda (en çok 760 px yükseklik) boşluklar daralır, 1280x585'te düğmeler, puan ve iz kaydırmadan görünür. Yeni analiz kısa ekranda (en çok 820 px) boşlukları ve dosya kutusunu küçültür; uzun ekranda tasarım aynıdır. Sol menü 900 px ve üstünde sabit (sticky, ekran boyu), daha darda üstte. **Logo** `web/logo.svg` ve **favicon** `web/favicon.svg` (proje sahibinin seçimi): iz aşağıdan başlar, P harfini çizer ve yanan ışıkta biter. Logo menüde 40 px, Yeni analiz'de 32 px, adın solunda; `alt=""`, çünkü ad zaten yazılıdır. Arayüzün çizdiği tek görsel budur; `scripts/ui_check.py` başka her `<img>`'yi saldırı yükü sayar. Bütün yazı tipleri preload edilir (`font-display: block` ile önceden yüklenmeyen kalın mono yazı ilk çizimde görünmüyordu). **Aydınlatma (4. oturum, proje sahibinin kararı; ilk uygulamadaki zemin açma yanlış anlaşılmaydı ve geri alındı):** renkler TASARIM §2 değerlerinde. Her sayfada tek ışık var: iki katman, aynı merkez. Parlak orta 340x230 px `rgba(233,190,107,.09)`, geniş hale 900x580 px `rgba(210,162,76,.20)`; Olay grubu'nda .10/.22, Yeni analiz'de .10/.25 (hale 900x700 px). Merkez `web/js/lamp.js` ile sayfadaki bir öğeye bağlanır. Işıldayan öğeler: 30 px ve üstü amber puanlar, izdeki dolu amber nokta, listelerdeki küçük nokta, "Yeni analiz başlat", seçili menü. Olay grubu'nda Sıra çıkarılınca lamba, puan ve nokta ışıltısı birlikte söner. Işığın üstünde 4,5:1'in altına düşen soluk yazı ışığı kısmaz, #C9C1B0 olur (`--muted-lit`). Yazıcıda ışık ve ışıltı yoktur. **Düzeltmeler (4. oturum, proje sahibinin kararı):** Kısa ekranda (900 px ve üstü genişlik, en çok 640 px yükseklik) menünün boşlukları küçülür, 1280x520'de çubuksuz sığar. Bulgular ve Raporlar'da analiz tek bir açılır listeden seçilir: "ad, gün ay yıl, ss:dd", en yeni üstte; ad ve dakika çakışırsa saniye de yazılır. Kaydırma çubukları ince ve soluk renklidir (`color-scheme: dark`). Olay grubu ucundaki "Neden önemli?" cümleleri tek başına puana göre yüksekten düşüğe (eşitlikte küçük bulgu numarası); rapordaki sıra (K-117) değişmedi. | B |
 | K-123 | **Bir dosyanın analizi yalnızca o dosyanın içeriğine ve ayarlara bağlıdır (4. oturum, proje sahibinin kararı).** Sorunu proje sahibi gerçek kullanımda buldu: rehber yüklüyken t39 yüklenince t39'daki severity 4 E05, kayıtlı E05 ile çakıştığı için analize girmedi ve 91,00 yerine 80,50 çıktı. Kod eski K-03'e uygundu; eksik olan karardı. (1) Olayın kimliği event_id + content_hash'tir. (2) Farklı dosyada aynı event_id farklı içerikle gelirse iki olay da saklanır. Yüklenen dosyadaki olay analize girer ve `new_events`'te sayılır. Kayıtlı olay, eski analizler ve eski raporlar değişmez. Durum raporda `id_reuses` (satır, event_id; tam liste doğrulama katmanında) ve `variant_events` sayısıyla gösterilir; `variant_events` sayaç toplamına girmez (K-27 toplamı aynı kalır). (3) Aynı event_id ve aynı içerik yeniden kullanılır, kayıt artmaz (K-02). (4) Aynı dosyada aynı kimlik, farklı içerik: çakışmadır, satırlar analize girmez (K-27). Çakışan satırların ve severity'si 4 okunabilen ama başka alanı geçersiz satırların satır no, event_id, neden, severity, actor ve asset_id değerleri saklanır (K-42). Severity 4 bir satır dışarıda kaldıysa yönetici özetinde, Yeni analiz sonucunda, Genel bakış'ta ve, çakışan satırlardan birinin actor ve asset_id'si grupla eşleşiyorsa, Olay grubu'nda "Dikkat" uyarısı görünür. Çok kimlikte arayüz ve yönetici özeti sayıyı ve ilk 5 kimliği gösterir. (5) Bir analizde her kimliğin tek sürümü vardır. `analysis_job_event` (job_id, event_id) içerik hash'iyle olaya bağlanır. `finding_evidence` (job_id, event_id) ile `analysis_job_event`'e, (finding_id, job_id) ile bulguya bağlıdır; kanıtın bulgunun kendi analizinin olayı olduğunu veritabanı zorlar. (6) Şema sürümü 2'dir (K-118). Eski dosya reddedilir ve dokunulmaz; taşıma betiği yok (henüz sürüm yok, veritabanında yalnızca deneme verisi var). Mesaj dosyanın nasıl kenara alınacağını ve Docker volume'unu anlatır. Testler: T-11 (değişti), T-55 (yükleme sırası), T-56 (eski rapor aynı kalır), T-57 (dışarıda kalan kritik satır görünür). | B |
+| K-124 | **MassFileChange (4. oturum, 3. parça, proje sahibinin kararı).** Aynı actor ve asset_id'de `file_changed` olayları için FailedLoginBurst'ün penceresi (§6.8, K-28): varsayılan 60 sn'de (uç dahil) en az 20 olay. FREQUENCY sinyali, n = en yoğun pencere; contributing = zincir, context boş. Sürüm 1.0.0. Bulgu saldırı iddiası değildir; yedekleme, güncelleme, eşitleme de aynı izi bırakır ve rapor bunu söyler. Açıklama: "Toplu dosya değişikliği: en yoğun {pencere} sn'lik pencerede {n} dosya değişikliği. Bu yoğunluk sıklık sinyali (F) verir." Neden önemli: "Kısa sürede çok sayıda dosya değişikliği planlı bir yedekleme, güncelleme veya eşitlemeden de, dosyaların izinsiz ya da zararlı bir yazılımla değiştirilmesinden de kaynaklanabilir." Doğrulanmalı: "Değişikliklerin planlı bir yedekleme, güncelleme veya eşitleme olup olmadığı bilinmiyor." / "Hangi dosyaların değiştiği veride yok." Testler: T-58, T-61. | B |
+| K-125 | **SourceEscalation (4. oturum, 3. parça, proje sahibinin kararı).** Aynı actor ve asset_id'de, varsayılan 300 sn içinde (uç dahil), zaman ve severity'si kesin artan, kaynakları farklı (casefold ile karşılaştırılır; K-50 ve content_hash değişmez, raporda özgün yazım) en az 3 olaylık zincir (§6.9). Kaynak sırası serbesttir; araya giren olaylar ne kanıt ne bağlamdır. SEQUENCE sinyali (Q); contributing = zincir, context boş. Sürüm 1.0.0. **Bilinçli karar (proje sahibi):** amaç bütün olası zincirler değil, olay paylaşmayan ve deterministik zincirlerdir. Son olaylar (−severity, zaman, event_id) sırasıyla işlenir; her biri için yalnızca kullanılmamış olaylardan en uzun zincir seçilir (eşitlikte sondan geriye büyük (zaman, id)); kabul edilince olaylar kullanılmış sayılır. Garanti: sonunda kullanılmamış olaylardan geçerli zincir kurulamaz. En çok sayıda zincir garanti edilmez. **Kaynak:** ilk planda her son olay için tek aday hazırlanıyordu; aday olay paylaştığı için elenirse aynı son olayın kullanılmamış olaylardan kurulabilecek başka zinciri aranmıyordu. Bu eksiği sohbetteki Claude 2500 rastgele küçük dosyanın 179'unda buldu. Düzeltme yöntemi ve netleştirme istekleri proje sahibinindir. Claude Code yöntemi taslakta kaba kuvvetle karşılaştırdı: 2500 dosyada hiç fark yok, satır sırası sonucu değiştirmiyor, hiçbirinde kullanılmamış olaylardan zincir kalmıyor. Severity 0 basamak sayılmaz (öneri, onay bekliyor). Her düzeyde farklı kaynaklı en geç 4 aday yeter (gerekçe §6.9). 3 yetmez, karşı örnek: D(4, x) t=100, C(3, y) t=90, B(2, z) t=80, düzey 1'de x t=70, y t=69, z t=68, w t=10. 3 adayla yalnızca B→C→D bulunur, 4 adayla w→B→C→D. Son olay başına en çok 112 zincir ve 31 aralık sorgusu (ilk planın "64"ü düzey atlayan zincirleri saymıyordu). Kullanılmamış olaylarda farklı kaynaklı en geç 4 olayı tutan segment ağacıyla O(n log n). En kötü durumda bile sınırlıdır. Açıklama: "Kaynaklar arası tırmanma: {süre} sn içinde {kaynak → kaynak → kaynak}, severity {a → b → c}. Bu dizi sıra sinyali (Q) verir." Neden önemli: "Belirli bir sürede, farklı kaynaklarda, severity'si yükselen bir olay dizisi gözlendi. Bu bir saldırının doğrulandığı anlamına gelmez; yetki ya da etki genişlemesine de olağan bir iş akışına da işaret edebilir." Doğrulanmalı: "Kaynakların severity ölçeklerinin karşılaştırılabilir olup olmadığı bilinmiyor." / "Olayların aynı oturuma ya da kişiye ait olup olmadığı bilinmiyor." Testler: T-59…T-61. | B |
 

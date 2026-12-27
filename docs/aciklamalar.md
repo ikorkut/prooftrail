@@ -899,3 +899,36 @@ ama aynı kimlik daha önce başka içerikle kaydedilmişti. Raporlar sayfası y
 uyarıları da aynı biçimde gösterir. Aynı kimliğin iki sürümü arayüzde hiçbir yerde yan yana
 gelmez, çünkü bir analizde her kimliğin tek sürümü vardır. Bu yüzden kısa içerik hash'i
 eklenmedi.
+
+### 3. parça: iki yeni kural için kararlar (K-124, K-125) (27 Aralık 2026)
+
+Rehberdeki olaylar üç kaynaktan geliyor: giriş (auth), uygulama (app) ve dosya (file). Ama
+üç kuralımızın ikisi yalnızca girişlere bakıyordu. İki yeni kural eklenecek. Bu adımda yalnızca
+kararlar ve beklenen sonuçlar yazıldı, kod yazılmadı.
+
+- **Toplu dosya değişikliği:** Aynı kullanıcı aynı varlıkta bir dakika içinde 20 ya da daha
+  fazla dosya değiştirdiyse bulgu çıkar. Bu bir saldırı olduğu anlamına gelmez. Yedekleme,
+  güncelleme ya da eşitleme de aynı izi bırakır; rapor bunu açıkça yazar. Aynı satırın kopyası
+  bir kez sayılır, yani 19 değişiklik ve bir kopya bulgu üretmez.
+- **Kaynaklar arası tırmanma:** Aynı kullanıcı ve varlıkta, 5 dakika içinde, en az üç farklı
+  kaynaktan gelen olayların önem derecesi her adımda yükseliyorsa bulgu çıkar; örneğin giriş 1,
+  uygulama 2, dosya 3. Kaynakların sırası önemli değildir. "AUTH" ile "auth" aynı kaynak
+  sayılır; raporda dosyadaki yazım kalır. Aradaki önemsiz olaylar diziyi bozmaz.
+
+Birden çok dizi mümkün olduğunda bir olay yalnızca bir dizide kullanılır. Seçim her zaman
+aynı sonucu verir; satırların sırası onu değiştirmez. Bütün olası dizileri değil, olay
+paylaşmayan dizileri arıyoruz. Program bitirdiğinde kalan olaylardan yeni bir dizi kurulamaz.
+İlk plandaki seçimde bir eksik vardı: bazı ayrık diziler kaçıyordu. Bunu sohbetteki Claude
+buldu; düzeltme yöntemini proje sahibi istedi.
+
+Hız: 10 MB'lık, kötü niyetle hazırlanmış bir dosya bile programı kilitlememeli. Bu yüzden her
+adımda yalnızca en fazla dört aday denenir ve bu adaylar özel bir ağaç yapısından hızlıca
+okunur. İlk taslakta en zor dosya bu kuralda 8,5 sn sürdü.
+
+Bilinen sınır: 1 → 2 → 3 tırmanması 81,00 alır, rehberdeki giriş senaryosu (80,50) bundan
+düşük kalır. Ağırlıklar ve eşikler gerçek veriyle ayarlanmadı.
+
+Dürüst not: yeni eşikler `config.toml`'a yazılabilsin diye `config.py`'nin değişmesi gerekiyor.
+Ayarlar dosyası tanımadığı anahtarı reddediyor. Yani eşiği olan bir kural bugün çekirdeğe hiç
+dokunmadan eklenemiyor. Eşiği olmayan bir kuralın yalnızca ayarla eklenebildiğini T-28 testi
+gösteriyor. Analiz, korelasyon, risk ve rapor kodu değişmiyor.
