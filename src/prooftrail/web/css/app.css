@@ -39,6 +39,9 @@
 
 :root {
   color-scheme: dark;
+  /* Kaydırma çubukları koyu temaya uyar: ince ve soluk (yatay çubuklar dahil). */
+  scrollbar-width: thin;
+  scrollbar-color: #4a4840 transparent;
   /* TASARIM §2; zemin, menü, yüzey, çizgi ve soluk metin 4. oturumda biraz aydınlatıldı
      (proje sahibinin isteği). Yazıcı görünümü eski değerlerle kalır (@media print). */
   --bg: #1e1f22;
@@ -100,6 +103,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #4a4840 transparent;
 }
 
 html,
@@ -1044,6 +1051,20 @@ button {
   }
 }
 
+/* Kısa ekranda menü kendi kaydırma çubuğunu göstermesin (1280x520'de sığar); daha kısa ekranda
+   yine kaydırılabilir, hiçbir bağlantı erişilemez kalmaz. */
+@media (min-width: 900px) and (max-height: 640px) {
+  .nav {
+    padding-top: 24px;
+    padding-bottom: 18px;
+    gap: 20px;
+  }
+  .nav-links a {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+}
+
 /* Kısa ekranda Olay grubu: başlık, puan, sinyal düğmeleri ve iz kaydırmadan görünsün. */
 @media (max-height: 760px) {
   .main[data-page="olay-grubu"] {
@@ -1230,7 +1251,7 @@ button {
 }
 .recent-table {
   width: 100%;
-  min-width: 680px;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 15px;
 }
@@ -1251,6 +1272,10 @@ button {
 }
 .recent-table td.recent-status {
   padding-right: 0;
+}
+.recent-when {
+  color: var(--text-2);
+  white-space: nowrap;
 }
 .recent-events {
   color: var(--text-2);
@@ -1476,9 +1501,23 @@ button {
   margin-right: 8px;
   color: var(--text-2);
 }
-.opt-file {
-  padding: 0 16px;
+.picker-select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 40px 0 16px;
+  border: 1px solid var(--button-line);
+  border-radius: 0;
+  background-color: var(--surface);
+  color: var(--text);
   font: 400 14px var(--mono);
+  cursor: pointer;
+}
+.picker-select:hover {
+  box-shadow: 0 0 0 1px var(--amber-line), 0 0 18px rgba(210, 162, 76, 0.16);
+}
+.picker-select option {
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* --- Bulgular ------------------------------------------------------------------------------- */
@@ -1579,7 +1618,7 @@ button {
 }
 .evidence-table {
   width: 100%;
-  min-width: 520px;
+  min-width: 440px; /* 1280'de sığar; 390 px'te kendi kutusunda kayar */
   border-collapse: separate;
   border-spacing: 0;
   font-size: 15px;
@@ -1590,15 +1629,12 @@ button {
   color: var(--muted);
   padding: 0 12px 10px 0;
 }
-.evidence-table thead th:nth-child(1),
-.evidence-table thead th:nth-child(3) {
-  width: 20%;
+.evidence-table thead th {
+  white-space: nowrap;
 }
-.evidence-table thead th:nth-child(2) {
-  width: 15%;
-}
-.evidence-table thead th:nth-child(4) {
-  width: 29%;
+.evidence-table thead th:last-child,
+.evidence-table tbody td:last-child {
+  padding-right: 0;
 }
 .evidence-table tbody th,
 .evidence-table td {

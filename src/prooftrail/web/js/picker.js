@@ -1,55 +1,69 @@
-// Analiz seçici (Bulgular, Raporlar): son tamamlanmış analizler düğme olarak; ?job= adreste.
+// Analiz seçici (Bulgular, Raporlar): tamamlanmış analizler tek bir açılır listede, en yeni
+// üstte; ?job= adreste. Aynı ad ve dakika çakışırsa saniye de yazılır (proje sahibinin isteği).
 
 import { getJson } from "./api.js";
 import { h } from "./dom.js";
 import { localDate } from "./format.js";
 import { t } from "./sozluk.js";
 
-const SHOWN = 6;
 const SCAN = 50;
 
 /**
- * Tamamlanmış analizleri getirir; adresteki ?job= listede yoksa o da eklenir.
+ * Tamamlanmış analizleri getirir (en yeni üstte); adresteki ?job= listede yoksa o da eklenir.
  * Dönen { jobs, current } ; analiz yoksa jobs boş.
  */
 export async function completedJobs(wanted) {
   const page = await getJson("/analyses", { limit: SCAN });
-  let jobs = page.jobs.filter((job) => job.status === "completed").slice(0, SHOWN);
+  let jobs = page.jobs.filter((job) => job.status === "completed");
   let current = jobs.find((job) => job.job_id === wanted) ?? null;
   if (wanted && !current) {
     current = await getJson(`/analyses/${encodeURIComponent(wanted)}`);
-    jobs = [current, ...jobs.slice(0, SHOWN - 1)];
+    jobs = [current, ...jobs];
   }
+  jobs.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
   return { jobs, current: current ?? jobs[0] ?? null };
 }
 
-/** Düğmeler; seçim değişince adres güncellenir ve onPick çağrılır. */
+function fileName(job) {
+  return job.source_file ? job.source_file.filename : job.job_id;
+}
+
+/** "guide_7rows.csv, 27 Aralık 2026, 18:00"; ad ve dakika başka bir analizle aynıysa saniyeyle. */
+export function jobLabels(jobs) {
+  const short = jobs.map((job) => `${fileName(job)}, ${localDate(job.created_at)}`);
+  const seen = new Map();
+  for (const label of short) seen.set(label, (seen.get(label) ?? 0) + 1);
+  return jobs.map((job, i) =>
+    seen.get(short[i]) > 1 ? `${fileName(job)}, ${localDate(job.created_at, true)}` : short[i],
+  );
+}
+
+/** Açılır liste; seçim değişince adres güncellenir ve onPick çağrılır. */
 export function picker(jobs, current, onPick) {
-  const buttons = jobs.map((job) =>
-    h(
-      "button",
-      {
-        type: "button",
-        class: "opt opt-file",
-        "aria-pressed": job.job_id === current.job_id ? "true" : "false",
-        title: localDate(job.created_at),
-        on: {
-          click: () => {
-            for (const b of buttons) b.setAttribute("aria-pressed", b === buttons[jobs.indexOf(job)] ? "true" : "false");
-            const url = new URL(location.href);
-            url.searchParams.set("job", job.job_id);
-            history.replaceState(null, "", url.pathname + url.search);
-            onPick(job);
-          },
+  const labels = jobLabels(jobs);
+  const select = h(
+    "select",
+    {
+      id: "picker-select",
+      class: "picker-select",
+      on: {
+        change: () => {
+          const job = jobs.find((j) => j.job_id === select.value);
+          if (!job) return;
+          const url = new URL(location.href);
+          url.searchParams.set("job", job.job_id);
+          history.replaceState(null, "", url.pathname + url.search);
+          onPick(job);
         },
       },
-      job.source_file ? job.source_file.filename : job.job_id,
-    ),
+    },
+    jobs.map((job, i) => h("option", { value: job.job_id }, labels[i])),
   );
+  select.value = current.job_id;
   return h(
     "div",
-    { class: "picker", role: "group", "aria-labelledby": "picker-label" },
-    h("span", { class: "picker-label", id: "picker-label" }, t("picker.label")),
-    buttons,
+    { class: "picker" },
+    h("label", { class: "picker-label", for: "picker-select" }, t("picker.label")),
+    select,
   );
 }

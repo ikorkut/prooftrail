@@ -70,7 +70,7 @@ export function utcDateTime(iso) {
 }
 
 /** Analiz zamanı tarayıcının yerel saatiyle: "26 Aralık 2026, 14:16". */
-export function localDate(iso) {
+export function localDate(iso, withSeconds = false) {
   const moment = new Date(iso);
   if (Number.isNaN(moment.getTime())) return iso;
   const parts = Object.fromEntries(
@@ -80,11 +80,13 @@ export function localDate(iso) {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      second: withSeconds ? "2-digit" : undefined,
     })
       .formatToParts(moment)
       .map((p) => [p.type, p.value]),
   );
-  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute}`;
+  const time = withSeconds ? `${parts.hour}:${parts.minute}:${parts.second}` : `${parts.hour}:${parts.minute}`;
+  return `${parts.day} ${parts.month} ${parts.year}, ${time}`;
 }
 
 /** Kısa yerel zaman: "26.12.2026 13:51" (Raporlar). */

@@ -806,3 +806,16 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
   eklentiler, risk seviyelerinin sınırları, adres ve ayarların parmak izi.
 - **Açılış süreleri** 10 MB'lık analizde ölçüldü (`docs/olcumler.md`): çoğu sayfa 0,5-2 sn'de
   açılıyor; hiçbiri büyük raporu indirmiyor.
+
+### 2. parça, düzeltmeler: menü, analiz seçimi, kaydırma çubukları (27 Aralık 2026)
+
+Proje sahibi sayfaları gerçek Chrome'da, 1280x585 civarı bir ekranda gezdi ve şunları buldu:
+
+- **Sol menü** kısa ekranda kendi kaydırma çubuğunu gösteriyordu. Artık kısa ekranda boşlukları
+  küçülüyor ve 1280x520'de çubuksuz sığıyor. Daha kısa ekranda menü yine kaydırılabiliyor.
+- **Aynı adlı analizler** ayırt edilemiyordu. Bulgular ve Raporlar'da düğmeler yerine tek bir
+  açılır liste var: "guide_7rows.csv, 27 Aralık 2026, 18:00", en yeni üstte. Ad ve dakika
+  aynıysa saniye de yazılır. Genel bakış'taki son analizlerde de tarih ve saat görünür.
+- **Kaydırma çubukları** koyu temaya uyar: ince ve soluk renkli, yatay olanlar da.
+- **Bulgular'daki kanıt tablosu** 1280 genişlikte kaydırmadan sığar; "Severity" başlığı
+  kesilmez. 390 px'te tablo kendi kutusunda kayar.

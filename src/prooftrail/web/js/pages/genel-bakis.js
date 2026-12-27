@@ -3,7 +3,7 @@
 
 import { getJson } from "../api.js";
 import { h } from "../dom.js";
-import { integer } from "../format.js";
+import { integer, localDate } from "../format.js";
 import { eventsText, incidentRow, issuesText, markLegend, statusLabel } from "../rows.js";
 import { emptySystem, load, pageHead, shell } from "../shell.js";
 import { t } from "../sozluk.js";
@@ -80,6 +80,7 @@ function recent(jobs) {
                 { scope: "row" },
                 h("a", { href: `/analizler?job=${encodeURIComponent(job.job_id)}` }, job.source_file ? job.source_file.filename : job.job_id),
               ),
+              h("td", { class: "recent-when" }, localDate(job.created_at)),
               h("td", { class: "recent-events" }, eventsText(job.counters)),
               h("td", { class: "recent-issues" }, issuesText(job.counters)),
               h("td", { class: "recent-status" }, statusLabel(job.status)),

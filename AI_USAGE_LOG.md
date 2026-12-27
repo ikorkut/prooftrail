@@ -457,3 +457,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Doğrulama | Sekiz adres 1440x900, 1280x585 ve 390 px'te headless Chromium ile görüntülendi. `scripts/ui_check.py` bütün sayfalarda geçti (Bulgular ve Raporlar'da `<img onerror>` adlı dosya seçici düğmesinde ve rapor başlığında düz yazı). Açılış süreleri `docs/olcumler.md`'de; Raporlar'ın ilk açılışı 10,4 sn (önizleme üretimi), sonra 0,76 sn. |
 | Test | `.venv/bin/pytest -m "not slow"` → 1007 passed; ruff, ruff format, mypy temiz; `mypy --strict` scripts/ui_check.py, measure_ui.py, measure_pages.py temiz. |
 | Commit | Proje sahibinin izniyle sormadan. Push proje sahibinde. |
+
+## Kayıt 034 — 27 Aralık 2026 · 4. oturum, 2. parça: arayüz düzeltmeleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi 4. ve 5. adımı onayladı; sayfaları gerçek Chrome'da 1280x585 civarı bir ekranda gezerken dört sorun buldu: (1) sol menünün kısa ekranda kendi kaydırma çubuğu, (2) aynı adlı analizlerin ayırt edilememesi, (3) açık renkli kaydırma çubukları, (4) 1280'de kanıt tablosunun yatay kaydırması ve kesilen "Severity" başlığı. |
+| Yapılan | (1) `min-width: 900px` ve `max-height: 640px` ekranda menünün üst ve alt boşlukları, öğe aralığı ve bağlantı dolgusu küçüldü; `overflow-y: auto` yerinde kaldı. (2) Analiz seçici tek bir `<select>`: tamamlanmış analizlerin hepsi (son 50 analiz içinden), en yeni üstte, "ad, gün ay yıl, ss:dd"; ad ve dakika başka bir analizle aynıysa "ss:dd:sn". Genel bakış'taki son analizler tablosuna yerel tarih ve saat sütunu eklendi. (3) `color-scheme: dark` ile birlikte `scrollbar-width: thin` ve `scrollbar-color: #4a4840 transparent`, her öğeye. (4) Kanıt tablosunun en küçük genişliği 520'den 440 px'e indi, sabit yüzde sütun genişlikleri kaldırıldı, başlıklar tek satırda. |
+| Doğrulama | Headless Chromium: 1280x520'de menü `scrollHeight` = `clientHeight` = 520 (çubuk yok); 1280x440'ta 480 > 440 ve menü kayıyor. 1280x585'te kanıt kutusu 501 = 501 (kaydırma yok). 390 px'te tablo kutusu 440/278 kayıyor, sayfa 390 px. Seçicideki iki guide_7rows.csv "10:14:39" ve "10:14:37" ile ayrılıyor. |
+| Test | `.venv/bin/pytest -m "not slow"` → 1007 passed; ruff, ruff format, mypy temiz; `scripts/ui_check.py` bütün denetimler geçti. |
+| Commit | Proje sahibinin isteğiyle ayrı commit; push proje sahibinde. |
