@@ -569,3 +569,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | İlk çalıştırmada bulunan | Denetim volume'daki bütün dosyaları karşılaştırıyordu ve başarısız oldu, çünkü boş bir `prooftrail.lock` belirdi. Örnek kilidi (K-53) uygulama açılırken şema denetiminden önce alınıyor; bu bugünkü davranıştır ve veritabanı dosyası değildir. Denetim kilidi karşılaştırma dışında bırakıp ayrıca yazıyor ("lock 0 bytes"). Veritabanı dosyası iki çalıştırmada da bayt bayt aynı kaldı. Proje sahibine bildirilecek. |
 | Sonuç | 29 denetimin hepsi geçti: imaj 167 MB, build 33 sn; (a) analizi 24,1 sn, memory.peak 495 MiB / 2048; şema 1 volume'u reddedildi (çıkış 2, dosya aynı). Betiğin kendi konteyneri, volume'u ve imajı kalmadı; proje sahibinin `prooftrail` imajına ve konteynerine dokunulmadı. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 043 — 27 Aralık 2026 · 4. oturum, 3. parça: K-123, 7. adım: ölçüm ve belgeler (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Ölçüm | Yeni `scripts/measure_variants.py`: 10 MiB dosyanın her kimliği başka içerikle kayıtlıyken işçi, okuma uçları ve rapor (sonuçlar `docs/olcumler.md`'de). Eski ve yeni sürüm aynı oturumda ölçüldü; eski sürüm (`f23e12f`) geçici bir git worktree'de çalıştırıldı ve sonra kaldırıldı. |
+| Ölçümle bulunan | Rowid'li `event` ve `analysis_job_event`'te iki sütunlu anahtarla her arama iki iniş yapıyordu: olay grupları 0,30 → 0,68 sn, rapor 4,2 → 7,8 sn. İki tablo `WITHOUT ROWID` yapıldı (şema 2 henüz yayımlanmadı; sürüm numarası aynı). Rapor eski süresine döndü, veritabanı küçüldü. Kanıt sorguları iş kimliğini olay grubundan ya da bulgudan sabit alıyor (veritabanı aynı olmasını zorunlu kılıyor). Beklenen değer değişmedi; bütün testler geçti. |
+| Kalan maliyet (proje sahibine) | 175 bin kanıtlı uç durumda kanıt okuyan uçlar yaklaşık iki kat yavaş (0,28 → 0,55 sn). Kapatmak için `finding_evidence`'a içerik hash'i eklenebilir; bu veride yaklaşık 25 MiB daha yer kaplar. Yapılmadı. |
+| Test | pytest (yavaş test hariç) hepsi geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

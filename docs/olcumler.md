@@ -121,3 +121,60 @@ Bayt: sayfanın o ana kadar indirdiği API yanıtları. Hiçbir sayfa büyük ra
   makinede 10,4 sn sürdü.
 - Genel bakış'ın ilk açılışı (3,5 sn) üç isteği aynı anda gönderir; biri yalnızca tekrarlanan
   analizlerin gizlenip gizlenmediğini anlamak içindir.
+
+## 4. oturum, 3. parça: K-123 (olay kimliği event_id + content_hash) (27 Aralık 2026)
+
+Aynı makine (2 çekirdek, 4 GB). Bu makinede süreler bir çalıştırmadan ötekine %30'a kadar oynuyor;
+karşılaştırmalar aynı oturumda arka arkaya alındı. "Eski", K-123'ten önceki commit (`f23e12f`)
+geçici bir worktree'de çalıştırılarak ölçüldü.
+
+**En kötü durum: 10 MiB dosyanın her kimliği daha önce başka içerikle kayıtlı.**
+`PYTHONPATH=src:scripts .venv/bin/python scripts/measure_variants.py 3`: önce (a) verisi (174.761
+satır), sonra aynı kimlikler severity 3 ile. Her olay yeni sürümdür: `new_events` 174.761,
+`variant_events` 174.761, `conflict_rows` 0. Arayüz ve yönetici özeti sayıyı ve ilk 5 kimliği
+gösterir ("… ve 174.756 tane daha"). Tam liste doğrulama bölümünde (174.761 öğe).
+
+| Ölçüm | Değer |
+|---|---|
+| İlk yükleme (boş veritabanı), işçiyle | 18,73 sn; veritabanı 114,5 MiB (WAL dahil) |
+| İkinci yükleme (bütün kimlikler başka içerikle) | 21,85 sn; veritabanı 212,5 MiB |
+| `GET /analyses` (liste) / `GET /analyses/{id}` | 0,071 / 0,075 sn (sayılar ve ilk 5 SQLite JSON işlevleriyle okunur) |
+| `GET /analyses/{id}/incidents/1` | 0,567 sn |
+| `GET …/report` (JSON) | 5,33 sn, 31.894.488 bayt (tek yüklemenin raporu 25.364.060 bayt; fark tam `id_reuses` listesi) |
+| `GET …/report?format=csv&table=issues` | 5,19 sn, 16.141.723 bayt (174.761 `id_reuse` satırı) |
+| `GET …/report-preview` (ilk / bellekten) | 4,53 / 0,018 sn, 6.821 bayt |
+| İlk işin raporu, ikinci yüklemeden sonra | 4,26 sn, 25.364.060 bayt (değişmedi, T-56) |
+
+**Okuma uçları, eski ve yeni (`measure_ui.py 3`, (a) verisi, 174.761 kanıt olayı; ortanca, sn):**
+
+| Uç | Eski | Yeni |
+|---|---:|---:|
+| `GET /incidents` (20'lik sayfa) | 0,281 | 0,544 |
+| `GET /incidents?job_id=…` | 0,385 | 0,605 |
+| `GET …/incidents/1` | 0,277 | 0,560 |
+| `GET …/findings/1` (ilk / son 50 kanıt) | 0,220 / 0,342 | 0,379 / 0,630 |
+| `GET …/report-preview` ilk çağrı | 4,768 | 5,542 |
+| `GET …/report` (JSON) | 3,672 | 5,004 |
+
+Çekirdek akışı (`measure_core.py 10 a`): toplam 17,58 → 15,43 sn (fark oynaklık içinde),
+veritabanı 58,0 → 65,8 MiB (+%13: `analysis_job_event.content_hash` ve `finding_evidence.job_id`).
+
+**Ölçümle bulunan düzeltme:** İlk sürümde `event` ve `analysis_job_event` rowid'li tablolardı. İki
+sütunlu anahtarla yapılan her arama önce anahtar dizinine, sonra tabloya iniyordu. Olay grupları
+sayfası 0,30 → 0,68 sn, rapor kurulumu 4,2 → 7,8 sn olmuştu. İki tablo `WITHOUT ROWID` yapıldı;
+anahtar araması satırın kendisini verir. Rapor eski süresine döndü, veritabanı da küçüldü
+(ikinci ölçümde ilk yükleme 159,5 → 114,5 MiB). Kanıt sorguları iş kimliğini
+`finding_evidence.job_id`'den değil, olay grubunun ya da bulgunun kendisinden sabit olarak alıyor.
+Veritabanı ikisinin aynı olmasını zorunlu kılıyor.
+
+**Kalan maliyet:** Kanıt okuyan uçlar bu uç durumda hâlâ yaklaşık iki kat yavaş (0,28 → 0,55 sn).
+Nedeni, her kanıt satırı için job'un sürümünü bulan bir arama daha yapılması. Bunu kapatmak için
+`finding_evidence`'a içerik hash'i de yazılabilir (fe → event doğrudan). Bunun bedeli kanıt satırı
+başına 64 bayt ve `analysis_job_event` üzerinde ek bir benzersizlik dizini, yani bu veride yaklaşık
+25 MiB. Yapılmadı; proje sahibinin kararına bırakıldı.
+
+**Sayfalar (`measure_pages.py 3`, Chromium 1440x900; ortanca, ms):** Genel bakış 1.952, Olay
+grupları 1.847, Olay grubu 1.297, Analizler 803, Bulgular 1.295, Raporlar 1.946 (ilk açılış 8.282),
+Ayarlar 685, Yeni analiz 590. Taban süre (Ayarlar, tek küçük istek) önceki ölçümde 463 ms, bu
+ölçümde 685 ms idi; makine bu oturumda yaklaşık 1,5 kat yavaştı. Olay grupları'ndaki artışın bir
+kısmı yukarıdaki kanıt sorgusundan geliyor.

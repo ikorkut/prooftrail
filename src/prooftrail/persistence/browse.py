@@ -36,12 +36,22 @@ CRITICAL_SEVERITY = 4  # TASARIM §4.2: the marker reads severity, not the event
 GROUP_ABOVE = 50  # findings in an incident above which the trail rows are grouped in SQL
 _FINDINGS_OF = "SELECT id FROM finding WHERE incident_id = :i"
 EXCLUDED_SHOWN = 5  # K-123: rows left out named in a group; the full list is in the report
-# K-123: an id may be stored with several contents; the job's own version is the one its
-# analysis_job_event row names. Evidence rows carry the job id for this join.
-_EVIDENCE_EVENT = (
-    "JOIN analysis_job_event aje ON aje.job_id = fe.job_id AND aje.event_id = fe.event_id "
-    "JOIN event e ON e.event_id = aje.event_id AND e.content_hash = aje.content_hash"
-)
+
+
+def _evidence_event(job: str) -> str:
+    """K-123: an id may be stored with several contents; the job's own version is the one its
+    analysis_job_event row names. ``job`` is a constant subquery for the job of the incident
+    or finding: the database guarantees that every evidence row's job_id is that job, and a
+    constant lets SQLite read ``fe.event_id`` from the key index alone (one descent less per
+    evidence row than reading ``fe.job_id``; measured on 175 thousand evidence events)."""
+    return (
+        f"JOIN analysis_job_event aje ON aje.job_id = ({job}) AND aje.event_id = fe.event_id "
+        "JOIN event e ON e.event_id = aje.event_id AND e.content_hash = aje.content_hash"
+    )
+
+
+_INCIDENT_JOB = "SELECT job_id FROM incident WHERE id = :i"
+_FINDING_JOB = "SELECT job_id FROM finding WHERE id = :f"
 
 
 class ItemNotFoundError(Exception):
@@ -157,7 +167,7 @@ class Browse:
             group = findings > GROUP_ABOVE
             query = (
                 "SELECT e.event_id, e.timestamp, e.source, e.event_type, e.severity "
-                f"FROM finding_evidence fe {_EVIDENCE_EVENT} "
+                f"FROM finding_evidence fe {_evidence_event(_INCIDENT_JOB)} "
                 f"WHERE fe.finding_id IN ({_FINDINGS_OF}) "
                 f"{'GROUP BY e.event_id ' if group else ''}"
                 f"ORDER BY e.timestamp {order}, e.event_id {order} LIMIT :n"
@@ -474,7 +484,7 @@ class Browse:
             evidence = c.execute(
                 text(
                     "SELECT fe.role, e.event_id, e.timestamp, e.source, e.event_type, e.severity "
-                    f"FROM finding_evidence fe {_EVIDENCE_EVENT} "
+                    f"FROM finding_evidence fe {_evidence_event(_FINDING_JOB)} "
                     "WHERE fe.finding_id = :f ORDER BY e.timestamp, e.event_id "
                     "LIMIT :limit OFFSET :offset"
                 ),

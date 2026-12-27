@@ -27,9 +27,14 @@ class Base(DeclarativeBase):
 
 class EventRow(Base):
     """Never updated (§7). The identity is event_id + content_hash (K-123): the same id may
-    be stored with several contents, each from the file that brought it."""
+    be stored with several contents, each from the file that brought it.
+
+    WITHOUT ROWID: the key lookup itself holds the row; with a rowid table every lookup through
+    the two-column key descends the key index and then the table (measured: the incident list
+    on 175 thousand evidence events took 0.30 -> 0.68 s before this, K-123)."""
 
     __tablename__ = "event"
+    __table_args__ = ({"sqlite_with_rowid": False},)
     event_id: Mapped[str] = mapped_column(String, primary_key=True)
     timestamp: Mapped[datetime] = mapped_column(UtcText)
     source: Mapped[str] = mapped_column(String)
@@ -86,6 +91,7 @@ class AnalysisJobEventRow(Base):
         ForeignKeyConstraint(
             ["event_id", "content_hash"], ["event.event_id", "event.content_hash"]
         ),
+        {"sqlite_with_rowid": False},  # the (job, id) lookup gives the content hash (see event)
     )
     job_id: Mapped[str] = mapped_column(ForeignKey("analysis_job.job_id"), primary_key=True)
     event_id: Mapped[str] = mapped_column(String, primary_key=True)
