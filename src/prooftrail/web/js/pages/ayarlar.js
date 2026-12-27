@@ -1,7 +1,7 @@
 // Ayarlar: yalnız okunur, güvenli alanlar (K-121). Karar 1 (b): eklenti açıklaması yok.
 
 import { getJson } from "../api.js";
-import { h, setVar } from "../dom.js";
+import { append, h, setVar } from "../dom.js";
 import { integer, percent, value } from "../format.js";
 import { load, pageHead, shell } from "../shell.js";
 import { t } from "../sozluk.js";
@@ -15,12 +15,12 @@ export function render(root) {
     h("span", { class: "mono" }, t("page.ayarlar.leadFile")),
     t("page.ayarlar.leadAfter"),
   );
-  main.append(pageHead(t("page.ayarlar.heading"), lead));
+  append(main, [pageHead(t("page.ayarlar.heading"), lead)]);
   load(
     main,
     () => getJson("/settings"),
     (s) => {
-      main.append(
+      append(main, [
         h(
           "div",
           { class: "settings-grid" },
@@ -71,7 +71,7 @@ export function render(root) {
             ),
           ),
         ),
-      );
+      ]);
     },
   );
 }

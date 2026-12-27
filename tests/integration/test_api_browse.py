@@ -459,3 +459,26 @@ def test_k123_excluded_critical_conflict_shows_in_the_matching_group(api: Api) -
         ],
         "total": 2,
     }
+
+
+def test_list_row_notes_a_severity_4_event_the_headline_does_not_carry(api: Api) -> None:
+    """80,50 and 91,00 carry the same headline (the sequence finding); only t39 holds a
+    severity 4 event (E05), outside the headline finding's evidence. The interface adds
+    "Severity 4 olay da var." (4. oturum, proje sahibinin kararı); the report is unchanged."""
+    guide = analysed(api, GUIDE)
+    t39 = analysed(api, T39)
+    critical_only = analysed(
+        api,
+        GUIDE,
+        "k.csv",
+        (HEADER + "K1,2026-01-01T10:00:00Z,file,LAB-07,file_changed,4,u9\n").encode(),
+    )
+    rows = {
+        (r["job_id"], r["incident_no"]): r
+        for r in get(api, "incidents?latest_only=false")["incidents"]
+    }
+    assert rows[(t39, 1)]["headline"] == rows[(guide, 1)]["headline"] == SEQUENCE_DESCRIPTION
+    assert rows[(t39, 1)]["critical_not_in_headline"] is True
+    assert rows[(guide, 1)]["critical_not_in_headline"] is False
+    # the headline is the critical finding itself: nothing to add
+    assert rows[(critical_only, 1)]["critical_not_in_headline"] is False

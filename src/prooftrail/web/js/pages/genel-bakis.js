@@ -2,7 +2,7 @@
 // ve son analizler.
 
 import { getJson } from "../api.js";
-import { h } from "../dom.js";
+import { append, h } from "../dom.js";
 import { integer, localDate } from "../format.js";
 import { noticeBlock, noticeItems, shortNotices } from "../notices.js";
 import { eventsText, incidentRow, issuesText, markLegend, statusLabel } from "../rows.js";
@@ -24,15 +24,15 @@ export function render(root) {
       ]),
     ([jobs, incidents, everything]) => {
       if (jobs.jobs.length === 0) {
-        main.append(emptySystem());
+        append(main, [emptySystem()]);
         return;
       }
       const hiddenRepeats = everything.total > incidents.total;
       const notices = latestNotices(jobs.jobs[0]);
       if (incidents.total === 0) {
-        main.append(pageHead(t("page.genel-bakis.headingNone"), t("page.genel-bakis.leadNone")), notices);
+        append(main, [pageHead(t("page.genel-bakis.headingNone"), t("page.genel-bakis.leadNone")), notices]);
       } else {
-        main.append(
+        append(main, [
           pageHead(t("page.genel-bakis.heading", { n: integer(incidents.total) }), t("page.genel-bakis.lead")),
           notices,
           h(
@@ -53,9 +53,9 @@ export function render(root) {
               ),
             ),
           ),
-        );
+        ]);
       }
-      main.append(recent(jobs.jobs));
+      append(main, [recent(jobs.jobs)]);
     },
   );
 }

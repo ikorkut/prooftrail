@@ -2,7 +2,7 @@
 // ağır iş sınırına dahil), tam JSON ve beş CSV bağlantısı. Metinler raporun kendi cümleleridir.
 
 import { getJson, reportUrl } from "../api.js";
-import { h, replace } from "../dom.js";
+import { append, h, replace } from "../dom.js";
 import { integer, localShort, score } from "../format.js";
 import { noticeBlock } from "../notices.js";
 import { completedJobs, picker } from "../picker.js";
@@ -19,17 +19,17 @@ const TABLES = [
 
 export function render(root, params) {
   const main = shell(root, "raporlar");
-  main.append(pageHead(t("page.raporlar.heading"), t("page.raporlar.lead")));
+  append(main, [pageHead(t("page.raporlar.heading"), t("page.raporlar.lead"))]);
   load(
     main,
     () => completedJobs(params.get("job")),
     ({ jobs, current }) => {
       if (!current) {
-        main.append(notice(t("picker.none"), t("picker.noneText")));
+        append(main, [notice(t("picker.none"), t("picker.noneText"))]);
         return;
       }
       const area = h("div", { class: "reports-area" });
-      main.append(picker(jobs, current, (job) => show(area, job)), area);
+      append(main, [picker(jobs, current, (job) => show(area, job)), area]);
       return show(area, current);
     },
   );
@@ -38,11 +38,11 @@ export function render(root, params) {
 async function show(area, job) {
   replace(area);
   if (job.status !== "completed") {
-    area.append(errorState({ code: job.status === "failed" ? "JOB_FAILED" : "JOB_NOT_FINISHED" }));
+    append(area, [errorState({ code: job.status === "failed" ? "JOB_FAILED" : "JOB_NOT_FINISHED" })]);
     return;
   }
   const waiting = h("p", { class: "loading", role: "status" }, t("reports.preparing"));
-  area.append(waiting);
+  append(area, [waiting]);
   let preview;
   try {
     preview = await getJson(`/analyses/${encodeURIComponent(job.job_id)}/report-preview`);

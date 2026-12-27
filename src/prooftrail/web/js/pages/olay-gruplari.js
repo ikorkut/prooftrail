@@ -2,7 +2,7 @@
 // ?job= ile yalnız bir analizin grupları (hepsi).
 
 import { getJson } from "../api.js";
-import { h, replace } from "../dom.js";
+import { append, h, replace } from "../dom.js";
 import { integer } from "../format.js";
 import { incidentRow, markLegend } from "../rows.js";
 import { errorState, load, notice, pageHead, shell } from "../shell.js";
@@ -24,16 +24,16 @@ export function render(root, params) {
     ([first, other]) => {
       if (jobId) {
         const file = other.source_file ? other.source_file.filename : jobId;
-        main.append(
+        append(main, [
           pageHead(
             t("groups.ofJob", { file }),
             t("groups.ofJobLead"),
             h("p", { class: "lead-link" }, h("a", { href: "/olay-gruplari" }, t("groups.allGroups"))),
           ),
-        );
+        ]);
       } else {
         const hidden = other.total > first.total;
-        main.append(
+        append(main, [
           pageHead(
             t("page.olay-gruplari.heading"),
             t("page.olay-gruplari.lead"),
@@ -41,18 +41,18 @@ export function render(root, params) {
               ? h("p", { class: "lead-link" }, t("rows.hidden"), " ", h("a", { href: "/analizler" }, t("rows.hiddenLink")))
               : null,
           ),
-        );
+        ]);
       }
       if (first.total === 0) {
-        main.append(notice(t("rows.none"), t("rows.noneText")));
+        append(main, [notice(t("rows.none"), t("rows.noneText"))]);
         return;
       }
       const list = h("section", { class: "incident-list", "aria-label": t("rows.label") });
       const foot = h("div", { class: "list-foot" }, markLegend());
       const more = h("div", { class: "list-more" });
-      main.append(list, foot, more);
+      append(main, [list, foot, more]);
       const add = (page) => {
-        list.append(...page.incidents.map(incidentRow));
+        append(list, [...page.incidents.map(incidentRow)]);
         replace(more);
         if (page.next_offset !== null) {
           const button = h(
@@ -75,7 +75,7 @@ export function render(root, params) {
             " ",
             h("span", { class: "mono" }, `${integer(list.children.length)} / ${integer(page.total)}`),
           );
-          more.append(button);
+          append(more, [button]);
         }
       };
       add(first);

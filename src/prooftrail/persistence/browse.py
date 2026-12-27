@@ -117,6 +117,7 @@ class Browse:
             items = []
             for row in rows:
                 headline, finding_count = self._headline(c, row.id)
+                critical_note = self._critical_not_in_headline(c, row.id)
                 items.append(
                     {
                         "job_id": row.job_id,
@@ -126,6 +127,7 @@ class Browse:
                         **_incident_fields(row),
                         "headline": headline,
                         "finding_count": finding_count,
+                        "critical_not_in_headline": critical_note,
                         "trail": self._trail(c, row.id, row.event_count, with_details=False),
                     }
                 )
@@ -143,6 +145,34 @@ class Browse:
             {"i": incident_id},
         ).one()
         return row[0], row[1]
+
+    def _critical_not_in_headline(self, c: Connection, incident_id: int) -> bool:
+        """True when the group holds a severity 4 event that the headline finding does not
+        carry as its own evidence (the interface adds "Severity 4 olay da var."; proje
+        sahibinin kararı, 4. oturum; the report does not change).
+
+        S's contributing events are the group's highest-severity events (K-30), so the first
+        one tells whether a severity 4 event exists; the headline finding is the one
+        ``_headline`` names. The search stops at the first S event the headline carries."""
+        return bool(
+            c.execute(
+                text(
+                    "WITH s AS (SELECT rb.contributing_event_ids AS ids, i.job_id AS job "
+                    "  FROM risk_breakdown rb JOIN incident i ON i.id = rb.incident_id "
+                    "  WHERE rb.incident_id = :i AND rb.component = 'S'), "
+                    "head AS (SELECT id FROM finding WHERE incident_id = :i "
+                    "  ORDER BY CAST(standalone_score AS REAL) DESC, finding_no LIMIT 1) "
+                    "SELECT EXISTS (SELECT 1 FROM s JOIN analysis_job_event aje "
+                    "  ON aje.job_id = s.job AND aje.event_id = json_extract(s.ids, '$[0]') "
+                    "  JOIN event e ON e.event_id = aje.event_id "
+                    "  AND e.content_hash = aje.content_hash WHERE e.severity = :critical) "
+                    "AND NOT EXISTS (SELECT 1 FROM s, json_each(s.ids) x "
+                    "  JOIN finding_evidence fe ON fe.finding_id = (SELECT id FROM head) "
+                    "  AND fe.event_id = x.value WHERE fe.role = 'contributing')"
+                ),
+                {"i": incident_id, "critical": CRITICAL_SEVERITY},
+            ).scalar_one()
+        )
 
     def _trail(
         self, c: Connection, incident_id: int, event_count: int, *, with_details: bool

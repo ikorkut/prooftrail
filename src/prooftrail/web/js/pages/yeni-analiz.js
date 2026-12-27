@@ -2,7 +2,7 @@
 // ediliyor, Tamamlandı, Başarısız. Uydurma yüzde ya da adım yok; durum her saniye okunur.
 
 import { ApiFailure, getJson, upload } from "../api.js";
-import { h, replace } from "../dom.js";
+import { clear, h, replace } from "../dom.js";
 import { integer, score } from "../format.js";
 import { lamp } from "../lamp.js";
 import { noticeBlock, noticeItems } from "../notices.js";
@@ -160,7 +160,7 @@ export function render(root) {
       return;
     }
     view.status.textContent = "";
-    view.after.replaceChildren();
+    clear(view.after);
     view.set(job.status);
     if (job.status === "completed") {
       await finished(view, job);

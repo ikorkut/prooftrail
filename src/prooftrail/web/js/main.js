@@ -1,5 +1,6 @@
 // Giriş noktası: adrese göre sayfayı seçer. Bütün sayfalar aynı HTML kabuğunu kullanır.
 
+import { append } from "./dom.js";
 import * as analizler from "./pages/analizler.js";
 import * as ayarlar from "./pages/ayarlar.js";
 import * as bulgular from "./pages/bulgular.js";
@@ -26,5 +27,5 @@ const page = Object.hasOwn(ROUTES, location.pathname) ? ROUTES[location.pathname
 if (page) {
   page.render(root, new URLSearchParams(location.search));
 } else {
-  shell(root, "genel-bakis").append(errorState({ code: "NOT_FOUND" }));
+  append(shell(root, "genel-bakis"), [errorState({ code: "NOT_FOUND" })]);
 }

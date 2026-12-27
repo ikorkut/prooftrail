@@ -1306,6 +1306,15 @@ button {
   font-size: 15px;
 }
 
+/* Listede başlıkta geçmeyen severity 4 olay notu: amber, küçük, başlığın altında. */
+.row-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--amber-light);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* --- K-123: analizin uyarıları ---------------------------------------------------------------- */
 
 .notices {
@@ -1396,8 +1405,10 @@ button {
 .recent-table td {
   padding: 13px 20px 13px 0;
 }
+/* Son harfin taşan çizimi ve ışıltısı kaydırma kabında kırpılmasın (1280'de "Tamamlandı"). */
 .recent-table td.recent-status {
-  padding-right: 0;
+  padding-right: 6px;
+  white-space: nowrap;
 }
 .recent-when {
   color: var(--text-2);

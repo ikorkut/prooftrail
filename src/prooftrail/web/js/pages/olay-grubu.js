@@ -4,7 +4,7 @@
 // İşaretler yalnız API'nin mark alanından (§4.2): olay türü yalnız okunur ad içindir.
 
 import { getJson } from "../api.js";
-import { h, replace, setVar } from "../dom.js";
+import { append, h, replace, setVar } from "../dom.js";
 import {
   difference,
   eventLabel,
@@ -29,7 +29,7 @@ export function render(root, params) {
   const jobId = params.get("job");
   const no = Number(params.get("no"));
   if (!jobId || !Number.isInteger(no) || no < 1) {
-    main.append(errorState({ code: "NOT_FOUND" }));
+    append(main, [errorState({ code: "NOT_FOUND" })]);
     return;
   }
   load(
@@ -99,7 +99,7 @@ function draw(main, detail, settings) {
     const next = columns[i + 1];
     const last = i === columns.length - 1;
     if (column.hidden) {
-      grid.append(
+      append(grid, [
         h(
           "div",
           { class: "ev ev-hidden" },
@@ -107,11 +107,11 @@ function draw(main, detail, settings) {
           h("div", { class: "ev-mark", "aria-hidden": "true" }, h("span", { class: "ev-line" })),
           h("div", { class: "ev-label ev-more" }, t("incident.moreEvents", { n: integer(column.hidden) })),
         ),
-      );
+      ]);
       return;
     }
     const e = column.event;
-    grid.append(
+    append(grid, [
       h(
         "div",
         {
@@ -139,7 +139,7 @@ function draw(main, detail, settings) {
           h("span", { class: "ev-sev" }, t("incident.severity", { n: e.severity })),
         ),
       ),
-    );
+    ]);
   });
 
   const bars = h("div", { class: "trail-findings" });
@@ -164,7 +164,7 @@ function draw(main, detail, settings) {
     setVar(barNode, "--from", String(span.from + 1));
     setVar(barNode, "--to", String(span.to + 2));
     if (span.to === columns.length - 1) barNode.dataset.toEnd = "true";
-    bars.append(barNode);
+    append(bars, [barNode]);
   }
   const scroll = h("div", { class: "trail-scroll" }, h("div", { class: "trail-inner" }, grid, bars));
   setVar(scroll, "--cols", String(columns.length));
@@ -232,7 +232,7 @@ function draw(main, detail, settings) {
   );
 
   // K-123 (karar 3-A): bu grubun aktörü ve varlığıyla eşleşen, analize girmemiş satırlar.
-  main.append(meta, head, groupNotice(detail.excluded), trailSection, layers);
+  append(main, [meta, head, groupNotice(detail.excluded), trailSection, layers]);
 
   function pick(key) {
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", options[i][0] === key ? "true" : "false"));
@@ -340,7 +340,7 @@ function tabs(items, label) {
     ),
   );
   panel.id = "layer";
-  list.append(...buttons);
+  append(list, [...buttons]);
   function select(index) {
     buttons.forEach((b, i) => {
       b.setAttribute("aria-selected", i === index ? "true" : "false");

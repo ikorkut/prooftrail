@@ -10,6 +10,8 @@ and the real application with its Guard) are started in this process.
 2. Untrusted text. A file named ``<img src=x onerror=…>.csv`` with such text as actor and
    asset is analysed; every page is opened. Expected: the document title is unchanged by any
    payload, the DOM holds no element the payload would create, and the text is shown as text.
+   On every page, with notices and without, the visible text holds no "null", "undefined",
+   "NaN" or "[object" (a value that reached the page as text instead of being left out).
 3. Notices (K-123). A second file with the same actor and asset brings E0 with other content
    and an in-file conflict on a severity 4 row. Expected: the "Dikkat" notice on Genel bakış,
    in the group, in Analizler and in the report preview, and the id reuse notice.
@@ -93,6 +95,19 @@ def dump(chromium: str, profile: Path, url: str) -> str:
         check=True,
     )
     return result.stdout
+
+
+LEAKS = re.compile(r"\b(null|undefined|NaN)\b|\[object")
+
+
+def visible_text(body: str) -> str:
+    """The text of the rendered page: scripts, styles and tags removed, entities kept."""
+    text = re.sub(r"<(script|style)\b.*?</\1>", " ", body, flags=re.S)
+    return re.sub(r"<[^>]+>", " ", text)
+
+
+def leaks(body: str) -> list[str]:
+    return sorted({m.group(0) for m in LEAKS.finditer(visible_text(body))})
 
 
 def upload(name: str, data: bytes) -> str:
@@ -196,6 +211,8 @@ def main() -> int:
                 check(f"{page}: logo drawn once", len(logos) == 1)
                 rest = LOGO.sub("", body)
                 check(f"{page}: no payload element", "<img" not in rest and "<b>" not in rest)
+                found = leaks(body)
+                check(f"{page}: no null/undefined/NaN/[object in text {found}", not found)
                 if page.startswith("/olay-grubu"):
                     check(f"{page}: data drawn", 'class="trail-events' in body)
                     check(
@@ -223,8 +240,24 @@ def main() -> int:
                 dom = dump(chromium, profile, BASE + page)
                 body = dom.split("<body", 1)[1] if "<body" in dom else ""
                 check(f"{page}: notices shown", all(w in body for w in wanted))
+                found = leaks(body)
+                check(f"{page}: no null/undefined/NaN/[object in text {found}", not found)
                 rest = LOGO.sub("", body)
                 check(f"{page}: no payload element", "<img" not in rest and "<b>" not in rest)
+            # 4. "Olay gruplarını aç" only when the analysis has a group (4. oturum)
+            lone = upload("lone.csv", (header + "L1,2026-01-02T10:00:00Z,auth,L,x,1,u\n").encode())
+            for target, expected in ((lone, False), (notice_job, True)):
+                dom = dump(chromium, profile, f"{BASE}/analizler?job={target}")
+                link = f'href="/olay-gruplari?job={target}"' in dom
+                check(
+                    f"/analizler?job={target}: groups link {'shown' if expected else 'absent'}",
+                    link is expected,
+                )
+                found = leaks(dom.split("<body", 1)[1] if "<body" in dom else "")
+                check(
+                    f"/analizler?job={target}: no null/undefined/NaN/[object in text {found}",
+                    not found,
+                )
         finally:
             server.should_exit = True
             thread.join(10)

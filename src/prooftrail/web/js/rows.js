@@ -28,6 +28,8 @@ export function incidentRow(item) {
       "span",
       { class: "row-text" },
       h("span", { class: "row-title" }, item.headline),
+      // Başlık bulgusunun kanıtında olmayan severity 4 olay (80,50 ile 91,00 aynı başlıkta).
+      item.critical_not_in_headline ? h("span", { class: "row-note" }, t("rows.criticalToo")) : null,
       h("span", { class: "row-meta" }, `${item.actor} / ${item.asset_id}`, "\u00a0\u00a0 ", item.filename),
     ),
     miniTrail(item),

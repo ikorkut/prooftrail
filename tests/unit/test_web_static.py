@@ -55,6 +55,21 @@ def test_no_html_sinks_or_eval(path: Path) -> None:
     assert not found, found
 
 
+@pytest.mark.parametrize("path", SCRIPTS, ids=rel)
+def test_nodes_are_added_only_through_the_dom_helper(path: Path) -> None:
+    """The browser's own append()/prepend()/before()/after() turn null into the text "null"
+    (found in real Chrome: "null" under the heading when there was no notice). Only dom.js
+    calls them, inside append(), which skips null, undefined and false. api.js appends to a
+    FormData, not to the page."""
+    if rel(path) == "js/dom.js":
+        return
+    text = path.read_text("utf-8")
+    if rel(path) == "js/api.js":
+        text = text.replace('form.append("file", file, name)', "")
+    found = re.findall(r"\.(append|prepend|before|after|replaceWith|replaceChildren)\(", text)
+    assert not found, found
+
+
 @pytest.mark.parametrize("path", CODE, ids=rel)
 def test_no_external_address(path: Path) -> None:
     assert not re.search(r"https?://", path.read_text("utf-8"), re.IGNORECASE)

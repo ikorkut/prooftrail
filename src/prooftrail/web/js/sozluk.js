@@ -224,6 +224,7 @@ const tr = {
     missing: "Adreste analiz ya da olay grubu numarası yok.",
   },
   rows: {
+    criticalToo: "Severity 4 olay da var.",
     label: "Olay grupları",
     trailAll: "{n} olay: {parts}",
     trailSome: "{n} olay; ilk ve son {shown} olay gösteriliyor: {parts}",

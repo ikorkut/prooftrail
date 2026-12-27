@@ -1,6 +1,6 @@
 // Sayfa iskeleti: menü, içerik alanı ve ortak durumlar (yükleniyor, boş sistem, hata).
 
-import { h, replace } from "./dom.js";
+import { append, h, replace } from "./dom.js";
 import { lamp } from "./lamp.js";
 import { errorText, t } from "./sozluk.js";
 
@@ -76,7 +76,7 @@ export function pageHead(title, lead, ...extra) {
  */
 export function loading(container, text = t("common.loading")) {
   const node = h("p", { class: "loading", role: "status", hidden: true }, text);
-  container.append(node);
+  append(container, [node]);
   const timer = setTimeout(() => node.removeAttribute("hidden"), 200);
   return {
     node,
@@ -136,13 +136,13 @@ export async function load(container, fetcher, render) {
     indicator.done();
     container.dataset.ready = "error";
     if (!(failure && failure.code)) console.error(failure);
-    container.append(
+    append(container, [
       errorState(failure, {
         retry: () => {
           container.lastElementChild?.remove();
           load(container, fetcher, render);
         },
       }),
-    );
+    ]);
   }
 }

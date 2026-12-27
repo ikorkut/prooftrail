@@ -2,7 +2,7 @@
 // Satır kutuları en çok 60 satırda tek tek; daha fazlasında orantılı tek şerit (TASARIM §4.4).
 
 import { getJson } from "../api.js";
-import { h, replace, setVar } from "../dom.js";
+import { append, h, replace, setVar } from "../dom.js";
 import { integer, localDate, score } from "../format.js";
 import { noticeBlock, noticeItems } from "../notices.js";
 import { statusLabel } from "../rows.js";
@@ -31,19 +31,19 @@ export function render(root, params) {
     () => getJson("/analyses", { limit: PAGE }),
     (data) => {
       if (data.jobs.length === 0) {
-        main.append(emptySystem());
+        append(main, [emptySystem()]);
         return;
       }
-      main.append(pageHead(t("page.analizler.heading"), t("page.analizler.lead")));
+      append(main, [pageHead(t("page.analizler.heading"), t("page.analizler.lead"))]);
       const list = h("section", { class: "job-list", "aria-label": t("analyses.list") });
       const more = h("div", { class: "list-more" });
-      main.append(list, more);
+      append(main, [list, more]);
       const results = resultLoader();
       let opened = false;
       const add = (page) => {
         for (const job of page.jobs) {
           const open = wanted ? job.job_id === wanted : !opened;
-          list.append(jobBlock(job, open, results));
+          append(list, [jobBlock(job, open, results)]);
           opened = opened || open;
         }
         replace(more);
@@ -66,7 +66,7 @@ export function render(root, params) {
             },
             t("analyses.loadMore"),
           );
-          more.append(button);
+          append(more, [button]);
         }
       };
       add(data);
@@ -74,13 +74,14 @@ export function render(root, params) {
   );
 }
 
-/** Tamamlanmış analizin sonuç metni ("1 olay grubu, 80,50"); en çok 3 istek aynı anda. */
+/** Tamamlanmış analizin sonuç metni ("1 olay grubu, 80,50"); en çok 3 istek aynı anda.
+ *  Dönen söz grup sayısını verir (okunamazsa null); ayrıntıdaki düğme buna bakar. */
 function resultLoader() {
   const queue = [];
   let running = 0;
   const next = () => {
     while (running < CONCURRENT && queue.length) {
-      const [job, node] = queue.shift();
+      const [job, node, done] = queue.shift();
       running += 1;
       getJson("/incidents", { job_id: job.job_id, limit: 1, latest_only: false })
         .then((page) => {
@@ -89,9 +90,11 @@ function resultLoader() {
             const key = page.total === 1 ? "analyses.oneGroup" : "analyses.manyGroups";
             node.textContent = t(key, { n: integer(page.total), score: score(page.incidents[0].score) });
           }
+          done(page.total);
         })
         .catch(() => {
           node.textContent = "";
+          done(null);
         })
         .finally(() => {
           running -= 1;
@@ -99,17 +102,18 @@ function resultLoader() {
         });
     }
   };
-  return (job, node) => {
-    queue.push([job, node]);
-    next();
-  };
+  return (job, node) =>
+    new Promise((done) => {
+      queue.push([job, node, done]);
+      next();
+    });
 }
 
 function jobBlock(job, open, results) {
   const file = job.source_file ? job.source_file.filename : job.job_id;
   const result = h("span", { class: "job-result" });
-  if (job.status === "completed") results(job, result);
-  else if (job.status === "failed") result.textContent = t("analyses.noResult");
+  const groups = job.status === "completed" ? results(job, result) : Promise.resolve(0);
+  if (job.status === "failed") result.textContent = t("analyses.noResult");
   const panelId = `job-${job.job_id}`;
   const mark = h("span", { class: "job-mark", "aria-hidden": "true" });
   const button = h(
@@ -133,7 +137,7 @@ function jobBlock(job, open, results) {
     panel.hidden = !state;
     if (state && !built) {
       built = true;
-      replace(panel, details(job));
+      replace(panel, details(job, groups));
     }
   };
   button.addEventListener("click", () => toggle(button.getAttribute("aria-expanded") !== "true"));
@@ -141,7 +145,7 @@ function jobBlock(job, open, results) {
   return h("div", { class: "job" }, button, panel);
 }
 
-function details(job) {
+function details(job, groups) {
   if (job.status === "failed") {
     const code = job.error && job.error.code ? job.error.code : "other";
     const text = errorText("jobError", code);
@@ -173,13 +177,20 @@ function details(job) {
       h("h2", {}, t("analyses.issues")),
       issues,
       more,
-      h(
-        "p",
-        { class: "job-link" },
-        h("a", { class: "btn", href: `/olay-gruplari?job=${encodeURIComponent(job.job_id)}` }, t("analyses.openGroups")),
-      ),
+      groupsLink(job, groups),
     ),
   );
+}
+
+/** "Olay gruplarını aç" yalnız grup varsa (sayı okunamadıysa da gösterilir; sayfa kendisi söyler). */
+function groupsLink(job, groups) {
+  const node = h("p", { class: "job-link", hidden: true });
+  groups.then((total) => {
+    if (total === 0) return;
+    replace(node, h("a", { class: "btn", href: `/olay-gruplari?job=${encodeURIComponent(job.job_id)}` }, t("analyses.openGroups")));
+    node.hidden = false;
+  });
+  return node;
 }
 
 /** Satır başına kutu (en çok 60) ya da orantılı şerit; sıfır olmayan pay görünür kalır. */
@@ -199,7 +210,7 @@ function rowPicture(counters) {
     if (!n) continue;
     const part = h("span", { class: "row-part", "data-kind": kind });
     setVar(part, "--share", String(n / total));
-    strip.append(part);
+    append(strip, [part]);
   }
   return strip;
 }
@@ -247,12 +258,12 @@ async function loadIssues(job, node, more, offset) {
   node.textContent = (node.textContent ? node.textContent + "\n" : "") + blocks.join("\n");
   replace(more);
   if (page.next_offset !== null) {
-    more.append(
+    append(more, [
       h(
         "button",
         { type: "button", class: "btn btn-small", on: { click: () => loadIssues(job, node, more, page.next_offset) } },
         t("analyses.moreIssues"),
       ),
-    );
+    ]);
   }
 }

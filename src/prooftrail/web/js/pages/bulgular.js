@@ -2,7 +2,7 @@
 // Karar 1 (b): "Kural" yerine eklenti adı, sürümü ve Ayarlar'a bağlantı; kural cümlesi yok.
 
 import { getJson } from "../api.js";
-import { h, replace } from "../dom.js";
+import { append, h, replace } from "../dom.js";
 import { integer, score, utcDateTime, utcTime, value } from "../format.js";
 import { completedJobs, picker } from "../picker.js";
 import { errorState, load, notice, pageHead, shell } from "../shell.js";
@@ -13,17 +13,17 @@ const EVIDENCE = 50;
 
 export function render(root, params) {
   const main = shell(root, "bulgular");
-  main.append(pageHead(t("page.bulgular.heading"), t("page.bulgular.lead")));
+  append(main, [pageHead(t("page.bulgular.heading"), t("page.bulgular.lead"))]);
   load(
     main,
     () => completedJobs(params.get("job")),
     ({ jobs, current }) => {
       if (!current) {
-        main.append(notice(t("picker.none"), t("picker.noneText")));
+        append(main, [notice(t("picker.none"), t("picker.noneText"))]);
         return;
       }
       const area = h("div", { class: "findings-area" });
-      main.append(picker(jobs, current, (job) => show(area, job)), area);
+      append(main, [picker(jobs, current, (job) => show(area, job)), area]);
       return show(area, current);
     },
   );
@@ -32,7 +32,7 @@ export function render(root, params) {
 async function show(area, job) {
   replace(area);
   if (job.status !== "completed") {
-    area.append(errorState({ code: job.status === "failed" ? "JOB_FAILED" : "JOB_NOT_FINISHED" }));
+    append(area, [errorState({ code: job.status === "failed" ? "JOB_FAILED" : "JOB_NOT_FINISHED" })]);
     return;
   }
   const list = h("div", { class: "finding-list", role: "group", "aria-label": t("findings.list") });
@@ -43,11 +43,11 @@ async function show(area, job) {
   try {
     first = await getJson(`/analyses/${encodeURIComponent(job.job_id)}/finding-list`, { limit: PAGE });
   } catch (failure) {
-    area.append(errorState(failure));
+    append(area, [errorState(failure)]);
     return;
   }
   if (first.total === 0) {
-    area.append(notice(t("findings.none"), t("findings.noneText")));
+    append(area, [notice(t("findings.none"), t("findings.noneText"))]);
     return;
   }
   const select = (button, finding) => {
@@ -69,7 +69,7 @@ async function show(area, job) {
       );
       button.addEventListener("click", () => select(button, finding));
       buttons.push(button);
-      list.append(button);
+      append(list, [button]);
     }
     replace(more);
     if (page.next_offset !== null) {
@@ -93,11 +93,11 @@ async function show(area, job) {
         " ",
         h("span", { class: "mono" }, `${integer(buttons.length)} / ${integer(page.total)}`),
       );
-      more.append(button);
+      append(more, [button]);
     }
   };
   add(first);
-  area.append(h("div", { class: "findings-layout" }, h("div", { class: "finding-column" }, list, more), detail));
+  append(area, [h("div", { class: "findings-layout" }, h("div", { class: "finding-column" }, list, more), detail)]);
   buttons[0].setAttribute("aria-pressed", "true");
   await openFinding(detail, job, first.findings[0].finding_no);
 }
@@ -113,7 +113,7 @@ async function openFinding(detail, job, no) {
   const { finding, evidence, relations } = data;
   const rows = h("tbody", {});
   const times = evidence.items.length && sameDay(evidence.items) ? utcTime : utcDateTime;
-  const addRows = (items) => rows.append(...items.map((e) => evidenceRow(e, times)));
+  const addRows = (items) => append(rows, [...items.map((e) => evidenceRow(e, times))]);
   addRows(evidence.items);
   const more = h("div", { class: "list-more" });
   const moreButton = (page) => {
@@ -144,7 +144,7 @@ async function openFinding(detail, job, no) {
       " ",
       h("span", { class: "mono" }, `${integer(rows.children.length)} / ${integer(page.total)}`),
     );
-    more.append(button);
+    append(more, [button]);
   };
   moreButton(evidence);
 
