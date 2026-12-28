@@ -1,0 +1,124 @@
+{
+  "test": "T-64",
+  "title": "Tarama uyarısı: aynı varlıkta iki uyarı tek bulgu; iki varlık iki bulgu; pencere yok",
+  "decisions": [
+    "K-129",
+    "K-30"
+  ],
+  "cases": [
+    {
+      "name": "same_asset",
+      "uploads": [
+        {
+          "file": "inputs/t64_scan_alerts.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "A",
+                "plugin": "ScanAlert",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "S01",
+                  "S02"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "A"
+                ],
+                "score": "52.50"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    },
+    {
+      "name": "two_assets",
+      "uploads": [
+        {
+          "file": "inputs/t64_scan_two_assets.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "A",
+                "plugin": "ScanAlert",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "S11",
+                  "S12"
+                ],
+                "context": []
+              },
+              {
+                "label": "B",
+                "plugin": "ScanAlert",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "S13"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "A"
+                ],
+                "score": "35.00"
+              },
+              {
+                "findings": [
+                  "B"
+                ],
+                "score": "35.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

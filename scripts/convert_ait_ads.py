@@ -61,6 +61,12 @@ DOVECOT_USER = re.compile(r"user=<([^>]+)>")
 
 # K-127 (1): Wazuh's "Web server 400 error code" (access log, status 4xx).
 WEB_ERROR_RULES = frozenset({"31101"})
+# K-129: what a sensor itself names a scan. Suricata signatures of the Emerging Threats
+# "SCAN" class, and Wazuh rules in its "recon" group that are not compound (31151 counts
+# 400 errors and stays wazuh:31151, like every compound rule).
+SCAN_SIGNATURE_PREFIX = "ET SCAN "
+SCAN_GROUP = "recon"
+SCAN_DETECTED = "scan_detected"
 # K-127 (2): PAM's own session line for su or sudo is a second record of the same change.
 PAM_PRIVILEGE_SESSION = re.compile(r"pam_unix\((?:su|su-l|sudo|sudo-i):session\)")
 # K-127 (3): one PAM line per password check, one imap-login summary per connection.
@@ -177,7 +183,7 @@ def wazuh_row(record: dict[str, Any], paired_summary: bool = False) -> Row:
             timestamp=iso_time(str(data["timestamp"])),
             source=source,
             asset_id=asset,
-            event_type=f"suricata:{alert['signature_id']}",
+            event_type=suricata_event_type(alert),
             severity=SURICATA_SEVERITY[int(alert["severity"])],
             actor=actor,
             actor_from=actor_from,
@@ -202,15 +208,24 @@ def wazuh_row(record: dict[str, Any], paired_summary: bool = False) -> Row:
     )
 
 
+def suricata_event_type(alert: dict[str, Any]) -> str:
+    """K-129: an "ET SCAN" signature is scan_detected; every other one keeps its id."""
+    if str(alert.get("signature", "")).startswith(SCAN_SIGNATURE_PREFIX):
+        return SCAN_DETECTED
+    return f"suricata:{alert['signature_id']}"
+
+
 def event_type_of(
     rule: dict[str, Any], groups: list[str], full_log: str, paired_summary: bool
 ) -> str:
-    """K-126 and K-127: a compound rule (``frequency``) always keeps its own type."""
+    """K-126, K-127 and K-129: a compound rule (``frequency``) always keeps its own type."""
     own = f"wazuh:{rule['id']}"
     if is_compound(rule):
         return own
     if str(rule["id"]) in WEB_ERROR_RULES:
         return "web_error"
+    if SCAN_GROUP in groups:
+        return SCAN_DETECTED  # K-129
     if "authentication_failed" in groups:
         return own if paired_summary else "login_failed"
     if "sudo" in groups or "su" in groups:
@@ -356,6 +371,7 @@ class Summary:
             "event_types": len(self.event_types),
             "pairing": dict(self.pairing),
             "web_error": self.event_types["web_error"],
+            "scan_detected": self.event_types[SCAN_DETECTED],
             "privilege_change": self.event_types["privilege_change"],
             "login_failed": self.event_types["login_failed"],
             "login_success": self.event_types["login_success"],

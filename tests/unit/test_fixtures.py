@@ -46,6 +46,7 @@ SESSION_2 = (
     + ["T-55"]  # 4. oturum, K-123: the result depends only on the file and the settings
     + ["T-58", "T-59", "T-60", "T-61"]  # 4. oturum, K-124, K-125: two new plugins
     + ["T-62"]  # 4. oturum, K-128: WebErrorBurst
+    + ["T-64"]  # 4. oturum, K-129: ScanAlert
 )
 
 

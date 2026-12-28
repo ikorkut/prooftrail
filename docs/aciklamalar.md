@@ -1017,3 +1017,19 @@ eşik oynatmadık. Bunun yerine verinin nasıl yazıldığına bakıp üç şeyi
   kapandı" özeti. Özet kendi içinde deneme sayısını ve süreyi söylüyor. O süredeki PAM
   satırlarının sayısı özetteki sayıya eşitse özeti giriş hatası saymıyoruz. PAM satırlarını
   hiç birleştirmediğimiz için iki gerçek deneme hiçbir zaman tek sayılmaz.
+
+### Dış veri, üçüncü tur: tarama uyarısı (K-129) (28 Aralık 2026)
+
+Ağdaki algılayıcılar (Suricata ve Wazuh) bazı trafiği kendileri "tarama" diye adlandırıyor.
+Örneğin Suricata, Nmap'in web isteklerindeki tanıtıcıyı görünce "ET SCAN" sınıfından bir uyarı
+yazıyor. Wazuh da SSH sunucusuna yarım bırakılan bağlantıları "tarama" grubuna koyuyor.
+Dönüştürücü artık bu iki sınıfı tek tek imzalara bakmadan `scan_detected` olarak yazıyor.
+
+Yeni kural tek bir uyarıyı bile yeterli sayıyor, çünkü eşiği aracın kendisi koymuş. Aynı kaynak
+aynı makinede kaç tarama uyarısı almışsa hepsi tek bir bulgu oluyor. Puan yalnızca uyarının
+önem derecesinden geliyor: Suricata'nın yüksek önemli uyarısı 52,50, Wazuh'un orta önemli
+uyarısı 35,00 alıyor. Puanı yükseltmek için sıklık ya da sıra eklemedik.
+
+Sınırı açık: internete açık bir sunucu her gün birçok kez taranır. Orada bu kural çok sık
+tetiklenir ve gürültü olur. Test ağında sakin günlerde hiç tarama uyarısı yoktu, ama o ağ
+internete açık değil, bu yüzden bu bize gerçek bir sunucu hakkında bir şey söylemiyor.

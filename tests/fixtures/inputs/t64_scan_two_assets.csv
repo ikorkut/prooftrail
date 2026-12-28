@@ -1,0 +1,4 @@
+event_id,timestamp,source,asset_id,event_type,severity,actor
+S11,2026-01-01T10:00:00Z,auth,LAB-01,scan_detected,2,192.0.2.7
+S12,2026-01-02T18:00:00Z,auth,LAB-01,scan_detected,2,192.0.2.7
+S13,2026-01-01T10:00:00Z,auth,LAB-02,scan_detected,2,192.0.2.7

@@ -26,6 +26,7 @@ REAL_PLUGINS = (
     "prooftrail.plugins.mass_file_change:MassFileChange",
     "prooftrail.plugins.source_escalation:SourceEscalation",
     "prooftrail.plugins.web_error_burst:WebErrorBurst",
+    "prooftrail.plugins.scan_alert:ScanAlert",
 )  # the plugins of config.toml (test_core_startup checks they match)
 BLOCKING = "tests.integration.blocking_plugin:Blocking"
 RAISES = "tests.unit.fake_plugins:Raises"

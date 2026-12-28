@@ -769,3 +769,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Değişmeyenler | Kurallar, eşikler ve dönüşüm tabloları çalıştırmadan sonra değişmedi. fox'a ve diğer senaryolara bakılmadı. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betiklerde `--strict`), ui_check temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 059 — 28 Aralık 2026 · 4. oturum, 6. parça, ekleme 1: ScanAlert (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Proje sahibi, fox'tan önce üç ekleme istedi. Bu ilki: Suricata'nın "ET SCAN" imzaları ve Wazuh'un kompozit olmayan `recon` kuralları `scan_detected` olacak; eşik 1, sinyal yok, actor–asset başına tek bulgu; internete açık sistemdeki gürültü sınır olarak yazılacak. |
+| Karar | K-129 (proje sahibinin kararı), §6.11, FR-35, T-64, §8'de sınır. |
+| Kod | `scripts/convert_ait_ads.py`: `suricata_event_type`, `recon` grubu → `scan_detected`, özette sayısı. `plugins/scan_alert.py` 1.0.0 (`group_by_actor_asset`, NONE). `config.toml` ve `docker/config.toml`'da eklenti satırı. Çekirdek değişmedi; eşik olmadığı için `config.py` değişmedi. |
+| Testler | `test_scan_alert.py` (7 test: tek uyarı, zamandan bağımsız tek bulgu, yalnızca `scan_detected`, binlik ayırıcı, puan yalnızca severity'den 17,50 / 35,00 / 52,50, satır sırası, metinler). Dönüştürücüde sınıf testi. T-64 fixture'ı (iki durum) ve tek başına puan 52,50. |
+| Değişen eski testler | Golden t04 (yalnızca `rule_set_version` ve `config_hash`, bayt düzeyinde, 4 satır); test_api_browse (7 eklenti); core_support REAL_PLUGINS; test_fixtures (T-64). Betikler: docker_check (7 eklenti), measure_plugins, ui_check (T-64 sayfaları). |
+| Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy temiz. ui_check: makine başka süreçlerle yüklüyken (yük 19,8, swap dolu) iki çalıştırma T-63'ün 30 sn'lik yükleme isteğinde zaman aşımına uğradı; yük düşünce üçüncü çalıştırma temiz (261 denetim). Betiğin zaman aşımı değiştirilmedi. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

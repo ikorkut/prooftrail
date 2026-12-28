@@ -43,7 +43,12 @@ def wazuh(
     return json.dumps(record) + "\n"
 
 
-def suricata(alert_id: str, severity: str = "3", time: str = "2022-01-01T10:00:00.5+0000") -> str:
+def suricata(
+    alert_id: str,
+    severity: str = "3",
+    time: str = "2022-01-01T10:00:00.5+0000",
+    signature: str | None = None,
+) -> str:
     record = {
         "id": alert_id,
         "@timestamp": "2022-01-01T10:00:00.500000Z",
@@ -56,6 +61,8 @@ def suricata(alert_id: str, severity: str = "3", time: str = "2022-01-01T10:00:0
             "alert": {"severity": severity, "signature_id": "2024364"},
         },
     }
+    if signature is not None:
+        record["data"]["alert"]["signature"] = signature  # type: ignore[index]
     return json.dumps(record) + "\n"
 
 
@@ -414,3 +421,23 @@ def test_pairing_uses_the_kept_copy_of_a_summary() -> None:
         ]
     )
     assert failed_ids(rows) == ["wz-p"] and [r.event_id for r in rows] == ["wz-p", "wz-d1"]
+
+
+def test_scan_classes_are_scan_detected() -> None:
+    """K-129: the sensor's own scan class, never a single signature or rule id."""
+    for name in ("ET SCAN Possible Nmap User-Agent Observed", "ET SCAN Behavioral Unusual Port"):
+        row = one(suricata("1", "1", signature=name))
+        assert (row.event_type, row.severity, row.actor) == ("scan_detected", 3, "192.0.2.7")
+    for name in (
+        "ET POLICY APT User-Agent",
+        "SURICATA TLS invalid record",
+        "GPL SCAN x",
+        "ET SCANNER",
+    ):
+        assert one(suricata("2", signature=name)).event_type == "suricata:2024364"
+    sshd = wazuh("3", level=6, rule_id="5706", groups=("syslog", "sshd", "recon"))
+    assert (one(sshd).event_type, one(sshd).severity) == ("scan_detected", 2)
+    counted = wazuh("4", rule_id="31151", groups=("web", "web_scan", "recon"), compound=True)
+    assert one(counted).event_type == "wazuh:31151"
+    rows, summary = run([sshd, suricata("5", signature="ET SCAN x")])
+    assert summary.as_dict()["scan_detected"] == 2 == len(rows)

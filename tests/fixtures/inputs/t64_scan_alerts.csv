@@ -1,0 +1,4 @@
+event_id,timestamp,source,asset_id,event_type,severity,actor
+S01,2026-01-01T10:00:00Z,network,LAB-01,scan_detected,3,192.0.2.7
+S02,2026-01-01T10:00:05Z,auth,LAB-01,scan_detected,2,192.0.2.7
+N01,2026-01-01T10:00:20Z,network,LAB-01,suricata:2230010,3,192.0.2.7

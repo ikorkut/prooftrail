@@ -29,4 +29,5 @@ enabled = [
   "prooftrail.plugins.mass_file_change:MassFileChange",
   "prooftrail.plugins.source_escalation:SourceEscalation",
   "prooftrail.plugins.web_error_burst:WebErrorBurst",
+  "prooftrail.plugins.scan_alert:ScanAlert",
 ]

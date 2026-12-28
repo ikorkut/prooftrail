@@ -315,6 +315,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "FailedLoginBurst",
         "FailedThenSuccessfulLogin",
         "MassFileChange",
+        "ScanAlert",
         "SourceEscalation",
         "WebErrorBurst",
     ]

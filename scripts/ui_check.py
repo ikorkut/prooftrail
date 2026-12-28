@@ -17,7 +17,8 @@ and the real application with its Guard) are started in this process.
    in the group, in Analizler and in the report preview, and the id reuse notice.
 
 4. "Olay gruplarını aç" only when the analysis has a group.
-5. New plugins (K-124, K-125). T-58…T-61 are analysed; Genel bakış, Olay grubu and Bulgular
+5. New plugins (K-124, K-125, K-128, K-129). T-58…T-62 and T-64 are analysed; Genel bakış,
+   Olay grubu and Bulgular
    show their scores and descriptions. The pages are also laid out in a real browser window
    (Chromium driven through ``--remote-debugging-pipe``, standard library only) at 1280x585
    and 390x844: the 20-event trail must not make the page wider than the window. With
@@ -452,6 +453,7 @@ def main() -> int:
                 ("t61", "t61_escalation_and_mass_change.csv", "90,49", "dosya değişikliği"),
                 ("t62", "t62_thirty_web_errors.csv", "67,50", "60 sn içinde 30 web hatası."),
                 ("t63", "t63_ten_thousand_web_errors.csv", "67,50", "web hatası"),
+                ("t64", "t64_scan_alerts.csv", "52,50", "2 tarama uyarısı."),
             )
             browser = Browser(chromium, folder / "chromium-cdp")
             try:
@@ -465,7 +467,7 @@ def main() -> int:
                             "genel-bakis",
                             "/",
                             "document.querySelector('.incident-list')",
-                            file if test in ("t62", "t63") else score,
+                            file if test in ("t62", "t63", "t64") else score,
                         ),
                         (
                             "olay-grubu",
@@ -512,7 +514,13 @@ def main() -> int:
                                 browser.evaluate("document.getElementById('tab-analysis').click()")
                                 why = browser.evaluate("document.getElementById('layer').innerText")
                                 frequency = test in ("t58", "t62", "t63")
-                                reason = "En yoğun pencerede" if frequency else "Sıra sinyali:"
+                                reason = (
+                                    "En yüksek severity 3 / 4"
+                                    if test == "t64"
+                                    else "En yoğun pencerede"
+                                    if frequency
+                                    else "Sıra sinyali:"
+                                )
                                 check(f"{label}: Analiz names the score's source", reason in why)
                             if test == "t61" and name == "olay-grubu":
                                 # control: the check must see a page that is too wide

@@ -49,6 +49,7 @@ OLD_ONLY = (
     "mass_file_change:MassFileChange",
     "source_escalation:SourceEscalation",
     "web_error_burst:WebErrorBurst",
+    "scan_alert:ScanAlert",
 )  # removed for the "three old plugins" job
 PLUGIN_LIMIT = 10.0  # SourceEscalation alone, seconds
 JOB_INCREASE = 0.10  # on (a)

@@ -82,6 +82,7 @@ def test_t29_level_bounds() -> None:
         ("t60", {"CriticalSeverity": "70.00", "SourceEscalation": "88.00"}),
         ("t61", {"MassFileChange": "76.22", "SourceEscalation": "81.00"}),
         ("t62", {"WebErrorBurst": "67.50"}),
+        ("t64", {"ScanAlert": "52.50"}),
     ],
 )
 def test_new_plugins_standalone_scores(test: str, scores: dict[str, str]) -> None:
