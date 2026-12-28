@@ -996,3 +996,24 @@ hangi sinyalden geldiği başlıkta yazmıyor; Olay grubu sayfasının Analiz se
 raporun risk dökümünde yazıyor. Değişiklikler birkaç pencereye yayılmışsa "20" bütün bulgu
 değil, en yoğun penceredir. Bu durumda başlık, başarısız giriş kuralındaki gibi bunu söyler:
 "60 sn içinde 61 dosya değişikliği (en yoğun pencere; toplam 60 pencere)."
+
+### Dış veri, ikinci tur: web hataları, yetki değişimi ve çift sayılan girişler
+
+İlk denemede kurallarımız AIT-ADS'teki saldırı adımlarının hiçbirini görmedi. Sonuca bakıp
+eşik oynatmadık. Bunun yerine verinin nasıl yazıldığına bakıp üç şeyi düzelttik.
+
+- **Web hatası:** Bir tarama aracı web sunucusunda var olmayan adresleri saniyede onlarca kez
+  dener. Sunucu her birine "bulunamadı" (404) der ve Wazuh her biri için bir uyarı yazar. Biz
+  bu uyarıyı `web_error` olarak alıyoruz. Yeni kural, aynı kişi aynı makinede bir dakikada en
+  az 30 web hatası alırsa bulgu üretir. Bir insan ya da bozuk bir sayfa dakikada birkaç hata
+  üretir, bir izleme botu en çok altı tane. 30 bu ikisinin çok üstünde, tarama araçlarının
+  çok altında.
+- **Yetki değişimi:** `sudo` ve `su` artık "başarılı giriş" sayılmıyor, "yetki değişimi"
+  sayılıyor. Bunu değerlendiren bir kural yazmadık, çünkü veride bunun yalnızca üç örneği var
+  ve üçü de saldırı sırasında. Sakin dönemde karşılığı olmayan bir kural, yanlış alarm üretip
+  üretmediği bilinmeden yazılmış olurdu.
+- **Çift sayılan giriş:** Kullanıcı şifresini bir kez yanlış yazınca iki satır çıkıyor. Biri
+  PAM'in "bu deneme başarısız" satırı, öteki Dovecot'un "bağlantı 1 başarısız denemeyle
+  kapandı" özeti. Özet kendi içinde deneme sayısını ve süreyi söylüyor. O süredeki PAM
+  satırlarının sayısı özetteki sayıya eşitse özeti giriş hatası saymıyoruz. PAM satırlarını
+  hiç birleştirmediğimiz için iki gerçek deneme hiçbir zaman tek sayılmaz.
