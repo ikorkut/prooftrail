@@ -218,6 +218,24 @@ OVERFLOW = (
 )
 
 
+# Olay grubu above the fold: bottom edges (px) of the title, score, buttons and trail; the
+# trail counts up to its finding bars. The page is opened at the top (scrollY 0).
+ABOVE_FOLD = (
+    "JSON.stringify([window.innerHeight, window.scrollY, ...['h1.title', '.score-box',"
+    " '.remove-bar', '.trail-scroll'].map((s) => {"
+    " const e = document.querySelector(s); return e ? e.getBoundingClientRect().bottom : 1e9;"
+    " })])"
+)
+
+# Ayarlar: values whose top is below their name's top (dropped to the next line).
+DROPPED_VALUES = (
+    "JSON.stringify([...document.querySelectorAll('.facts .fact:not(.fact-long)')]"
+    ".filter((f) => f.querySelector('dd').getBoundingClientRect().top"
+    " > f.querySelector('dt').getBoundingClientRect().top + 2)"
+    ".map((f) => f.querySelector('dd').textContent))"
+)
+
+
 LEAKS = re.compile(r"\b(null|undefined|NaN)\b|\[object")
 
 
@@ -383,10 +401,10 @@ def main() -> int:
             # 5. new plugins (K-124, K-125): findings on the pages, layout at two window sizes
             inputs = ROOT / "tests" / "fixtures" / "inputs"
             new_plugins = (
-                ("t58", "t58_mass_file_change.csv", "76,22", "Toplu dosya değişikliği"),
-                ("t59", "t59_source_escalation.csv", "81,00", "Kaynaklar arası tırmanma"),
-                ("t60", "t60_escalation_to_critical.csv", "88,00", "Kaynaklar arası tırmanma"),
-                ("t61", "t61_escalation_and_mass_change.csv", "90,49", "Toplu dosya değişikliği"),
+                ("t58", "t58_mass_file_change.csv", "76,22", "60 sn içinde 20 dosya değişikliği."),
+                ("t59", "t59_source_escalation.csv", "81,00", "120 sn içinde auth → app → file"),
+                ("t60", "t60_escalation_to_critical.csv", "88,00", "sn içinde auth → app → file"),
+                ("t61", "t61_escalation_and_mass_change.csv", "90,49", "dosya değişikliği"),
             )
             browser = Browser(chromium, folder / "chromium-cdp")
             try:
@@ -421,6 +439,25 @@ def main() -> int:
                                 f" ({doc}/{body} <= {view})",
                                 max(doc, body) <= view,
                             )
+                            if name == "olay-grubu" and width == 1280:
+                                view_h, top, *bottoms = json.loads(browser.evaluate(ABOVE_FOLD))
+                                check(
+                                    f"{label} 1280x585: title, score, buttons and trail without"
+                                    f" scrolling ({', '.join(f'{b:.0f}' for b in bottoms)}"
+                                    f" <= {view_h})",
+                                    top == 0 and max(bottoms) <= view_h,
+                                )
+                                title = browser.evaluate(
+                                    "document.querySelector('h1.title').innerText"
+                                )
+                                check(
+                                    f"{label}: no signal sentence in the title {title!r}",
+                                    not any(w in title for w in ("sinyal", "(Q)", "(F)")),
+                                )
+                                browser.evaluate("document.getElementById('tab-analysis').click()")
+                                why = browser.evaluate("document.getElementById('layer').innerText")
+                                reason = "Sıra sinyali:" if test != "t58" else "En yoğun pencerede"
+                                check(f"{label}: Analiz names the score's source", reason in why)
                             if test == "t61" and name == "olay-grubu":
                                 # control: the check must see a page that is too wide
                                 wide = browser.evaluate(
@@ -437,6 +474,17 @@ def main() -> int:
                             if shots is not None and width == 1280:
                                 shots.mkdir(parents=True, exist_ok=True)
                                 browser.screenshot(shots / f"{test}-{name}-1280x585.png")
+                for width, height in ((1280, 585), (390, 844)):
+                    drawn = browser.open(
+                        BASE + "/ayarlar", width, height, "document.querySelector('.facts')"
+                    )
+                    dropped = json.loads(browser.evaluate(DROPPED_VALUES))
+                    check(
+                        f"/ayarlar {width}x{height}: values beside their names {dropped}",
+                        drawn and not dropped,
+                    )
+                    if shots is not None and width == 1280:
+                        browser.screenshot(shots / "ayarlar-1280x585.png")
             finally:
                 browser.close()
         finally:

@@ -37,10 +37,8 @@ BASIC = (ev("A", 0, 1, "auth"), ev("B", 60, 2, "app"), ev("C", 120, 3, "file"))
 def test_basic_chain_and_description() -> None:
     (finding,) = run_analysis(BASIC, [SourceEscalation()], CONFIG)
     assert finding.contributing_event_ids == ("A", "B", "C")
-    assert finding.description == (
-        "Kaynaklar arası tırmanma: 120 sn içinde auth → app → file, severity 1 → 2 → 3. "
-        "Bu dizi sıra sinyali (Q) verir."
-    )
+    # a short title; the duration is the chain's own (first to last event), not the window
+    assert finding.description == "120 sn içinde auth → app → file, severity 1 → 2 → 3."
     assert "doğrulandığı anlamına gelmez" in finding.importance
 
 

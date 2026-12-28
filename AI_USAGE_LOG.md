@@ -671,3 +671,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Belgeler | `docs/olcumler.md`; ARCHITECTURE §6.9'a ölçüm; REQUIREMENTS §6 (5 eklenti) ve §8; `docs/aciklamalar.md`'ye "son kaynaklar" ağacının sekiz olaylı örnekle sade anlatımı. |
 | Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy (betiklerde `--strict`) temiz; ui_check bütün denetimler geçti; docker_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 051 — 28 Aralık 2026 · 4. oturum, 3. parça: K-124/K-125, kısa bulgu başlıkları ve Ayarlar hizası (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Proje sahibi yeni kuralları gerçek Chrome'da denedi ve iki düzeltme istedi: bulgu başlıkları kısalsın, sinyal cümlesi başlıkta olmasın, tırmanmada süre dizinin gerçek süresi olsun; Ayarlar'da "20 değişiklik" sağda dursun. Zincirlenmiş pencerelerde başlık yanıltmasın. |
+| Değişiklik | MassFileChange: "{pencere} sn içinde {n} dosya değişikliği." Birden çok pencere zincirlenmişse FailedLoginBurst'ün eki eklenir (K-113): "(en yoğun pencere; toplam N pencere)". SourceEscalation: "{süre} sn içinde {kaynaklar}, severity {a → b → c}." Süre zaten zincirin ilk ve son olayı arasındaydı. Ayarlar: `.fact dt` esnek genişliği 280'den 160 px'e indi; değerler 1280 ve 390 px'te adının yanında. Puan, bulgu sayısı ve eski üç kuralın metinleri değişmedi. Sürümler 1.0.0'da kaldı: kurallar henüz push edilmedi ve yayımlanmış bir sonuç yok. |
+| Doğrulama | Puanın nedeni değişmeden Analiz sekmesinde ("Sıra sinyali: 3 kanıt, 0 bağlam olayı" / "En yoğun pencerede 20 olay") ve raporun risk dökümünde ("Sıra (Q) = 1: sıra sinyali var; …", "Sıklık (F) = ≈ 0,9986: en yoğun pencerede 20 olay.") görünüyor. Bu, test_reporting'e ve ui_check'e eklendi. ui_check 1280x585'te Olay grubu'nda başlık, puan, düğmeler ve izin (bulgu çubuklarıyla) kaydırmadan göründüğünü ölçüyor; t61'de iz 584/585 px ile sınırda. |
+| Claude Code'un hatası | ui_check'e eklediğim ilk "başlıkta sinyal yok" denetimi sayfanın tamamına bakıyordu ve "Sıra (Q)" düğmesine takıldı. Denetim yalnızca başlığa bakacak şekilde düzeltildi. |
+| Test | pytest (yavaş test hariç) 1158 geçti; ruff, ruff format, mypy (ui_check `--strict`) temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

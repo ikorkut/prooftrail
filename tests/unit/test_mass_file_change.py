@@ -35,6 +35,20 @@ def test_the_threshold_itself_is_enough() -> None:
     assert run(changes(19)) == []
 
 
+def test_description_is_a_short_title() -> None:
+    """One window: the user's wording. Chained windows: n is the densest window, not the
+    whole finding, and the title says so (same note as FailedLoginBurst, K-113)."""
+    (one,) = run_analysis(changes(20), [MassFileChange()], CONFIG)
+    assert one.description == "60 sn içinde 20 dosya değişikliği."
+    (chained,) = run_analysis(changes(120, step=1), [MassFileChange()], CONFIG)
+    assert len(chained.windows) == 60
+    assert chained.description == (
+        "60 sn içinde 61 dosya değişikliği (en yoğun pencere; toplam 60 pencere)."
+    )
+    for finding in (one, chained):
+        assert "sinyal" not in finding.description and "(F)" not in finding.description
+
+
 def test_window_end_is_included_one_second_later_is_not() -> None:
     """20 events: the last at exactly t_0 + 60 counts; at t_0 + 61 it does not."""
     exact = [*changes(19, step=1), ev("LAST", 60)]

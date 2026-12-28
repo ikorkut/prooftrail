@@ -988,3 +988,11 @@ yazdık.
 dosyaları yükleyip Genel bakış, Olay grubu ve Bulgular sayfalarını gerçek bir tarayıcı
 penceresinde açıyor. Puanların ve açıklamaların göründüğünü ve 20 olaylı izin sayfayı
 taşırmadığını hem geniş ekranda hem telefon genişliğinde ölçüyor.
+
+**Kısa başlıklar:** Yeni kuralların bulgu başlıkları kısaltıldı: "60 sn içinde 20 dosya
+değişikliği." ve "240 sn içinde auth → app → file, severity 1 → 2 → 3." Tırmanmadaki süre,
+ayardaki beş dakika değil, dizinin ilk ve son olayı arasında gerçekten geçen süredir. Puanın
+hangi sinyalden geldiği başlıkta yazmıyor; Olay grubu sayfasının Analiz sekmesinde ve
+raporun risk dökümünde yazıyor. Değişiklikler birkaç pencereye yayılmışsa "20" bütün bulgu
+değil, en yoğun penceredir. Bu durumda başlık, başarısız giriş kuralındaki gibi bunu söyler:
+"60 sn içinde 61 dosya değişikliği (en yoğun pencere; toplam 60 pencere)."

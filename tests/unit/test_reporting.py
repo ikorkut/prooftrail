@@ -395,3 +395,29 @@ def test_score_and_time_text() -> None:
     assert t.when(datetime(2026, 1, 1, 10, tzinfo=UTC)) == "2026-01-01 10:00:00 UTC"
     moment = datetime(2026, 1, 1, 10, 0, 0, 500, tzinfo=UTC)
     assert t.when(moment) == "2026-01-01 10:00:00.000500 UTC"
+
+
+@pytest.mark.parametrize(
+    ("file", "title", "reason"),
+    [
+        (
+            "t58_mass_file_change.csv",
+            "60 sn içinde 20 dosya değişikliği.",
+            "Sıklık (F) = ≈ 0,9986: en yoğun pencerede 20 olay.",
+        ),
+        (
+            "t59_source_escalation.csv",
+            "120 sn içinde auth → app → file, severity 1 → 2 → 3.",
+            ": sıra sinyali var; 3 kanıt olayı, 0 bağlam olayı.",
+        ),
+    ],
+)
+def test_new_plugin_titles_are_short_and_the_risk_breakdown_names_the_signal(
+    db: Database, file: str, title: str, reason: str
+) -> None:
+    """K-124, K-125: the finding title carries no signal sentence; the score's source is in the
+    report's risk breakdown, which this change does not touch."""
+    report, _, _ = report_of(db, FIXTURES / "inputs" / file)
+    text = render_json(report).decode()
+    assert title in text and reason in text
+    assert "sinyali (F) verir" not in text and "sinyali (Q) verir" not in text

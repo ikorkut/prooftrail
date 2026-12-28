@@ -2072,7 +2072,9 @@ button {
   border-top: 1px solid var(--line);
 }
 .fact dt {
-  flex: 1 1 280px;
+  /* 160 px: the longest values ("20 değişiklik", the address) stay on the right at 1280 and
+     390 px; the name and note wrap instead */
+  flex: 1 1 160px;
 }
 .fact-name {
   display: block;

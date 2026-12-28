@@ -172,11 +172,9 @@ def _rank(chain: tuple[Event, ...]) -> tuple[int, list[Key]]:
 
 
 def describe(chain: tuple[Event, ...]) -> str:
-    """Says which behaviour the score comes from; sources keep their original spelling."""
+    """A short title: the chain's own duration (first to last event), sources in their original
+    spelling. The signal is named in the risk breakdown, not here."""
     seconds = str(seconds_between(chain[0].timestamp, chain[-1].timestamp)).replace(".", ",")
     sources = " → ".join(e.source for e in chain)
     severities = " → ".join(str(e.severity) for e in chain)
-    return (
-        f"Kaynaklar arası tırmanma: {seconds} sn içinde {sources}, severity {severities}. "
-        "Bu dizi sıra sinyali (Q) verir."
-    )
+    return f"{seconds} sn içinde {sources}, severity {severities}."

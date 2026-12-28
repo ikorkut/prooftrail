@@ -39,7 +39,7 @@ class MassFileChange:
                         contributing_event_ids=tuple(e.event_id for e in burst.events),
                         context_event_ids=(),
                         windows=burst.windows,
-                        description=describe(window, burst.n),
+                        description=describe(window, burst.n, len(burst.windows)),
                         missing_context=self.missing_context,
                         importance=self.importance,
                     )
@@ -47,9 +47,11 @@ class MassFileChange:
         return findings
 
 
-def describe(window_seconds: int, n: int) -> str:
-    """Says which behaviour the score comes from; actor and asset are in the report heading."""
-    return (
-        f"Toplu dosya değişikliği: en yoğun {window_seconds} sn'lik pencerede {n} dosya "
-        "değişikliği. Bu yoğunluk sıklık sinyali (F) verir."
-    )
+def describe(window_seconds: int, n: int, window_count: int) -> str:
+    """A short title; actor and asset are in the report heading, the signal in the risk
+    breakdown. Chained windows get FailedLoginBurst's note (K-113), so n is not read as the
+    whole finding."""
+    text = f"{window_seconds} sn içinde {n} dosya değişikliği"
+    if window_count > 1:
+        text += f" (en yoğun pencere; toplam {window_count:,} pencere)".replace(",", ".")
+    return text + "."
