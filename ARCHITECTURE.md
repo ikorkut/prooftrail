@@ -540,6 +540,10 @@ düğümü, kendi aralığındaki kullanılmamış olaylardan farklı kaynaklı 
     ve on kaynakta, çok sayıda zincirle) yalnızca SourceEscalation en çok 10 sn sürer.
   - Hedef aşılırsa proje sahibine getirilir. Taslakta ölçülen süreler: (a) benzeri 1,0 sn,
     iki kaynak 6,3 sn, on kaynak 8,5 sn (43.750 zincir).
+  - *Ölçüldü (`scripts/measure_plugins.py`, `docs/olcumler.md`):* (a)'da iş %−0,2; SourceEscalation
+    tek başına iki kaynak 2,13 sn, on kaynak 8,24 sn (47.662 zincir). On kaynaklı verinin işi
+    61,88 sn (bulguların korelasyonu ve yazılması; hedef konmadı, bilinen sınır).
+    Yavaş testler: `tests/integration/test_new_plugins_timing.py`.
 
 ## 7. Veri modeli
 

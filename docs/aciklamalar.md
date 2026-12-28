@@ -935,3 +935,56 @@ Dürüst not: yeni eşikler `config.toml`'a yazılabilsin diye `config.py`'nin d
 Ayarlar dosyası tanımadığı anahtarı reddediyor. Yani eşiği olan bir kural bugün çekirdeğe hiç
 dokunmadan eklenemiyor. Eşiği olmayan bir kuralın yalnızca ayarla eklenebildiğini T-28 testi
 gösteriyor. Analiz, korelasyon, risk ve rapor kodu değişmiyor.
+
+### 3. parça: iki yeni kural yazıldı; "son kaynaklar" ağacı nasıl çalışıyor? (28 Aralık 2026)
+
+İki kural artık çalışıyor: toplu dosya değişikliği (MassFileChange) ve kaynaklar arası
+tırmanma (SourceEscalation). Rehber örneğinin ve öteki bütün örnek dosyaların sonuçları
+değişmedi. Yalnızca raporun "kural seti" ve "ayarların parmak izi" satırları değişti, çünkü
+artık beş kural ve dört yeni ayar var.
+
+**Tırmanma kuralı neye bakıyor?** Bir dizinin sonundaki olaydan geriye doğru gider. Her
+adımda daha düşük severity'li, daha önce olmuş ve kaynağı dizide henüz olmayan bir olay
+arar. Bütün olaylara bakmak yavaş olurdu: kötü niyetle hazırlanmış 10 MB'lık bir dosyada
+170.000 olayın hepsi aynı beş dakikada olabilir. Program her adımda bu olayların hepsini tek
+tek dolaşsaydı dakikalarca takılırdı.
+
+**Kısayol:** Her adımda yalnızca dört aday yeter: her kaynağın en son olayı, en son dört
+kaynak. Nedeni şu: dizinin geri kalanında en çok üç olay, yani en çok üç kaynak var. Dört
+kaynaktan en az biri boşta kalır ve onun en son olayı her zaman en az öteki kadar iyidir.
+
+**Bu dört adayı hızlı bulmak için bir ağaç kullanıyoruz.** Örnek: aynı severity düzeyinde
+sekiz olay, zaman sırasıyla:
+
+```
+sıra:    1     2     3     4     5     6     7     8
+kaynak:  auth  app   auth  app   file  app   auth  app
+```
+
+Soru: "3 ile 8 arasında hangi kaynaklar en son görüldü?" Ağaç olayları ikişer ikişer, sonra
+dörder dörder gruplar. Her grup kendi cevabını önceden bilir:
+
+```
+[1-8]
+[1-4]           [5-8]: app(8), auth(7), file(5)
+[1-2]   [3-4]: app(4), auth(3)   [5-6]   [7-8]
+```
+
+3-8 aralığının cevabı için yalnızca iki grubun cevabı okunur, [3-4] ve [5-8]: önce sonraki
+grup, sonra önceki grup, görülen kaynak atlanır. Sonuç: app(8), auth(7), file(5). Altı olaya
+tek tek bakmak yerine iki kutuya bakıldı. 170.000 olayda bile en çok 36 kadar kutuya
+bakılır.
+
+Bir olay bir dizide kullanılınca kutusu boşaltılır ve yalnızca onun üstündeki kutular (yine
+yaklaşık 18 tane) yeniden hesaplanır. Böylece aynı olay ikinci bir dizide kullanılmaz.
+
+**Ölçüm:** Bu kural tek başına, 10 MB'lık en zor dosyada (bütün olaylar aynı beş dakikada,
+on kaynak, 47.000'den fazla dizi) yaklaşık 8 saniye sürdü. Hedef en çok 10 saniyeydi.
+Ama böyle bir dosyanın tamamının analizi yaklaşık bir dakika sürüyor. Bunun nedeni kural
+değil, bulunan 47.000 bulgunun gruplanıp veritabanına yazılması. Bunu bilinen sınır olarak
+yazdık.
+
+**Arayüz:** Yeni eşikler Ayarlar sayfasında görünüyor. Denetim betiği (ui_check) yeni örnek
+dosyaları yükleyip Genel bakış, Olay grubu ve Bulgular sayfalarını gerçek bir tarayıcı
+penceresinde açıyor. Puanların ve açıklamaların göründüğünü ve 20 olaylı izin sayfayı
+taşırmadığını hem geniş ekranda hem telefon genişliğinde ölçüyor.

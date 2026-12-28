@@ -241,7 +241,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 | Python / OOP | Python 3.14 (K-20, 2. oturumda değişti), tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
 | REST API | FastAPI, §5.6 uçları, sabit hata gövdesi (K-40) | T-16 |
 | Veritabanı | SQLite + SQLAlchemy 2.x, kalıcı geçmiş ve tekrar kontrolü | T-02, T-11 |
-| Eklenti mimarisi | 3 eklenti, Protocol arayüzü, TOML ile yükleme (K-39) | T-28 |
+| Eklenti mimarisi | 5 eklenti (4. oturumda MassFileChange ve SourceEscalation eklendi, K-124, K-125), Protocol arayüzü, TOML ile yükleme (K-39) | T-28, T-58…T-61 |
 | JSON / CSV | İki biçimden içe aktarım, hatalı satır raporu | T-01, T-12 |
 | Asenkron çalışma | Süreç içi işçi + iş durumu (K-21) | T-15, T-16 |
 | Hata yönetimi / log | Hata kodları, merkezi loglama (K-18, K-40) | T-12, T-14 |
@@ -336,6 +336,9 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
   olmayabilir.
 - Severity 0 (bilgi) tırmanma basamağı sayılmaz: 0 → 2 → 3 gibi bir dizi kaynaklar arası
   tırmanma kuralıyla yakalanmaz (K-125).
+- Kaynaklar arası tırmanma kuralı, 10 MB'lık hazırlanmış en kötü dosyada (bütün olaylar tek
+  pencerede, on kaynak) tek başına 8,24 sn sürer (hedef ≤ 10 sn, sınıra yakın). Böyle bir
+  dosyanın işi 47.662 bulguyla 61,88 sn sürer; buna sınır konmaz (K-125, `docs/olcumler.md`).
 - Tırmanma zincirleri olay paylaşmaz. Seçim genişletilemeyen bir küme verir, en çok sayıda
   zinciri değil (K-125).
 - Kendi eşiği olan bir eklenti `config.py` değişmeden eklenemez. Eşikler `[analysis]`

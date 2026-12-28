@@ -178,3 +178,28 @@ grupları 1.847, Olay grubu 1.297, Analizler 803, Bulgular 1.295, Raporlar 1.946
 Ayarlar 685, Yeni analiz 590. Taban süre (Ayarlar, tek küçük istek) önceki ölçümde 463 ms, bu
 ölçümde 685 ms idi; makine bu oturumda yaklaşık 1,5 kat yavaştı. Olay grupları'ndaki artışın bir
 kısmı yukarıdaki kanıt sorgusundan geliyor.
+
+## 4. oturum, 3. parça: iki yeni eklenti (K-124, K-125) (28 Aralık 2026)
+
+Betik: `scripts/measure_plugins.py` (veriyi geçici klasörde üretir, siler; depoya girmez).
+Python 3.14.7, 4 GB'lık makine. Her veri seti ayrı süreçte; her değer 3 ölçümün
+en düşük / ortanca / en yüksek değeri, saniye. "Tek başına": eklenti, içe aktarılmış olaylar
+üzerinde (Analysis Engine dahil). "İş": gerçek işçiyle, içe aktarımdan ikinci işleme kadar.
+
+| Veri seti | Satır | MassFileChange tek başına | SourceEscalation tek başına | İş, beş eklenti | İş, eski üç eklenti |
+|---|---|---|---|---|---|
+| (a) T-34'ün verisi | 174.761 | 0,08 / 0,09 / 0,13 | 0,21 / 0,21 / 0,30 | 20,39 / 20,93 / 21,34 | 18,10 / 20,97 / 21,12 |
+| İki kaynak, tek pencere | 171.896 | 0,09 / 0,12 / 0,13 | 2,01 / 2,13 / 2,46 (1 zincir) | 21,75 / 23,19 / 24,77 | — |
+| On kaynak, tek pencere | 190.649 | 0,23 / 0,25 / 0,25 | 7,67 / 8,24 / 8,50 (47.662 zincir) | 59,19 / 61,88 / 62,48 | — |
+| Hepsi `file_changed` | 174.761 | 0,77 / 0,79 / 0,87 (1 bulgu) | 0,20 / 0,23 / 0,35 | 17,76 / 18,87 / 20,27 | — |
+
+- Hedefler (§6.9) tuttu. (a)'da iş ortancası %−0,2 değişti (hedef en çok +%10). İki yeni
+  eklentinin kendi süresi yaklaşık 0,3 sn, yani işin %1,5'i; fark ölçüm dalgalanmasının içinde.
+- SourceEscalation tek başına en kötü durumda 8,24 sn (hedef en çok 10 sn). Sınıra yakın:
+  daha yavaş bir makinede aşılabilir. Yavaş test (`test_new_plugins_timing.py`) bunu denetler.
+- On kaynaklı veride işin tamamı 61,88 sn sürdü. Süre kuraldan değil, 47.662 bulgunun
+  korelasyonu, riski ve yazılmasından geliyor. Buna hedef konmadı; (b) gibi bilinen sınırdır.
+- İlk ölçümde zamanları bütün veri setlerinde mikrosaniyeyle yazmıştım. Satırlar uzayınca (a)
+  156.502 satıra düştü ve T-34'ün verisiyle aynı değildi. Kesir yalnızca iki kaynaklı veride
+  kaldı; (a) artık `measure_core.py`'nin (a)'sıyla bayt bayt aynı. İlk ölçümün sonuçları
+  (aynı hedefler tutmuştu) kayıtta: AI_USAGE_LOG Kayıt 050.

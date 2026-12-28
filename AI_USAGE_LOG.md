@@ -656,3 +656,18 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Gözlem | ui_check'te T-58 ve T-61 aynı veritabanına yüklendiği için F01…F20 kimlikleri başka içerikle yeniden geldi; Genel bakış K-123'teki kimlik yeniden kullanımı uyarısını doğru gösteriyor. |
 | Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy (ve betiklerde `--strict`) temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 050 — 28 Aralık 2026 · 4. oturum, 3. parça: K-124/K-125, 6. adım: ölçüm, belgeler, docker_check (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Ölçüm betiği | `scripts/measure_plugins.py`. 10 MB'lık dört veri setini geçici klasörde üretir ve siler, depoya girmez: (a) T-34'ün verisi; tek pencerede iki kaynak; tek pencerede on kaynak; hepsi `file_changed`. Her eklentiyi tek başına ve işin tamamını gerçek işçiyle 3'er kez ölçer; (a)'da eski üç eklentiyle de. |
+| Sonuçlar (ortanca) | (a): iş 20,93 sn, eski üç eklentiyle 20,97 sn (%−0,2; hedef ≤ +%10); yeni eklentiler tek başına 0,09 ve 0,21 sn. İki kaynak: SourceEscalation 2,13 sn. On kaynak: SourceEscalation 8,24 sn (47.662 zincir; hedef ≤ 10 sn, sınıra yakın), iş 61,88 sn. Hepsi dosya: MassFileChange 0,79 sn, iş 18,87 sn. Ayrıntı `docs/olcumler.md`. |
+| Bilinen sınır | On kaynaklı en kötü dosyada iş 61,88 sn sürüyor. Süre 47.662 bulgunun korelasyonu ve yazılmasından geliyor, kuraldan değil; hedef konmamıştı. REQUIREMENTS §8'e yazıldı. |
+| Yavaş testler | `tests/integration/test_new_plugins_timing.py` (`slow`): SourceEscalation en kötü üç dosyada ≤ 10 sn; (a)'da iş en çok %10 uzun. Normal testlerin sayısı ve süresi değişmedi (1155). Yavaş testler yerelde çalıştırılmadı (4 GB'lık makine); ölçümler aynı fonksiyonla betikten alındı. |
+| docker_check | İmajda beş eklentinin `rule_set_version`'ı ve T-61'in 90,49 puanı denetleniyor. Bütün denetimler geçti: derleme 55 sn, imaj 167 MB, (a) analizi 18,3 sn, bellek tepesi 473 MiB; şema 1 volume'u hâlâ reddediliyor. Betik yalnızca kendi `ptcheck-` kaynaklarını oluşturdu ve sildi. |
+| Claude Code'un hatası | İlk ölçümde zamanları bütün veri setlerinde mikrosaniyeyle yazdım. (a) 156.502 satıra düştü ve T-34'ün verisiyle aynı değildi. İlk sonuçlar: (a) iş 18,56 / eski 18,81 sn (%−1,3); iki kaynak 2,13 sn; on kaynak (169.124 satır) 6,26 sn, iş 52,98 sn; dosya 0,76 sn. Kesir yalnızca iki kaynaklı veride kaldı; (a) artık `measure_core.py`'nin (a)'sıyla bayt bayt aynı; (a), dosya ve on kaynak yeniden ölçüldü. |
+| Belgeler | `docs/olcumler.md`; ARCHITECTURE §6.9'a ölçüm; REQUIREMENTS §6 (5 eklenti) ve §8; `docs/aciklamalar.md`'ye "son kaynaklar" ağacının sekiz olaylı örnekle sade anlatımı. |
+| Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy (betiklerde `--strict`) temiz; ui_check bütün denetimler geçti; docker_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

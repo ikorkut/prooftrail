@@ -122,6 +122,14 @@ check "upload -> completed" "job $guide" wait_status $ALT_PORT "$guide" complete
 curl -fs "http://127.0.0.1:$ALT_PORT$API/analyses/$guide/report?format=json" >"$WORK/guide.json"
 check "JSON report" "highest score $(json 'd["executive_summary"]["highest_score"]' <"$WORK/guide.json")" \
     test "$(json 'd["executive_summary"]["highest_score"]' <"$WORK/guide.json")" = 80.50
+rules=$(json 'd["verification"]["versions"]["rule_set_version"]' <"$WORK/guide.json")
+check "five plugins in the image (K-124, K-125)" "$rules" test "$rules" = \
+    "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,SourceEscalation@1.0.0"
+t61=$(upload $ALT_PORT "$ROOT/tests/fixtures/inputs/t61_escalation_and_mass_change.csv")
+check "T-61 -> completed" "job $t61" wait_status $ALT_PORT "$t61" completed 30
+t61_score=$(curl -fs "http://127.0.0.1:$ALT_PORT$API/analyses/$t61/report?format=json" \
+    | json 'd["executive_summary"]["highest_score"]')
+check "T-61 score (escalation + mass file change)" "$t61_score" test "$t61_score" = 90.49
 check "CSV report" "evidence table" bash -c \
     "curl -fs 'http://127.0.0.1:$ALT_PORT$API/analyses/$guide/report?format=csv&table=evidence' | head -c 40 | grep -q 'job_id,incident_no'"
 
