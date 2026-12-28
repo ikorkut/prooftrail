@@ -1,6 +1,6 @@
 {
   "test": "T-65",
-  "title": "Servis hesabıyla ayrıcalık değişikliği: www-data bulgu; insan hesabı, başka tür ve büyük harfli ad bulgu değil",
+  "title": "Servis hesabıyla yetki değişikliği: www-data bulgu; insan hesabı, başka tür ve büyük harfli ad bulgu değil",
   "decisions": [
     "K-130",
     "K-30"

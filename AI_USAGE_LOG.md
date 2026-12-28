@@ -825,3 +825,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Tahmin hataları | Tarama grubu sayısı: Claude Code satırları saymıştı, çiftleri değil (16 / 8 / 1 / 12–14 / 15 tahmini, gerçek 12 / 6 / 1 / 8 / 11). wheeler'da bağlantı, ölçümdeki ayrı pencerelerde görünmedi. |
 | Değişmeyenler | Kurallar, eşikler ve dönüşüm ölçümden sonra değişmedi. fox, harrison ve wardbeck açılmadı. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 063 — 28 Aralık 2026 · 4. oturum, 6. parça: Olay grubu rötuşları (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Puan notunun yanında "Aynı makinede N grup daha var" bağlantısı; yeni olay türlerinin Türkçe adları; "ayrıcalık değişikliği" yerine "yetki değişikliği". Puan ve bulgular değişmeyecek. |
+| Karar | K-132 (proje sahibinin kararı); K-130 satırında eski metin korundu. |
+| Kod | `olay-grubu.js` (bağlantı, `#near` çapası), `sozluk.js` (üç olay türü adı, bağlantı metni, Ayarlar notu), `app.css` (`.score-near`), `service_account_privilege.py` (başlık, sürüm 1.1.0). |
+| Testler | T-65 beklentisinin başlığı ve test_service_account_privilege'deki açıklamalar; golden t04'te yalnızca `rule_set_version` (2 satır, `config_hash` aynı); docker_check sürümü. ui_check: bağlantının metni, 1280x585'te başlık, puan, bağlantı, düğmeler ve iz kaydırmadan (en alt 532 ≤ 585), tıklayınca bölümün üstü pencerenin 34. pikselinde; komşusu olmayan grupta bağlantı yok; üç türün Türkçe adı ve altta ham tür. |
+| Claude Code'un hatası | Türkçe ad denetimi ilk çalıştırmada üç olayın tek grupta olduğunu varsaydı; severity 4 olaylar türleri farklı olduğu için üç ayrı grup oluyor. Denetim üç gruba bakacak biçimde düzeltildi; ürün kodu değişmedi. |
+| Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi. |
+| Test | pytest (yavaş test hariç, 1317), ruff, ruff format, mypy, ui_check (307 denetim) temiz; sırayla çalıştırıldı. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

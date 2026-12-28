@@ -21,7 +21,7 @@ PRIVILEGE_CHANGE = "privilege_change"
 
 class ServiceAccountPrivilege:
     name = "ServiceAccountPrivilege"
-    version = "1.0.0"
+    version = "1.1.0"  # 1.1.0: "yetki değişikliği" in the title (K-132)
     importance = (
         "Servis hesapları bir programın çalışması için vardır, bir insanın oturum açması için "
         "değil; bu hesaplarla etkileşimli olarak kullanıcı değiştirilmesi ya da sudo "
@@ -58,4 +58,4 @@ class ServiceAccountPrivilege:
 
 
 def describe(n: int) -> str:
-    return f"Servis hesabıyla {n:,} ayrıcalık değişikliği.".replace(",", ".")
+    return f"Servis hesabıyla {n:,} yetki değişikliği.".replace(",", ".")

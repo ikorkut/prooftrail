@@ -791,6 +791,18 @@ button {
   font-size: 14px;
   color: var(--muted-lit); /* ışığın en parlak yerinde; soluk renkle 3,85:1 kalıyordu */
 }
+.score-near {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--amber-light);
+}
+.near:focus {
+  outline: none;
+}
+.near:focus-visible {
+  outline-offset: 8px;
+}
 .trail {
   display: flex;
   flex-direction: column;

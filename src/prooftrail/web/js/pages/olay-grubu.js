@@ -89,6 +89,10 @@ function draw(main, detail, settings) {
       h("div", { class: "score-line" }, scoreValue, scoreLevel),
       bar,
       note,
+      // K-132: aşağıdaki "Aynı makinede başka gruplar" bölümüne kısa yol (yalnızca gösterim)
+      detail.same_asset.total
+        ? h("a", { class: "score-near", href: "#near" }, t("incident.nearLink", { n: integer(detail.same_asset.total) }))
+        : null,
     ),
   );
 
@@ -447,7 +451,7 @@ function sameAsset(detail) {
   const more = total > items.length ? h("p", { class: "near-more" }, t("incident.nearMore", { n: integer(total - items.length) })) : null;
   return h(
     "section",
-    { class: "near", "aria-labelledby": "near-title" },
+    { class: "near", id: "near", "aria-labelledby": "near-title", tabindex: "-1" },
     h("h2", { id: "near-title" }, t("incident.nearTitle")),
     h("p", { class: "near-note" }, t("incident.nearNote")),
     h("div", { class: "near-list" }, rows),

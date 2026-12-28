@@ -41,7 +41,7 @@ def test_the_default_list_holds_known_service_accounts_and_no_people() -> None:
 def test_service_account_change_is_a_finding_a_person_is_not() -> None:
     events = [ev("P1", "www-data"), ev("P2", "jhall", 18), ev("P3", "root", 20)]
     assert findings(events) == [
-        ("www-data", "LAB-01", ("P1",), "Servis hesabıyla 1 ayrıcalık değişikliği.")
+        ("www-data", "LAB-01", ("P1",), "Servis hesabıyla 1 yetki değişikliği.")
     ]
 
 
@@ -58,8 +58,8 @@ def test_only_privilege_change_counts() -> None:
 def test_one_finding_per_actor_and_asset_whatever_the_time() -> None:
     events = [ev("P1", "nginx"), ev("P2", "nginx", 86_400), ev("P3", "nginx", 5, asset="LAB-02")]
     assert findings(events) == [
-        ("nginx", "LAB-01", ("P1", "P2"), "Servis hesabıyla 2 ayrıcalık değişikliği."),
-        ("nginx", "LAB-02", ("P3",), "Servis hesabıyla 1 ayrıcalık değişikliği."),
+        ("nginx", "LAB-01", ("P1", "P2"), "Servis hesabıyla 2 yetki değişikliği."),
+        ("nginx", "LAB-02", ("P3",), "Servis hesabıyla 1 yetki değişikliği."),
     ]
 
 

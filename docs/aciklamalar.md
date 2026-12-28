@@ -1070,3 +1070,12 @@ Bu bir bağlantı iddiası değil. Sayfa bunu açıkça yazıyor: "Bağlantılı
 değildir, yalnızca aynı makinede görülmüştür." Bir posta sunucusunda birbirini tanımayan
 yüzlerce kullanıcı olabilir. Bu yüzden grupları birleştirmiyoruz ve puanları değiştirmiyoruz;
 yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
+
+### Olay grubu sayfasında küçük düzeltmeler (K-132) (28 Aralık 2026)
+
+- Aynı makinede başka gruplar varsa, puanın hemen altında "Aynı makinede 7 grup daha var"
+  gibi bir bağlantı çıkıyor. Tıklayınca sayfa aşağıdaki listeye iniyor.
+- Yeni olay türleri artık Türkçe adlarıyla görünüyor: "Web hatası", "Tarama uyarısı",
+  "Yetki değişti". Kaynaktaki ham ad (`web_error` gibi) altta küçük yazıyla duruyor.
+- "Ayrıcalık değişikliği" yerine her yerde "yetki değişikliği" yazıyor. Bulgu başlığı
+  değiştiği için kuralın sürüm numarası da arttı; puanlar ve bulgular aynı kaldı.

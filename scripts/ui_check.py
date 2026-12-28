@@ -32,7 +32,10 @@ and the real application with its Guard) are started in this process.
 
 7. Other groups on the same asset (K-131). T-66: in Olay grubu five rows, "2 grup daha", the
    not-proven note and gap texts, no page wider than the window at both sizes; a group with no
-   neighbour has no section. With ``--shots`` the section is saved at 1280x585.
+   neighbour has no section. The link beside the score note (K-132) names the count, keeps the
+   head and trail above the fold at 1280x585 and moves down to the section. The new event
+   types show their Turkish names, the raw type below. With ``--shots`` the section is saved
+   at 1280x585.
 
 Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH] [--shots DIR] [--time FILE]
 Exit code 0 when every check passes.
@@ -314,6 +317,12 @@ def opening_times(browser: Browser, job: str) -> dict[str, float | None]:
     return result
 
 
+EVENT_NAMES_CSV = (
+    b"event_id,timestamp,source,asset_id,event_type,severity,actor\n"
+    b"N1,2026-01-01T10:00:00Z,network,LAB-01,scan_detected,4,u1\n"
+    b"N2,2026-01-01T10:00:10Z,web,LAB-01,web_error,4,u1\n"
+    b"N3,2026-01-01T10:00:20Z,auth,LAB-01,privilege_change,4,u1\n"
+)  # severity 4: CriticalSeverity makes three groups, one per type (K-132 check)
 LEAK_WORDS = ("null", "undefined", "NaN", "[object")
 
 
@@ -482,7 +491,7 @@ def main() -> int:
                     "t65",
                     "t65_service_account_privilege.csv",
                     "17,50",
-                    "Servis hesabıyla 1 ayrıcalık değişikliği.",
+                    "Servis hesabıyla 1 yetki değişikliği.",
                 ),
             )
             browser = Browser(chromium, folder / "chromium-cdp")
@@ -593,9 +602,32 @@ def main() -> int:
                         height,
                         "document.querySelector('.near')",
                     )
+                    link = browser.evaluate(
+                        "(document.querySelector('.score-near') || {}).textContent || ''"
+                    )
+                    label = f"t66 olay-grubu {width}x{height}"
+                    check(
+                        f"{label}: link beside the score note {link!r}",
+                        link == "Aynı makinede 7 grup daha var",
+                    )
+                    if width == 1280:
+                        view_h, top, *bottoms = json.loads(browser.evaluate(ABOVE_FOLD))
+                        check(
+                            f"{label}: title, score, link, buttons and trail without scrolling"
+                            f" ({', '.join(f'{b:.0f}' for b in bottoms)} <= {view_h})",
+                            top == 0 and max(bottoms) <= view_h,
+                        )
+                        browser.evaluate("document.querySelector('.score-near').click()")
+                        time.sleep(0.5)
+                        near_top = browser.evaluate(
+                            "document.querySelector('.near').getBoundingClientRect().top"
+                        )
+                        check(
+                            f"{label}: the link moves down to the section (top {near_top:.0f})",
+                            0 <= near_top < 60,
+                        )
                     rows = browser.evaluate("document.querySelectorAll('.near-row').length")
                     text = browser.evaluate("document.querySelector('.near').innerText")
-                    label = f"t66 olay-grubu {width}x{height}"
                     check(f"{label}: five rows, the rest counted ({rows})", rows == 5)
                     check(f"{label}: '2 grup daha'", "2 grup daha" in text)
                     check(f"{label}: the not-proven note", "kanıtlanmış değildir" in text)
@@ -623,8 +655,41 @@ def main() -> int:
                     "document.querySelector('.layers')",
                 )
                 check(
-                    "t66 olay-grubu: no section when no other group is near",
-                    not browser.evaluate("!!document.querySelector('.near')"),
+                    "t66 olay-grubu: no section and no link when no other group is near",
+                    not browser.evaluate(
+                        "!!document.querySelector('.near')"
+                        " || !!document.querySelector('.score-near')"
+                    ),
+                )
+                # K-132: Turkish names of the new event types; the raw type stays below
+                names = upload("t66_event_names.csv", EVENT_NAMES_CSV)
+                found_labels: list[str] = []
+                found_ids = ""
+                for no in (1, 2, 3):
+                    browser.open(
+                        f"{BASE}/olay-grubu?job={names}&no={no}",
+                        1280,
+                        585,
+                        "document.querySelector('.trail-events')",
+                    )
+                    found_labels += json.loads(
+                        browser.evaluate(
+                            "JSON.stringify([...document.querySelectorAll('.ev-label')]"
+                            ".map(e => e.textContent))"
+                        )
+                    )
+                    found_ids += browser.evaluate(
+                        "[...document.querySelectorAll('.ev-ids')]"
+                        ".map(e => e.textContent).join(' ')"
+                    )
+                labels, ids = json.dumps(sorted(found_labels), ensure_ascii=False), found_ids
+                check(
+                    f"event names in Turkish {labels}",
+                    sorted(found_labels) == ["Tarama uyarısı", "Web hatası", "Yetki değişti"],
+                )
+                check(
+                    "raw event types stay below the names",
+                    all(t in ids for t in ("scan_detected", "web_error", "privilege_change")),
                 )
                 # 6. the 10.000-evidence finding: bounded trail, opening times
                 big = upload("t63_ten_thousand_web_errors.csv", t63_csv())

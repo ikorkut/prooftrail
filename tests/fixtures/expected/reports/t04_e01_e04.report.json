@@ -126,7 +126,7 @@
     },
     "versions": {
       "dataset_hash": "57a8a041694a7c613b1579c5f9dd9fc3d0c217f6bd2275f18ff2734032ea0512",
-      "rule_set_version": "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,ScanAlert@1.0.0,ServiceAccountPrivilege@1.0.0,SourceEscalation@1.0.0,WebErrorBurst@1.0.0",
+      "rule_set_version": "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,ScanAlert@1.0.0,ServiceAccountPrivilege@1.1.0,SourceEscalation@1.0.0,WebErrorBurst@1.0.0",
       "risk_model_version": "1.0.0",
       "config_hash": "42074609b980f85743582d091473261eca1e541806e6dc5309badca9fb48cac8"
     },
