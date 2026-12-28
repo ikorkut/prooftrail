@@ -731,3 +731,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Dönüşüm denemesi (kural çalıştırılmadı) | russellmitchell'in tamamı: 15 Dovecot özeti eşleşti, 17'si eşleşmedi; web_error 7.105, privilege_change 3, login_failed 47. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betikte `--strict`) temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 056 — 28 Aralık 2026 · 4. oturum, 5. parça, adım 3: WebErrorBurst ve ortak burst gövdesi (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kod | `plugins/burst_rule.py`: olay türü, pencere, eşik ve başlık alan ortak gövde. MassFileChange buna geçti; sürümü 1.0.0'da kaldı. `plugins/web_error_burst.py` 1.0.0 (60 sn'de 30 `web_error`). `config.py`'de iki anahtar, sınır denetimi ve `config_hash`; `config.toml` ve `docker/config.toml`. Çekirdek (analiz, korelasyon, risk, rapor) değişmedi. |
+| Testler | `test_web_error_burst.py`: 29/30/31, 60/61 sn, yalnızca `web_error`, başlık ve zincir eki, satır sırası. MassFileChange'in eski koduyla 200 rastgele dosyada aynı çıktıyı verdiği. T-63: 10.000 olay, test sırasında üretiliyor; rapor 10.000 kanıt satırının hepsini yazıyor. T-62 fixture'ı (30 / 29 / 30. olay 61. saniyede), tek başına 67,50. |
+| Değişen eski testler | Golden t04 (yalnızca `rule_set_version` ve `config_hash`, bayt düzeyinde); test_config (yeni anahtarlar ve 4 hatalı değer); test_analysis_engine ve test_failed_then_success (AnalysisSettings kurulumu); test_api_browse (6 eklenti); core_support REAL_PLUGINS; test_fixtures (T-62). Betikler: docker_check (6 eklenti), measure_plugins ("eski üç eklenti" karşılaştırmasından WebErrorBurst de çıkarılıyor). |
+| Sonuç | Mevcut fixture'ların bulgu, grup ve puanları değişmedi. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy, ui_check temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

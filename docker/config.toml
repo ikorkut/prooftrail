@@ -20,6 +20,8 @@ file_change_window_seconds = 60     # MassFileChange (K-124): at least file_chan
 file_change_threshold = 20          # file_changed events within this many seconds (end included)
 escalation_window_seconds = 300     # SourceEscalation (K-125): chain from first to last event
 escalation_min_sources = 3          # 3 or 4 distinct sources, severity strictly rising
+web_error_window_seconds = 60       # WebErrorBurst (K-128): at least web_error_threshold
+web_error_threshold = 30            # web_error events within this many seconds (end included)
 
 [plugins]
 enabled = [
@@ -28,4 +30,5 @@ enabled = [
   "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
   "prooftrail.plugins.mass_file_change:MassFileChange",
   "prooftrail.plugins.source_escalation:SourceEscalation",
+  "prooftrail.plugins.web_error_burst:WebErrorBurst",
 ]

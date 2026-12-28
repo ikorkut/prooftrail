@@ -6,9 +6,9 @@
 <job_id>,format,csv
 <job_id>,size_bytes,282
 <job_id>,dataset_hash,57a8a041694a7c613b1579c5f9dd9fc3d0c217f6bd2275f18ff2734032ea0512
-<job_id>,rule_set_version,"CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,SourceEscalation@1.0.0"
+<job_id>,rule_set_version,"CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,SourceEscalation@1.0.0,WebErrorBurst@1.0.0"
 <job_id>,risk_model_version,v1.0.0
-<job_id>,config_hash,c2bcf4da1ea316b7fd4b32d096483765be2f5a9f2ed449524dabcb49b157b0b9
+<job_id>,config_hash,bf7cfad40f02a35f1721d82df470472afdefa550958ac3c638b7064ef0ac5ad8
 <job_id>,data_rows,4
 <job_id>,valid_unique_events,4
 <job_id>,new_events,4

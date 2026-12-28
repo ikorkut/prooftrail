@@ -314,6 +314,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "FailedThenSuccessfulLogin",
         "MassFileChange",
         "SourceEscalation",
+        "WebErrorBurst",
     ]
     assert body["risk"] == {"model_version": "1.0.0", "medium_from": "40", "high_from": "70"}
     assert len(body["config_hash"]) == 64

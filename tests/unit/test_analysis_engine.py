@@ -22,6 +22,8 @@ CONFIG = AnalysisSettings(
     file_change_threshold=20,
     escalation_window_seconds=300,
     escalation_min_sources=3,
+    web_error_window_seconds=60,
+    web_error_threshold=30,
 )
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 

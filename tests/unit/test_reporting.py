@@ -421,3 +421,20 @@ def test_new_plugin_titles_are_short_and_the_risk_breakdown_names_the_signal(
     text = render_json(report).decode()
     assert title in text and reason in text
     assert "sinyali (F) verir" not in text and "sinyali (Q) verir" not in text
+
+
+def test_t63_report_writes_every_one_of_ten_thousand_evidence_rows(
+    db: Database, tmp_path: Path
+) -> None:
+    """K-128: the report cuts nothing; T-63 is generated here, never stored."""
+    start = datetime(2026, 1, 1, 10, tzinfo=UTC)
+    rows = "".join(
+        f"W{k:05d},{format_utc(start + timedelta(milliseconds=5 * k))},web,LAB-01,web_error,2,u1\n"
+        for k in range(10_000)
+    )
+    path = tmp_path / "t63_ten_thousand_web_errors.csv"
+    path.write_text("event_id,timestamp,source,asset_id,event_type,severity,actor\n" + rows)
+    report, tables, _ = report_of(db, path)
+    assert report["executive_summary"]["highest_score"] == "67.50"
+    evidence = rows_of(tables[CsvTable.EVIDENCE], CsvTable.EVIDENCE)
+    assert len(evidence) == 10_000

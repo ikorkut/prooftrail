@@ -59,12 +59,16 @@ def test_new_plugin_settings_are_read_and_hashed() -> None:
     assert analysis.file_change_threshold == 20
     assert analysis.escalation_window_seconds == 300
     assert analysis.escalation_min_sources == 3
+    assert analysis.web_error_window_seconds == 60  # K-128
+    assert analysis.web_error_threshold == 30
     base = parse_config(VALID).config_hash
     for old, new in (
         ("file_change_window_seconds = 60", "file_change_window_seconds = 61"),
         ("file_change_threshold = 20", "file_change_threshold = 21"),
         ("escalation_window_seconds = 300", "escalation_window_seconds = 301"),
         ("escalation_min_sources = 3", "escalation_min_sources = 4"),
+        ("web_error_window_seconds = 60", "web_error_window_seconds = 61"),
+        ("web_error_threshold = 30", "web_error_threshold = 31"),
     ):
         assert parse_config(with_line(old, new)).config_hash != base, old
 
@@ -92,6 +96,10 @@ BAD = {
     "escalation_sources_5": ("escalation_min_sources = 3", "escalation_min_sources = 5"),
     "escalation_sources_bool": ("escalation_min_sources = 3", "escalation_min_sources = true"),
     "escalation_missing": ("escalation_min_sources = 3", ""),
+    "web_window_0": ("web_error_window_seconds = 60", "web_error_window_seconds = 0"),
+    "web_threshold_1": ("web_error_threshold = 30", "web_error_threshold = 1"),
+    "web_threshold_float": ("web_error_threshold = 30", "web_error_threshold = 30.0"),
+    "web_threshold_missing": ("web_error_threshold = 30", ""),
     "unknown_key": ("\nwindow_seconds = 300", "\nwindow_seconds = 300\nwindow = 5"),
     "unknown_section": ("\n[analysis]\n", "\n[extra]\nx = 1\n\n[analysis]\n"),
     "missing_key": ("\nwindow_seconds = 300\n", "\n"),

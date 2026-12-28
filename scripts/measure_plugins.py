@@ -45,7 +45,11 @@ HEADER = "event_id,timestamp,source,asset_id,event_type,severity,actor\n"
 SIZE_BYTES = 10 * 1024 * 1024
 DATA_SETS = ("a", "two-sources", "ten-sources", "files")
 NEW = ("MassFileChange", "SourceEscalation")
-OLD_ONLY = ("mass_file_change:MassFileChange", "source_escalation:SourceEscalation")
+OLD_ONLY = (
+    "mass_file_change:MassFileChange",
+    "source_escalation:SourceEscalation",
+    "web_error_burst:WebErrorBurst",
+)  # removed for the "three old plugins" job
 PLUGIN_LIMIT = 10.0  # SourceEscalation alone, seconds
 JOB_INCREASE = 0.10  # on (a)
 

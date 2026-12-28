@@ -49,6 +49,8 @@ class AnalysisSettings:
     file_change_threshold: int
     escalation_window_seconds: int  # SourceEscalation (K-125)
     escalation_min_sources: int  # 3 or 4
+    web_error_window_seconds: int  # WebErrorBurst (K-128)
+    web_error_threshold: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +79,8 @@ _SCHEMA: dict[str, frozenset[str]] = {
             "file_change_threshold",
             "escalation_window_seconds",
             "escalation_min_sources",
+            "web_error_window_seconds",
+            "web_error_threshold",
         }
     ),
     "plugins": frozenset({"enabled"}),
@@ -120,6 +124,8 @@ def parse_config(text: str) -> Settings:
         escalation_window_seconds=_integer(data, "analysis", "escalation_window_seconds", low=1),
         # Severity 1-4 can rise at most three times, so a chain has 3 or 4 sources (K-125).
         escalation_min_sources=_integer(data, "analysis", "escalation_min_sources", low=3, high=4),
+        web_error_window_seconds=_integer(data, "analysis", "web_error_window_seconds", low=1),
+        web_error_threshold=_integer(data, "analysis", "web_error_threshold", low=MIN_THRESHOLD),
     )
     plugins = PluginSettings(enabled=_plugin_paths(data["plugins"]["enabled"]))
     return Settings(server, database, analysis, plugins, config_hash(analysis, plugins))
@@ -138,6 +144,8 @@ def config_hash(analysis: AnalysisSettings, plugins: PluginSettings) -> str:
             "failed_login_threshold": analysis.failed_login_threshold,
             "file_change_threshold": analysis.file_change_threshold,
             "file_change_window_seconds": analysis.file_change_window_seconds,
+            "web_error_threshold": analysis.web_error_threshold,
+            "web_error_window_seconds": analysis.web_error_window_seconds,
             "window_seconds": analysis.window_seconds,
         },
         "plugins": {"enabled": sorted(plugins.enabled)},

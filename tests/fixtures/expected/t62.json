@@ -1,0 +1,136 @@
+{
+  "test": "T-62",
+  "title": "Web hatası: 60 sn'de 30 olay; 29 olay; 30. olay 61. saniyede",
+  "decisions": [
+    "K-128"
+  ],
+  "cases": [
+    {
+      "name": "thirty",
+      "uploads": [
+        {
+          "file": "inputs/t62_thirty_web_errors.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 30,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "W",
+                "plugin": "WebErrorBurst",
+                "signal": {
+                  "type": "frequency",
+                  "n": 30
+                },
+                "contributing": [
+                  "W01",
+                  "W02",
+                  "W03",
+                  "W04",
+                  "W05",
+                  "W06",
+                  "W07",
+                  "W08",
+                  "W09",
+                  "W10",
+                  "W11",
+                  "W12",
+                  "W13",
+                  "W14",
+                  "W15",
+                  "W16",
+                  "W17",
+                  "W18",
+                  "W19",
+                  "W20",
+                  "W21",
+                  "W22",
+                  "W23",
+                  "W24",
+                  "W25",
+                  "W26",
+                  "W27",
+                  "W28",
+                  "W29",
+                  "W30"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "W"
+                ],
+                "score": "67.50"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    },
+    {
+      "name": "twentynine",
+      "uploads": [
+        {
+          "file": "inputs/t62_twentynine_web_errors.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 29,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.0.analysis": "doc"
+      }
+    },
+    {
+      "name": "thirtieth_too_late",
+      "uploads": [
+        {
+          "file": "inputs/t62_thirtieth_too_late.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 30,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.0.analysis": "doc"
+      }
+    }
+  ]
+}
