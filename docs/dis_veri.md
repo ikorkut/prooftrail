@@ -211,3 +211,38 @@ Tahminde olmayan iki şey çıktı:
 5. **Değiştirilmemesi gerekenler:** eşikler, ve kuralları bu veriye "uydurmak". Kaçan
    aşamaların çoğunda neden veri yokluğu ya da kuralın kapsamı; eşik değişikliği bunları
    çözmez.
+
+## İkinci tur: çalıştırmadan önce tahmin (K-127 dönüşümü, K-128 WebErrorBurst)
+
+Bu bölüm ikinci çalıştırmadan önce yazılıp commit edildi. Sonradan değiştirilmez. Birinci
+tahmin ve birinci sonuç yukarıda olduğu gibi duruyor.
+
+**Elle okuma kuralı (proje sahibinin kararı):** Elle okumada katı olunur. Bir aşamanın
+aralığındaki kanıtlar başka bir aşamaya aitse o aşama "kaçtı" yazılır. Otomatik ölçütün neden
+farklı dediği ayrıca açıklanır.
+
+- **Saldırı 1:** Tek bir WebErrorBurst bulgusu, tek olay grubu, 67,50 (orta).
+  - Actor 172.19.131.174 (VPN ağ geçidi), asset 10.143.2.4 (intranet). Kanıt 7.068 web
+    hatası, 03:57:01–03:58:12.
+  - S = 0,5 (severity 2), F ≈ 1, Q = 0.
+- **Otomatik ölçüt:** service_scans (aralığında 6 kanıt), dirb (4.123) ve wpscan (2.939)
+  "yakalandı", diğer yedi aşama "kaçtı".
+- **Elle okuma:**
+  - dirb ve wpscan "yakalandı".
+  - service_scans "kaçtı". Aralığındaki 6 kanıt, dirb'in başladığı 03:57:25'ten önceki
+    saniyelerde aynı kaynaktan gelen 404'ler. Nmap'in kendi izi (Suricata'nın Nmap
+    User-Agent imzası, proxy'deki 11–12 hata) bulgunun dışında kalıyor. Otomatik ölçüt
+    yalnızca zamana baktığı için farklı diyor.
+- **Diğer aşamalar:** network_scans, webshell, cracking, reverse_shell, privilege_escalation,
+  service_stop ve dnsteal kaçar. privilege_escalation'daki sudo ve su artık giriş sayılmıyor
+  ama onları değerlendiren bir kural yok.
+- **Saldırı 2:** Bulgu yok.
+- **Sakin dönemler:** Sakin gecede, sakin öğleden sonrada ve uzun sakin dönemde 0 olay grubu.
+  - Birinci turdaki tek grup (shane.watson, 82,40) kaybolur. PAM–Dovecot eşleştirmesiyle
+    o grupta 2 deneme kalır; bu, FailedLoginBurst'ün ve FailedThenSuccessfulLogin'in
+    eşiğinin (3) altında.
+  - Üç sakin günde hiç web_error yok. Bu yüzden WebErrorBurst'ün orada sessiz kalması bir
+    başarı sayılmaz; yanlış alarm oranı bu veriyle ölçülemez.
+- **Süreler:** 7.068 kanıtlı grubun Olay grubu, Bulgular ve Raporlar sayfaları birkaç saniye
+  içinde açılır. T-63'te (10.000 kanıt) ortancalar 0,5–1,4 sn idi; Olay grubu'nun ilk açılışı
+  değişken.
