@@ -476,3 +476,20 @@ bölmesi.
 | Bağlantı 5/5, wheeler'da yaklaşık 10 saat | **Kısmen:** 4/5 senaryoda saldırı penceresinde (28–41 dk). wheeler'da iki aşama ayrı analizlerde, bağlantı yalnızca tek bir analizde (9 sa 55 dk) görünüyor; o dosya da 10 MB'ı aşar. |
 | Sakin 9 günde 14 grup, hepsi FailedLoginBurst; yeni kurallar 0 | Doğru |
 | Elle: tarama grupları Nmap izi, yetki grubu `su www-data` | Doğru |
+
+## Son sınav: dondurma (K-133)
+
+Son sınav senaryoları fox, harrison ve wardbeck. Bunlar açılmadan önce kurallar, eşikler,
+dönüşüm ve ölçüm yöntemi donduruldu (ARCHITECTURE.md K-133). Sonuç ne çıkarsa çıksın
+bunlar değişmez.
+
+| Dondurulan | Değer |
+|---|---|
+| Kurallar | CriticalSeverity 1.2.0, FailedLoginBurst 1.2.0, FailedThenSuccessfulLogin 1.2.0, MassFileChange 1.0.0, ScanAlert 1.0.0, ServiceAccountPrivilege 1.1.0, SourceEscalation 1.0.0, WebErrorBurst 1.0.0 |
+| Eşikler (`config_hash`) | 42074609b980f85743582d091473261eca1e541806e6dc5309badca9fb48cac8 |
+| Dönüşüm (`scripts/convert_ait_ads.py`, SHA-256) | d3dc03038c1152ad982ded027b99648b56d68cc663c70abbcb28b0a88f07534d |
+| Ölçüm yöntemi (`scripts/measure_ait_ads.py`, SHA-256) | e79690617f38d8456aa9dda739ce034e9c28f0d1324d7a358880b0f7ae3fa81b |
+
+Ölçüm yöntemi, üçüncü turda geliştirme senaryolarında kullanılan betiğin depoya alınmış
+hâlidir. Depoya alınırken russellmitchell ve shaw'da eski betikle aynı sonucu verdiği
+denetlendi (aşama ölçütü, gruplar, puanlar, komşular, sakin günler).

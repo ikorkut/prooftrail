@@ -839,3 +839,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi. |
 | Test | pytest (yavaş test hariç, 1317), ruff, ruff format, mypy, ui_check (307 denetim) temiz; sırayla çalıştırıldı. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 064 — 28 Aralık 2026 · 4. oturum, 6. parça: son sınav için dondurma (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Son sınavdan (fox, harrison, wardbeck) önce kuralları, eşikleri, dönüşümü ve ölçüm yöntemini dondurmak; K kararı ve commit; commit kimliği belgeye. |
+| Karar | K-133 (proje sahibinin kararı): sürümler, `config_hash`, iki betiğin SHA-256'sı, sıra ve hata durumunda durma. |
+| Kod | `scripts/measure_ait_ads.py`: üçüncü turda geçici klasörde duran ölçüm betiği depoya alındı (tipler, ruff, mypy `--strict`); yöntem değişmedi. russellmitchell ve shaw'da eski betikle karşılaştırıldı: aşama ölçütü, pencerelerdeki gruplar, puanlar, kanıt sayıları, komşular ve sakin günler aynı. |
+| Testler | `test_measure_ait_ads.py` (3 test, elle yazılmış kayıtlar): başka senaryonun etiketleri okunmaz, aşama ölçütü, değen pencerelerin birleşmesi, ilk ve son günün sakin sayılmaması, ayrı pencerelerde K-131 için ek analiz. |
+| Claude Code'un hataları | Testte iki kendi hatası: pencere sınırını yanlış hesapladı (10:16 ile 10:45 değmez) ve su kaydına seviye 5 verdi (gerçekte 3). Testler düzeltildi; betik değişmedi. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy temiz; ui_check son rötuş commit'inde (6ca8b65) temizdi, arayüz değişmedi. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. Kimliği bir sonraki commit'te `docs/dis_veri.md`'ye yazılıyor. |
