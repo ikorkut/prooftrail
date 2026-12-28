@@ -694,3 +694,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Yeni bulgu | Çalıştırmadan önce Claude Code, Wazuh'un mail olaylarını mail.log, mail.info ve syslog'dan üçer kez verdiğini buldu (4.839 olay). Proje sahibi, dosyalar arası kopyalardan tek kopyanın tutulmasına karar verdi. |
 | Tahmin | `docs/dis_veri.md`'ye ilk çalıştırmadan önce yazıldı ve ayrı commit edildi. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 053 — 28 Aralık 2026 · 4. oturum, 4. parça: AIT-ADS dönüştürücüsü ve testleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kod | `scripts/convert_ait_ads.py`, yalnızca standart kütüphane. Dosyalar satır satır okunuyor. Wazuh dosyası iki kez okunuyor: ilk geçişte dosyalar arası kopyalar için her uyarının hangi dosyadaki kopyasının kalacağı belirleniyor, ikinci geçişte satırlar yazılıyor. Bellekte uyarı başına yalnızca 16 baytlık bir özet tutuluyor. Çıktı 10 MiB'ı aşarsa dosya yazılmıyor. Özet JSON'u yalnızca sayıları içeriyor. |
+| Testler | `tests/unit/test_convert_ait_ads.py`, 44 test, elle yazılmış kayıtlarla: severity tablosunun bütün sınırları, kaynak türü tablosu, actor sırası, Dovecot `user=<…>`, bileşik kurallar, fast.log ve dosyalar arası kopyalar, AMiner'de yalnızca Apache erişim kaydından IP, AMiner kimliğinin satır sırasından ve parçadan bağımsız olması, `--from`/`--to` uçları, ProofTrail'in çıktıyı uyarısız kabul etmesi, 10 MiB sınırı. |
+| Dönüşüm denemesi | Kurallar çalıştırılmadan yalnızca dönüştürme denendi. russellmitchell'in tamamı: 45.544 uyarı okundu; 9.186 fast.log kopyası ve dosyalar arası 9.698 kopya atıldı; 26.660 satır kaldı (2,7 MB). Tanınmayan dosya yok. actor'un nereden geldiği: IP 16.892, Dovecot kullanıcısı 4.812, Apache IP'si 3.274, kullanıcı alanı 85, bilinmiyor 1.597. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betikte `--strict`) temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

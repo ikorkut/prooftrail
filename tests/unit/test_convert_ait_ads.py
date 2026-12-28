@@ -1,0 +1,271 @@
+"""scripts/convert_ait_ads.py (K-126) on small hand-written records, never the real data."""
+
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from scripts import convert_ait_ads as c
+
+from prooftrail.domain import FileFormat
+from prooftrail.ingest import classify, parse_file, precheck
+
+START = datetime(2022, 1, 1, tzinfo=UTC)
+END = datetime(2022, 1, 2, tzinfo=UTC)
+
+
+def wazuh(
+    alert_id: str,
+    level: int = 5,
+    groups: tuple[str, ...] = ("syslog",),
+    location: str = "/var/log/auth.log",
+    data: dict[str, Any] | None = None,
+    full_log: str = "line",
+    time: str = "2022-01-01T10:00:00.000000Z",
+    rule_id: str = "1000",
+    compound: bool = False,
+) -> str:
+    rule: dict[str, Any] = {"id": rule_id, "level": level, "groups": list(groups)}
+    if compound:
+        rule["frequency"] = 8
+    record: dict[str, Any] = {
+        "id": alert_id,
+        "@timestamp": time,
+        "agent": {"ip": "10.0.0.1", "name": "client"},
+        "rule": rule,
+        "location": location,
+        "full_log": full_log,
+    }
+    if data is not None:
+        record["data"] = data
+    return json.dumps(record) + "\n"
+
+
+def suricata(alert_id: str, severity: str = "3", time: str = "2022-01-01T10:00:00.5+0000") -> str:
+    record = {
+        "id": alert_id,
+        "@timestamp": "2022-01-01T10:00:00.500000Z",
+        "agent": {"ip": "10.0.0.9"},
+        "rule": {"id": "86601", "level": 3, "groups": ["ids", "suricata"]},
+        "location": "/var/log/suricata/eve.json",
+        "data": {
+            "timestamp": time,
+            "src_ip": "192.0.2.7",
+            "alert": {"severity": severity, "signature_id": "2024364"},
+        },
+    }
+    return json.dumps(record) + "\n"
+
+
+def aminer(raw: str, path: str = "/var/log/apache2/site-access.log", ts: float = 1641031200) -> str:
+    record = {
+        "AnalysisComponent": {"AnalysisComponentType": "NewMatchPathDetector"},
+        "LogData": {"RawLogData": [raw], "Timestamps": [ts], "LogResources": [path]},
+        "AMiner": {"ID": "10.0.0.1"},
+    }
+    return json.dumps(record) + "\n"
+
+
+def run(
+    wz: list[str], am: Sequence[str] = (), start: datetime = START, end: datetime = END
+) -> tuple[list[c.Row], c.Summary]:
+    summary = c.new_summary()
+    return c.convert(wz, wz, list(am), start, end, summary), summary
+
+
+def one(line: str) -> c.Row:
+    rows, _ = run([line])
+    (row,) = rows
+    return row
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [(0, 0), (2, 0), (3, 1), (4, 1), (5, 2), (7, 2), (8, 3), (11, 3), (12, 4), (15, 4)],
+)
+def test_wazuh_severity_table_boundaries(level: int, expected: int) -> None:
+    assert c.wazuh_severity(level) == expected
+    assert one(wazuh("1", level=level)).severity == expected
+
+
+@pytest.mark.parametrize("level", [-1, 16])
+def test_wazuh_level_out_of_range_is_an_error(level: int) -> None:
+    with pytest.raises(ValueError):
+        c.wazuh_severity(level)
+
+
+@pytest.mark.parametrize(("severity", "expected"), [("1", 3), ("2", 2), ("3", 1)])
+def test_suricata_severity_and_fields(severity: str, expected: int) -> None:
+    row = one(suricata("7", severity))
+    assert (row.severity, row.source, row.event_type) == (expected, "network", "suricata:2024364")
+    assert (row.actor, row.asset_id, row.event_id) == ("192.0.2.7", "10.0.0.9", "wz-7")
+    # data.timestamp with a +0000 offset, kept to the microsecond
+    assert c.utc_text(row.timestamp) == "2022-01-01T10:00:00.500000Z"
+
+
+@pytest.mark.parametrize(
+    ("path", "kind"),
+    [
+        ("/var/log/auth.log", "auth"),
+        ("/var/log/apache2/intranet-access.log", "web"),
+        ("/var/log/horde/horde-access-access.log", "web"),
+        ("/var/log/mail.log", "mail"),
+        ("/var/log/mail.info", "mail"),
+        ("/var/log/exim4/mainlog", "mail"),
+        ("/var/log/suricata/eve.json", "network"),
+        ("/var/log/openvpn.log", "network"),
+        ("/var/log/dnsmasq.log", "dns"),
+        ("/var/log/audit/audit.log", "audit"),
+        ("/var/log/syslog", "system"),
+        ("/var/log/messages", "system"),
+        ("/var/log/user.log", "system"),
+        ("/var/log/logstash/host/system.cpu.log", "system"),
+        ("/var/log/auth.log.1", "other"),  # exact names do not match by prefix
+        ("/var/log/apache2", "other"),
+        ("/srv/app.log", "other"),
+    ],
+)
+def test_source_is_the_kind_of_log_file(path: str, kind: str) -> None:
+    assert c.source_kind(path) == kind
+
+
+def test_unrecognised_files_are_counted() -> None:
+    _, summary = run([wazuh("1", location="/srv/app.log")])
+    assert summary.sources == {"other": 1} and summary.other_files == {"/srv/app.log": 1}
+
+
+def test_actor_order_user_then_ip_then_unknown() -> None:
+    both = {"srcuser": "<alice>", "dstuser": "root", "srcip": "192.0.2.1"}
+    assert (one(wazuh("1", data=both)).actor, one(wazuh("1", data=both)).actor_from) == (
+        "alice",
+        "user",
+    )
+    assert one(wazuh("2", data={"dstuser": "bob", "srcip": "192.0.2.1"})).actor == "bob"
+    assert one(wazuh("3", data={"srcip": "192.0.2.1"})).actor == "192.0.2.1"
+    nobody = one(wazuh("4"))
+    assert (nobody.actor, nobody.actor_from) == ("unknown:wz-4", "unknown")
+
+
+def test_dovecot_user_comes_from_full_log_only_for_dovecot_rules() -> None:
+    log = "imap-login: Login: user=<carol>, method=PLAIN"
+    row = one(wazuh("1", groups=("dovecot", "authentication_success"), full_log=log))
+    assert (row.actor, row.actor_from, row.event_type) == ("carol", "dovecot_user", "login_success")
+    other = one(wazuh("2", groups=("syslog",), full_log=log, data={"srcip": "192.0.2.1"}))
+    assert other.actor == "192.0.2.1"
+    unmatched = one(wazuh("3", groups=("dovecot",), full_log="user=carol"))
+    assert unmatched.actor == "unknown:wz-3"
+
+
+def test_event_types_and_compound_rules() -> None:
+    assert one(wazuh("1", groups=("pam", "authentication_failed"))).event_type == "login_failed"
+    assert one(wazuh("2", groups=("sshd", "authentication_success"))).event_type == (
+        "login_success"
+    )
+    brute = wazuh("3", groups=("authentication_failed",), compound=True, rule_id="9751")
+    assert one(brute).event_type == "wazuh:9751"
+    assert one(wazuh("4", rule_id="31101", groups=("web",))).event_type == "wazuh:31101"
+
+
+def test_fast_log_copies_are_dropped() -> None:
+    rows, summary = run([wazuh("1", location=c.FAST_LOG, groups=("ids",)), suricata("2")])
+    assert [r.event_id for r in rows] == ["wz-2"]
+    assert summary.dropped["fast_log_copy"] == 1
+
+
+def test_one_copy_across_files_repeats_in_one_file_stay() -> None:
+    mail = [
+        wazuh("1", location="/var/log/syslog", full_log="same"),
+        wazuh("2", location="/var/log/mail.info", full_log="same"),
+        wazuh("3", location="/var/log/mail.log", full_log="same"),
+        wazuh("4", location="/var/log/syslog", full_log="user"),
+        wazuh("5", location="/var/log/user.log", full_log="user"),
+        wazuh("6", location="/var/log/syslog", full_log="twice"),
+        wazuh("7", location="/var/log/syslog", full_log="twice"),
+        wazuh("8", location="/var/log/syslog", full_log="same", rule_id="2000"),
+    ]
+    rows, summary = run(mail)
+    assert sorted(r.event_id for r in rows) == ["wz-3", "wz-5", "wz-6", "wz-7", "wz-8"]
+    assert summary.dropped["copy_in_other_file"] == 3
+    assert {r.event_id: r.source for r in rows}["wz-3"] == "mail"
+
+
+def test_aminer_ip_only_from_apache_access_logs() -> None:
+    access = '192.0.2.5 - - [01/Jan/2022:10:00:00 +0000] "GET / HTTP/1.1" 200 1'
+    rows, summary = run(
+        [],
+        [
+            aminer(access),
+            aminer("www.example:443 " + access, "/var/log/apache2/other_vhosts_access.log"),
+            aminer(access, "/var/log/apache2/site-error.log"),
+            aminer(access, "/var/log/horde/horde-access-access.log"),
+            aminer("Jan 1 10:00:00 host sshd: from 192.0.2.5", "/var/log/auth.log"),
+        ],
+    )
+    actors = [r.actor for r in sorted(rows, key=lambda r: r.source)]
+    assert actors.count("192.0.2.5") == 1 and sum(a.startswith("unknown:am-") for a in actors) == 4
+    assert summary.actors == {"apache_ip": 1, "unknown": 4}
+    assert all(r.severity == 2 and r.event_type == "aminer:NewMatchPathDetector" for r in rows)
+
+
+def test_aminer_ids_do_not_depend_on_order_or_slice() -> None:
+    lines = [aminer(f"line {k}", "/var/log/syslog", 1641031200 + k) for k in range(5)]
+    forward, _ = run([], lines)
+    backward, _ = run([], list(reversed(lines)))
+    later, _ = run([], lines, start=datetime(2022, 1, 1, 10, 0, 2, tzinfo=UTC))
+    ids = {r.timestamp: r.event_id for r in forward}
+    assert [r.event_id for r in forward] == [r.event_id for r in backward]
+    assert all(ids[r.timestamp] == r.event_id for r in later) and len(later) == 3
+
+
+def test_range_start_is_inclusive_end_is_exclusive_and_rows_are_sorted() -> None:
+    lines = [
+        wazuh("b", time="2022-01-01T10:00:00Z"),
+        wazuh("a", time="2022-01-01T10:00:00Z"),
+        wazuh("c", time="2022-01-01T09:59:59.999999Z"),
+        wazuh("d", time="2022-01-01T11:00:00Z"),
+    ]
+    start, end = datetime(2022, 1, 1, 10, tzinfo=UTC), datetime(2022, 1, 1, 11, tzinfo=UTC)
+    rows, summary = run(lines, start=start, end=end)
+    assert [r.event_id for r in rows] == ["wz-a", "wz-b"]
+    assert summary.dropped["out_of_range"] == 2
+
+
+def test_fractional_epoch_is_exact() -> None:
+    (row,), _ = run([], [aminer("x", "/var/log/syslog", 1641031200.25)])
+    assert c.utc_text(row.timestamp) == "2022-01-01T10:00:00.250000Z"
+
+
+def test_prooftrail_accepts_the_output(tmp_path: Path) -> None:
+    rows, _ = run(
+        [
+            wazuh("1", groups=("authentication_failed",), data={"srcuser": 'a,b "q"'}),
+            suricata("2"),
+        ],
+        [aminer('192.0.2.5 - - "GET /" 200 1')],
+    )
+    path = tmp_path / "part.csv"
+    path.write_bytes(c.csv_bytes(rows))
+    precheck(path, FileFormat.CSV)
+    result = classify(parse_file(path, FileFormat.CSV), {})
+    assert len(result.events) == 3 and not result.row_issues and not result.warnings
+    assert {e.actor for e in result.events} == {'a,b "q"', "192.0.2.7", "192.0.2.5"}
+
+
+def test_main_writes_files_and_refuses_above_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wz, am = tmp_path / "w.json", tmp_path / "a.json"
+    wz.write_text(wazuh("1") + suricata("2"))
+    am.write_text(aminer("x", "/var/log/syslog") + "\n")
+    out, summary = tmp_path / "out.csv", tmp_path / "out.json"
+    args = ["--wazuh", str(wz), "--aminer", str(am), "--from", "2022-01-01T00:00:00Z"]
+    args += ["--to", "2022-01-02T00:00:00Z", "--out", str(out), "--summary", str(summary)]
+    assert c.main(args) == 0
+    assert out.read_bytes().splitlines()[0] == b",".join(h.encode() for h in c.HEADER)
+    counts = json.loads(summary.read_text())
+    assert counts["written"] == 3 and counts["read"] == {"wazuh": 1, "suricata": 1, "aminer": 1}
+    out.unlink()
+    monkeypatch.setattr(c, "MAX_BYTES", 50)
+    assert c.main(args) == 2 and not out.exists()
