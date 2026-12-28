@@ -302,12 +302,18 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "failed_login_threshold": 3,
         "window_seconds": 300,
         "correlation_window_seconds": 300,
+        "file_change_threshold": 20,
+        "file_change_window_seconds": 60,
+        "escalation_min_sources": 3,
+        "escalation_window_seconds": 300,
     }
     assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10}
     assert [p["name"] for p in body["plugins"]] == [
         "CriticalSeverity",
         "FailedLoginBurst",
         "FailedThenSuccessfulLogin",
+        "MassFileChange",
+        "SourceEscalation",
     ]
     assert body["risk"] == {"model_version": "1.0.0", "medium_from": "40", "high_from": "70"}
     assert len(body["config_hash"]) == 64

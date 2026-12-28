@@ -23,7 +23,9 @@ REAL_PLUGINS = (
     "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
     "prooftrail.plugins.critical_severity:CriticalSeverity",
     "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
-)
+    "prooftrail.plugins.mass_file_change:MassFileChange",
+    "prooftrail.plugins.source_escalation:SourceEscalation",
+)  # the plugins of config.toml (test_core_startup checks they match)
 BLOCKING = "tests.integration.blocking_plugin:Blocking"
 RAISES = "tests.unit.fake_plugins:Raises"
 GUIDE = FIXTURES / "inputs/guide_7rows.csv"

@@ -88,6 +88,10 @@ class BrowseService:
                 "failed_login_threshold": analysis.failed_login_threshold,
                 "window_seconds": analysis.window_seconds,
                 "correlation_window_seconds": analysis.correlation_window_seconds,
+                "file_change_threshold": analysis.file_change_threshold,
+                "file_change_window_seconds": analysis.file_change_window_seconds,
+                "escalation_min_sources": analysis.escalation_min_sources,
+                "escalation_window_seconds": analysis.escalation_window_seconds,
             },
             "limits": {
                 "max_upload_mb": server.max_upload_mb,

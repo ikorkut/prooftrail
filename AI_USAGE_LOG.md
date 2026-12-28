@@ -643,3 +643,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Ön ölçüm (yalnızca eklenti, 174.761 olay) | SourceEscalation: (a) 0,17 sn; tek pencerede iki kaynak 2,28 sn; tek pencerede on kaynak (43.690 zincir) 6,34 sn; hepsi dosya değişikliği 0,09 sn. MassFileChange en çok 0,34 sn. Hedef (en çok 10 sn) içinde. İş süresi 6. adımda ölçülecek. |
 | Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 049 — 28 Aralık 2026 · 4. oturum, 3. parça: K-124/K-125, 5. adım: Ayarlar ve arayüz denetimi (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Değişiklik (eklenti dışı) | `core/browse.py` `settings()`: dört yeni eşik (proje sahibinin onayı: "eşikler Ayarlar'da görünsün"). `web/js/pages/ayarlar.js` ve `sozluk.js`: dört satır ve metinleri. |
+| ui_check | 5. bölüm: T-58…T-61 yüklenir. Genel bakış, Olay grubu ve Bulgular'da puan (76,22 / 81,00 / 88,00 / 90,49) ya da açıklama görünür ve "null/undefined/NaN/[object" yoktur. Sayfalar gerçek bir pencerede 1280x585 ve 390x844'te çizilir. Chromium, yalnızca standart kitaplıkla, `--remote-debugging-pipe` üzerinden DevTools protokolüyle sürülür; CSP iframe'e izin vermediği için bu yol seçildi. Sayfa pencereden geniş olmamalı. Karşı deneme: 3000 px'lik bir öğe eklenince denetim taşmayı yakalıyor. `--shots DIR` ile 1280x585 görüntüleri kaydedilir. 20 olaylı iz kendi yatay kaydırma alanında kalıyor, sayfayı genişletmiyor. |
+| Claude Code'un hataları | (1) İlk denemede Chromium'u `sh` ile başlattım; `sh` iki basamaklı dosya tanımlayıcısını kabul etmedi ("Bad fd number"). Tanımlayıcıları 3 ve 4'e taşıyan küçük bir Python başlatıcısı yazıldı. (2) İlk görüntüleri `--hide-scrollbars` ile aldım; iz yanlışlıkla kesik görünüyordu. Bayrak kaldırıldı, görüntüler kullanıcının gördüğü gibi. (3) Entegrasyon testlerinin `REAL_PLUGINS` listesi eski üç eklentiyle kalmıştı; 4. adımda uç testleri yeni eklentileri görmüyordu. Liste beş eklenti oldu; `test_core_startup` artık bu listenin `config.toml`'daki listeyle aynı olduğunu da denetliyor. |
+| Değişen testler | `test_api_browse`: settings'te dört yeni alan ve beş eklenti. `core_support.REAL_PLUGINS`: beş eklenti. `test_core_startup`: liste `config.toml` ile aynı olmalı. |
+| Gözlem | ui_check'te T-58 ve T-61 aynı veritabanına yüklendiği için F01…F20 kimlikleri başka içerikle yeniden geldi; Genel bakış K-123'teki kimlik yeniden kullanımı uyarısını doğru gösteriyor. |
+| Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy (ve betiklerde `--strict`) temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

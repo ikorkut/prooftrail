@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from prooftrail.config import parse_config
+from prooftrail.config import load_config, parse_config
 from prooftrail.core.errors import ShuttingDownError, StartupError
 from prooftrail.core.startup import (
     EXIT_STARTUP_ERROR,
@@ -17,6 +17,7 @@ from prooftrail.core.startup import (
 )
 from prooftrail.persistence import Database
 from tests.integration.core_support import REAL_PLUGINS, config_text, settings_for
+from tests.support import ROOT
 
 
 def test_startup_order_recovers_jobs_and_cleans_tmp(
@@ -99,3 +100,5 @@ def test_config_text_helper_matches_repository_config(tmp_path: Path) -> None:
     settings = parse_config(config_text(tmp_path / "x.db"))
     assert settings.database.path == tmp_path / "x.db"
     assert settings.plugins.enabled == REAL_PLUGINS
+    # REAL_PLUGINS is the repository's own list, so integration tests run every plugin.
+    assert load_config(ROOT / "config.toml").plugins.enabled == REAL_PLUGINS

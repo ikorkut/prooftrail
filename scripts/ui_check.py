@@ -16,11 +16,20 @@ and the real application with its Guard) are started in this process.
    and an in-file conflict on a severity 4 row. Expected: the "Dikkat" notice on Genel bakış,
    in the group, in Analizler and in the report preview, and the id reuse notice.
 
-Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH]
+4. "Olay gruplarını aç" only when the analysis has a group.
+5. New plugins (K-124, K-125). T-58…T-61 are analysed; Genel bakış, Olay grubu and Bulgular
+   show their scores and descriptions. The pages are also laid out in a real browser window
+   (Chromium driven through ``--remote-debugging-pipe``, standard library only) at 1280x585
+   and 390x844: the 20-event trail must not make the page wider than the window. With
+   ``--shots DIR`` the 1280x585 views are saved there as PNG.
+
+Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH] [--shots DIR]
 Exit code 0 when every check passes.
 """
 
+import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -30,6 +39,7 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI
@@ -97,6 +107,117 @@ def dump(chromium: str, profile: Path, url: str) -> str:
     return result.stdout
 
 
+# Chromium reads DevTools commands from fd 3 and writes replies to fd 4. This launcher moves
+# the two pipe ends there (first above 9, so neither overwrites the other) and starts it.
+PIPE_LAUNCHER = """
+import fcntl, os, sys
+r, w = (fcntl.fcntl(int(fd), fcntl.F_DUPFD, 10) for fd in sys.argv[1:3])
+os.dup2(r, 3)
+os.dup2(w, 4)
+os.execv(sys.argv[3], sys.argv[3:])
+"""
+
+
+class Browser:
+    """A Chromium window driven through the DevTools protocol on a pipe (fd 3 in, fd 4 out).
+
+    Messages are JSON, each ended by a NUL byte. Only what the layout check needs: open a page
+    at a window size, wait until an expression is true, evaluate, take a screenshot.
+    """
+
+    def __init__(self, chromium: str, profile: Path) -> None:
+        to_chrome, self._send_fd = os.pipe()
+        self._recv_fd, from_chrome = os.pipe()
+        flags = [
+            "--headless=new",
+            "--no-sandbox",
+            "--disable-gpu",
+            f"--user-data-dir={profile}",
+            "--remote-debugging-pipe",
+        ]
+        self._process = subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                PIPE_LAUNCHER,
+                str(to_chrome),
+                str(from_chrome),
+                chromium,
+                *flags,
+            ],
+            pass_fds=(to_chrome, from_chrome),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        os.close(to_chrome)
+        os.close(from_chrome)
+        self._buffer = b""
+        self._next = 0
+        target = self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+        self._session = self.call("Target.attachToTarget", {"targetId": target, "flatten": True})[
+            "sessionId"
+        ]
+
+    def call(self, method: str, params: dict[str, object] | None = None, page: bool = False) -> Any:
+        self._next += 1
+        message: dict[str, object] = {"id": self._next, "method": method, "params": params or {}}
+        if page:
+            message["sessionId"] = self._session
+        os.write(self._send_fd, json.dumps(message).encode() + b"\0")
+        while True:
+            while b"\0" not in self._buffer:
+                chunk = os.read(self._recv_fd, 1 << 16)
+                if not chunk:
+                    raise SystemExit("chromium closed the DevTools pipe")
+                self._buffer += chunk
+            raw, self._buffer = self._buffer.split(b"\0", 1)
+            reply = json.loads(raw)
+            if reply.get("id") == self._next:
+                if "error" in reply:
+                    raise SystemExit(f"DevTools error: {reply['error']}")
+                return reply.get("result", {})
+
+    def evaluate(self, expression: str) -> Any:
+        result = self.call(
+            "Runtime.evaluate", {"expression": expression, "returnByValue": True}, page=True
+        )
+        return result["result"].get("value")
+
+    def open(self, url: str, width: int, height: int, ready: str) -> bool:
+        self.call(
+            "Emulation.setDeviceMetricsOverride",
+            {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": width < 600},
+            page=True,
+        )
+        self.call("Page.navigate", {"url": url}, page=True)
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            if self.evaluate(f"document.readyState === 'complete' && !!({ready})"):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def screenshot(self, path: Path) -> None:
+        data = self.call("Page.captureScreenshot", {"format": "png"}, page=True)["data"]
+        path.write_bytes(base64.b64decode(data))
+
+    def close(self) -> None:
+        os.close(self._send_fd)
+        try:
+            self._process.wait(10)
+        except subprocess.TimeoutExpired:
+            self._process.kill()
+            self._process.wait()
+        os.close(self._recv_fd)
+
+
+# Page wider than the window? Both the document and the body are measured.
+OVERFLOW = (
+    "JSON.stringify([document.documentElement.scrollWidth, document.body.scrollWidth,"
+    " document.documentElement.clientWidth])"
+)
+
+
 LEAKS = re.compile(r"\b(null|undefined|NaN)\b|\[object")
 
 
@@ -141,6 +262,7 @@ def main() -> int:
     args = sys.argv[1:]
     chromium = args[args.index("--chromium") + 1] if "--chromium" in args else None
     chromium = chromium or shutil.which("chromium") or shutil.which("google-chrome")
+    shots = Path(args[args.index("--shots") + 1]) if "--shots" in args else None
     if chromium is None:
         print("chromium not found")
         return 2
@@ -258,6 +380,65 @@ def main() -> int:
                     f"/analizler?job={target}: no null/undefined/NaN/[object in text {found}",
                     not found,
                 )
+            # 5. new plugins (K-124, K-125): findings on the pages, layout at two window sizes
+            inputs = ROOT / "tests" / "fixtures" / "inputs"
+            new_plugins = (
+                ("t58", "t58_mass_file_change.csv", "76,22", "Toplu dosya değişikliği"),
+                ("t59", "t59_source_escalation.csv", "81,00", "Kaynaklar arası tırmanma"),
+                ("t60", "t60_escalation_to_critical.csv", "88,00", "Kaynaklar arası tırmanma"),
+                ("t61", "t61_escalation_and_mass_change.csv", "90,49", "Toplu dosya değişikliği"),
+            )
+            browser = Browser(chromium, folder / "chromium-cdp")
+            try:
+                for test, file, score, text in new_plugins:
+                    job = upload(file, (inputs / file).read_bytes())
+                    for name, address, ready, expect in (
+                        ("genel-bakis", "/", "document.querySelector('.incident-list')", score),
+                        (
+                            "olay-grubu",
+                            f"/olay-grubu?job={job}&no=1",
+                            "document.querySelector('.trail-events')",
+                            score,
+                        ),
+                        (
+                            "bulgular",
+                            f"/bulgular?job={job}",
+                            "document.querySelector('.finding-item')",
+                            text,
+                        ),
+                    ):
+                        label = f"{test} {address}"
+                        for width, height in ((1280, 585), (390, 844)):
+                            drawn = browser.open(BASE + address, width, height, ready)
+                            check(f"{label} {width}x{height}: page drawn", drawn)
+                            shown = browser.evaluate("document.body.innerText")
+                            check(f"{label} {width}x{height}: shows {expect}", expect in shown)
+                            found = sorted({m.group(0) for m in LEAKS.finditer(shown)})
+                            check(f"{label} {width}x{height}: no leaks {found}", not found)
+                            doc, body, view = json.loads(browser.evaluate(OVERFLOW))
+                            check(
+                                f"{label} {width}x{height}: not wider than the window"
+                                f" ({doc}/{body} <= {view})",
+                                max(doc, body) <= view,
+                            )
+                            if test == "t61" and name == "olay-grubu":
+                                # control: the check must see a page that is too wide
+                                wide = browser.evaluate(
+                                    "const d = document.createElement('div');"
+                                    " d.style.width = '3000px'; d.style.height = '1px';"
+                                    " document.body.append(d);" + OVERFLOW
+                                )
+                                doc, body, view = json.loads(wide)
+                                check(
+                                    f"{label} {width}x{height}: a 3000 px element is caught",
+                                    max(doc, body) > view,
+                                )
+                                browser.open(BASE + address, width, height, ready)
+                            if shots is not None and width == 1280:
+                                shots.mkdir(parents=True, exist_ok=True)
+                                browser.screenshot(shots / f"{test}-{name}-1280x585.png")
+            finally:
+                browser.close()
         finally:
             server.should_exit = True
             thread.join(10)
