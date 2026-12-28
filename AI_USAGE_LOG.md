@@ -813,3 +813,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi; golden rapor değişmedi. |
 | Test | pytest (yavaş test hariç, 1317), ruff, ruff format, mypy, ui_check (301 denetim) temiz; her biri ayrı ayrı çalıştırıldı, geçici dosyalar `data/external/tmp` altında. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 062 — 28 Aralık 2026 · 4. oturum, 6. parça: üçüncü tahmin ve beş geliştirme senaryosunda ölçüm (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Tahmin (`9ebb88b`) | Ölçümden önce commit edildi. `docs/dis_veri.md`'nin başına not: senaryolar aynı saldırı betiğini kullanıyor; büyük gruplar 10 MB sınırını aşıyor. |
+| Ölçüm | Depoya girmeyen bir betikle (oturumun geçici klasöründe): her senaryo sırayla açıldı, dönüştürüldü, saldırı pencereleri (aşamalar ±15 dk) ve 9 sakin gün analiz edildi, sonra silindi. Ara sonuçlar `data/external/tmp` altında (git dışı). En çok 460 MB bellek. |
+| Sonuç | Her senaryoda 10 aşamanın 4'ü (wheeler'da 9'un 4'ü). Sakin 9 günde 14 grup, hepsi FailedLoginBurst; iki yeni kural 0. 14 grup tek tek yorumlandı; kural değişmedi. |
+| Tahmin hataları | Tarama grubu sayısı: Claude Code satırları saymıştı, çiftleri değil (16 / 8 / 1 / 12–14 / 15 tahmini, gerçek 12 / 6 / 1 / 8 / 11). wheeler'da bağlantı, ölçümdeki ayrı pencerelerde görünmedi. |
+| Değişmeyenler | Kurallar, eşikler ve dönüşüm ölçümden sonra değişmedi. fox, harrison ve wardbeck açılmadı. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

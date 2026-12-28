@@ -382,3 +382,97 @@ otomatik ölçüt (aşamanın içinde bir grubun kanıtı varsa "yakalandı").
 - **Elle okuma:** service_scans'teki tarama grupları gerçekten Nmap'in izleri olur;
   privilege_escalation'daki grup `su www-data → kullanıcı` satırıdır. Kullanıcının ardından
   gelen iki üç sudo'su insan hesabıyla yapıldığı için bulguya girmez.
+
+## Üçüncü tur: sonuçlar (28 Aralık 2026; beş geliştirme senaryosu)
+
+Kurallar: sekiz eklenti (ScanAlert ve ServiceAccountPrivilege eklendi). Dönüşüm K-126, K-127,
+K-129 ve K-130. Eşikler değişmedi. Senaryolar sırayla açıldı, ölçüldü, silindi; fox, harrison
+ve wardbeck açılmadı. Ölçüm dönüştürücü ve analiz çekirdeğiyle bellekte yapıldı (en çok
+460 MB). wheeler ve wilson'daki dirb aşaması 10 MB sınırını aştığı için üründen yüklenemez.
+
+### Aşamalar (otomatik ölçüt)
+
+| Aşama | russellmitchell | santos | shaw | wheeler | wilson | Yakalayan |
+|---|---|---|---|---|---|---|
+| network_scans | kaçtı | kaçtı | kaçtı | kaçtı | kaçtı | – |
+| service_scans | yakalandı | yakalandı | yakalandı | yakalandı | yakalandı | ScanAlert (shaw'da yalnızca o; ötekilerde WebErrorBurst'ün ilk saniyeleri de) |
+| dirb | yakalandı | yakalandı | yakalandı | yakalandı | yakalandı | WebErrorBurst |
+| wpscan | yakalandı | yakalandı | yakalandı | yakalandı | yakalandı | WebErrorBurst |
+| webshell | kaçtı | kaçtı | kaçtı | kaçtı | kaçtı | – |
+| cracking | kaçtı | kaçtı | kaçtı | (etiket yok) | kaçtı | – |
+| reverse_shell | kaçtı | kaçtı | kaçtı | kaçtı | kaçtı | – |
+| privilege_escalation | yakalandı | yakalandı | yakalandı | yakalandı | yakalandı | ServiceAccountPrivilege |
+| service_stop | kaçtı | kaçtı | kaçtı | kaçtı | kaçtı | – |
+| dnsteal | kaçtı | kaçtı | kaçtı | kaçtı | kaçtı | – |
+| **Toplam** | 4/10 | 4/10 | 4/10 | 4/9 | 4/10 | |
+
+**Elle okuma:**
+- service_scans'teki tarama grupları Suricata'nın Nmap uyarısından (severity 3 → 52,50) ve
+  Wazuh'un sshd tarama uyarısından (5706, severity 2 → 35,00) oluşuyor; ikisi de gerçekten
+  bu aşamanın izi. shaw'da yalnızca bir 5706 uyarısı var (35,00).
+- privilege_escalation'daki grup her senaryoda tek kanıtlı: `su` ile `www-data` hesabından
+  bir kullanıcıya geçiş (actor artık doğru: `www-data`). Puanı 17,50 (düşük). Kullanıcının
+  ardından gelen sudo'ları insan hesabıyla yapıldığı için bulguya girmiyor.
+
+### Saldırı pencerelerindeki gruplar
+
+| Senaryo | ScanAlert grupları (52,50 / 35,00) | WebErrorBurst | ServiceAccountPrivilege | Aynı makine bağlantısı |
+|---|---|---|---|---|
+| russellmitchell | 12 (6 / 6) | 1, 67,50, 7.068 kanıt | 1, 17,50 | var: WebErrorBurst 39 dk önce, tarama grubu 41 dk önce |
+| santos | 6 (3 / 3) | 1, 67,50, 7.155 kanıt | 1, 17,50 | var: 36 dk ve 37 dk önce |
+| shaw | 1 (0 / 1) | 1, 67,50, 4.796 kanıt | 1, 17,50 | var: WebErrorBurst 41 dk önce |
+| wheeler | 8 (6 / 2) | 1, 67,50, 387.515 kanıt | 1, 17,50 | ayrı pencerelerde yok; tek analizde 9 sa 55 dk önce |
+| wilson | 11 (6 / 5) | 1, 67,50, 395.054 kanıt | 1, 17,50 | var: 28 dk ve 49 dk önce |
+
+wheeler'da web taraması 07:56'da, yetki değişimi 17:51'de. Ölçümün yöntemindeki iki pencere
+ayrı analizler olduğu için bağlantı orada görünmüyor (ölçüt "aynı analiz"). İkisini kapsayan
+tek bir analizde (07:24–18:07, 444.208 olay) görünüyor. Ama bu dosya da 10 MB sınırını aşar.
+
+### Sakin 9 gün: kural başına grup sayısı
+
+| Gün | FailedLoginBurst | FailedThenSuccessfulLogin | ScanAlert | ServiceAccountPrivilege | WebErrorBurst | Öteki | Grup |
+|---|---|---|---|---|---|---|---|
+| russellmitchell 22 ve 23 Ocak | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| santos 15 Ocak | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| shaw 26 Ocak | 3 | 1 | 0 | 0 | 0 | 0 | 3 |
+| shaw 27 Ocak | 4 | 0 | 0 | 0 | 0 | 0 | 4 |
+| wheeler 27 Ocak | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| wheeler 28 Ocak | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
+| wilson 4 ve 5 Şubat | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Toplam** | 14 | 1 | 0 | 0 | 0 | 0 | 14 |
+
+İki yeni kural sakin günlerde hiç grup üretmedi. Ama bu veride sakin günlerde hiç tarama
+uyarısı ve hiç servis hesabı yetki değişimi yok; yanlış alarm oranları burada ölçülemiyor.
+
+### Sakin günlerdeki 14 FailedLoginBurst grubu: incelenmeye değer mi?
+
+Kural değiştirilmedi; aşağıdaki yalnızca okuma. Bütün denemeler tek bir adresten geliyor:
+posta sunucusunun kendisi (webmail, IMAP'e kendi üstünden bağlanıyor). Bu yüzden adres,
+denemeyi kimin yaptığını söylemiyor.
+
+| # | Gün, kişi, saat | Puan | Ne var | İncelenmeye değer mi? |
+|---|---|---|---|---|
+| 1 | shaw 26 Ocak, michael.sutton, 09:24 | 51,25 | 3 dakikada 3 hata; 23 dk sonra başarılı giriş | Hayır: yazım hatası görünümünde. |
+| 2 | shaw 26 Ocak, michael.sutton, 09:46 | 80,50 (yüksek) | 4 dakikada 3 hata, 1 sn sonra başarılı giriş | Hayır: tipik yazım hatası. Sakin günlerin en yüksek puanı bu; FailedThenSuccessfulLogin'in bilinen yanlış alarmı. |
+| 3 | shaw 26 Ocak, jamie.fuller, 16:00 | 67,25 | 6,5 dakikada 19 hata; 45 dk sonra başarılı giriş | Kısa bir bakışa değer: bir insan için çok; eski şifreyi deneyen bir istemci olabilir. |
+| 4–7 | shaw 27 Ocak, michael.sutton, 14:31–15:29 | 56,01–67,41 | Bir saatte 50 + 39 + 4 + 12 = 105 hata, arada başarı yok; 28–65 dk sonra başarılı giriş | Bir kez bakmaya değer, ama tek olay olarak. Dört grup aynı olayın parçaları; liste onları ayrı gösteriyor. |
+| 8–14 | wheeler 28 Ocak, heather.jones, 11:35–13:09 | 63,44–66,78 | 1,5 saatte 66 hata; ilk grupta 2 başarılı giriş, sonra 21 saat başarılı giriş yok | Evet, en çok bakılmaya değen bu: uzun süre başarısız ve ardından sessizlik. Şifre değişmiş ya da hesap kilitlenmiş olabilir. Yine yedi ayrı grup, tek olay. |
+
+Kısaca: 14 grubun 2'si gürültü. Kalan 12 grup üç olayın parçası. Bu üç olay, bir insanın
+kısa bir bakışına değecek kadar olağandışı. AIT-ADS'te bunlar etiketsiz, yani simüle edilmiş
+olağan kullanıcı davranışı. Asıl sorun, 300 sn'lik pencerenin tek bir olayı 4 ve 7 gruba
+bölmesi.
+
+### Tahmin ve gerçek
+
+| Tahmin | Gerçek |
+|---|---|
+| network_scans 0/5 | Doğru |
+| service_scans 5/5, ScanAlert; shaw'da tek 5706 (35,00), ötekilerde 52,50 | Doğru |
+| dirb, wpscan 5/5 | Doğru |
+| privilege_escalation 5/5, actor `www-data`, 17,50 | Doğru |
+| Öteki beş aşama 0/5; senaryo başına 4/10 (wheeler 4/9) | Doğru |
+| Tarama grubu: 16, 8, 1, 12–14, 15 | **Yanlış:** 12, 6, 1, 8, 11. Claude Code actor–asset çiftlerini değil, uyarı satırlarını saymıştı. |
+| Bağlantı 5/5, wheeler'da yaklaşık 10 saat | **Kısmen:** 4/5 senaryoda saldırı penceresinde (28–41 dk). wheeler'da iki aşama ayrı analizlerde, bağlantı yalnızca tek bir analizde (9 sa 55 dk) görünüyor; o dosya da 10 MB'ı aşar. |
+| Sakin 9 günde 14 grup, hepsi FailedLoginBurst; yeni kurallar 0 | Doğru |
+| Elle: tarama grupları Nmap izi, yetki grubu `su www-data` | Doğru |
