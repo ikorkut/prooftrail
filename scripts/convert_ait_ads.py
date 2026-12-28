@@ -24,8 +24,8 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -58,6 +58,19 @@ FAST_LOG = "/var/log/suricata/fast.log"
 COPY_RANK = {"/var/log/syslog": 2, "/var/log/messages": 2, "/var/log/mail.info": 1}
 
 DOVECOT_USER = re.compile(r"user=<([^>]+)>")
+
+# K-127 (1): Wazuh's "Web server 400 error code" (access log, status 4xx).
+WEB_ERROR_RULES = frozenset({"31101"})
+# K-127 (2): PAM's own session line for su or sudo is a second record of the same change.
+PAM_PRIVILEGE_SESSION = re.compile(r"pam_unix\((?:su|su-l|sudo|sudo-i):session\)")
+# K-127 (3): one PAM line per password check, one imap-login summary per connection.
+PAM_DOVECOT_FAILURE = re.compile(
+    r"pam_unix\(dovecot:auth\): authentication failure;.*\brhost=(\S*)\s+user=(\S+)"
+)
+DOVECOT_SUMMARY = re.compile(
+    r"\b(?:imap|pop3|managesieve)-login: Disconnected \(auth failed, (\d+) attempts? in "
+    r"(\d+) secs?\): user=<([^>]*)>.*?\brip=([^,\s]+)"
+)
 
 
 def source_kind(path: str) -> str:
@@ -144,8 +157,11 @@ def is_compound(rule: dict[str, Any]) -> bool:
     return "frequency" in rule
 
 
-def wazuh_row(record: dict[str, Any]) -> Row:
-    """One Wazuh or Suricata record from ``<scenario>_wazuh.json`` (fast.log already dropped)."""
+def wazuh_row(record: dict[str, Any], paired_summary: bool = False) -> Row:
+    """One Wazuh or Suricata record from ``<scenario>_wazuh.json`` (fast.log already dropped).
+
+    ``paired_summary``: a Dovecot summary whose attempts are all counted by PAM lines (K-127).
+    """
     rule = record["rule"]
     raw_data = record.get("data")
     data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
@@ -172,12 +188,7 @@ def wazuh_row(record: dict[str, Any]) -> Row:
         match = DOVECOT_USER.search(str(record.get("full_log", "")))
         user = plain_user(match.group(1)) if match else None
         user_from = "dovecot_user"
-    if not is_compound(rule) and "authentication_failed" in groups:
-        event_type = "login_failed"
-    elif not is_compound(rule) and "authentication_success" in groups:
-        event_type = "login_success"
-    else:
-        event_type = f"wazuh:{rule['id']}"
+    event_type = event_type_of(rule, groups, str(record.get("full_log", "")), paired_summary)
     actor, actor_from = _actor(user, user_from, data.get("srcip"), event_id)
     return Row(
         event_id=event_id,
@@ -189,6 +200,24 @@ def wazuh_row(record: dict[str, Any]) -> Row:
         actor=actor,
         actor_from=actor_from,
     )
+
+
+def event_type_of(
+    rule: dict[str, Any], groups: list[str], full_log: str, paired_summary: bool
+) -> str:
+    """K-126 and K-127: a compound rule (``frequency``) always keeps its own type."""
+    own = f"wazuh:{rule['id']}"
+    if is_compound(rule):
+        return own
+    if str(rule["id"]) in WEB_ERROR_RULES:
+        return "web_error"
+    if "authentication_failed" in groups:
+        return own if paired_summary else "login_failed"
+    if "sudo" in groups or "su" in groups:
+        return "privilege_change"
+    if "authentication_success" in groups:
+        return own if PAM_PRIVILEGE_SESSION.search(full_log) else "login_success"
+    return own
 
 
 def apache_client_ip(path: str, raw: object) -> str | None:
@@ -236,19 +265,69 @@ def _rank(location: str) -> tuple[int, str]:
     return (COPY_RANK.get(location, 0), location)
 
 
-def best_locations(lines: Iterable[str]) -> dict[bytes, tuple[int, str]]:
-    """First pass: for each Wazuh alert seen in several files, the file whose copy stays."""
+@dataclass(frozen=True, slots=True)
+class _Attempt:
+    key: bytes
+    rank: tuple[int, str]
+    host: str
+    user: str
+    address: str
+    time: datetime
+    attempts: int = 0  # summaries only
+    seconds: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class FirstPass:
+    best: dict[bytes, tuple[int, str]]  # the file whose copy of an alert stays
+    paired: frozenset[bytes]  # Dovecot summaries whose attempts PAM already counts
+    unpaired: int
+
+
+def first_pass(lines: Iterable[str]) -> FirstPass:
+    """Copies across files (K-126) and PAM-Dovecot pairs (K-127), without keeping records."""
     best: dict[bytes, tuple[int, str]] = {}
+    pam: list[_Attempt] = []
+    summaries: list[_Attempt] = []
     for line in lines:
         record = json.loads(line)
         location = str(record["location"])
-        if location == FAST_LOG or "suricata" in (record["rule"].get("groups") or []):
+        groups = record["rule"].get("groups") or []
+        if location == FAST_LOG or "suricata" in groups:
             continue
         key = _copy_key(record)
         rank = _rank(location)
         if key not in best or rank < best[key]:
             best[key] = rank
-    return best
+        if "authentication_failed" not in groups or is_compound(record["rule"]):
+            continue
+        full_log = str(record.get("full_log", ""))
+        host, moment = str(record["agent"]["ip"]), iso_time(str(record["@timestamp"]))
+        if found := PAM_DOVECOT_FAILURE.search(full_log):
+            pam.append(_Attempt(key, rank, host, found.group(2), found.group(1), moment))
+        elif found := DOVECOT_SUMMARY.search(full_log):
+            n, secs, user, address = found.groups()
+            summaries.append(_Attempt(key, rank, host, user, address, moment, int(n), int(secs)))
+    kept_pam = sorted((a for a in pam if best[a.key] == a.rank), key=lambda a: (a.time, a.key))
+    used: set[int] = set()
+    paired: set[bytes] = set()
+    unpaired = 0
+    kept = (a for a in summaries if best[a.key] == a.rank)
+    for summary in sorted(kept, key=lambda a: (a.time, a.key)):
+        earliest = summary.time - timedelta(seconds=summary.seconds + 1)
+        found_pam = [
+            k
+            for k, a in enumerate(kept_pam)
+            if k not in used
+            and (a.host, a.user, a.address) == (summary.host, summary.user, summary.address)
+            and earliest <= a.time <= summary.time
+        ]
+        if len(found_pam) == summary.attempts:
+            used.update(found_pam)
+            paired.add(summary.key)
+        else:
+            unpaired += 1
+    return FirstPass(best, frozenset(paired), unpaired)
 
 
 @dataclass
@@ -260,6 +339,7 @@ class Summary:
     event_types: Counter[str]
     severities: Counter[str]
     other_files: Counter[str]
+    pairing: Counter[str] = field(default_factory=Counter)
     written: int = 0
     bytes: int = 0
 
@@ -274,6 +354,11 @@ class Summary:
             "actor_from": dict(sorted(self.actors.items())),
             "severity": dict(sorted(self.severities.items())),
             "event_types": len(self.event_types),
+            "pairing": dict(self.pairing),
+            "web_error": self.event_types["web_error"],
+            "privilege_change": self.event_types["privilege_change"],
+            "login_failed": self.event_types["login_failed"],
+            "login_success": self.event_types["login_success"],
         }
 
 
@@ -294,7 +379,10 @@ def convert(
     The Wazuh file is read twice (two iterables) so that copies across files can be resolved
     without holding the file in memory.
     """
-    best = best_locations(wazuh_lines)
+    first = first_pass(wazuh_lines)
+    best = first.best
+    summary.pairing["dovecot_summary_paired"] = len(first.paired)
+    summary.pairing["dovecot_summary_unpaired"] = first.unpaired
     rows: list[Row] = []
 
     def keep(row: Row, path: str) -> None:
@@ -320,7 +408,7 @@ def convert(
         if not suricata and best[_copy_key(record)] != _rank(location):
             summary.dropped["copy_in_other_file"] += 1
             continue
-        keep(wazuh_row(record), location)
+        keep(wazuh_row(record, _copy_key(record) in first.paired), location)
     for line in aminer_lines:
         if not line.strip():
             continue

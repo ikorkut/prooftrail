@@ -165,7 +165,7 @@ def test_event_types_and_compound_rules() -> None:
     )
     brute = wazuh("3", groups=("authentication_failed",), compound=True, rule_id="9751")
     assert one(brute).event_type == "wazuh:9751"
-    assert one(wazuh("4", rule_id="31101", groups=("web",))).event_type == "wazuh:31101"
+    assert one(wazuh("4", rule_id="31100", groups=("web",))).event_type == "wazuh:31100"
 
 
 def test_fast_log_copies_are_dropped() -> None:
@@ -269,3 +269,148 @@ def test_main_writes_files_and_refuses_above_the_limit(
     out.unlink()
     monkeypatch.setattr(c, "MAX_BYTES", 50)
     assert c.main(args) == 2 and not out.exists()
+
+
+# --- K-127 ---------------------------------------------------------------------------------
+
+
+def test_only_wazuh_31101_is_web_error() -> None:
+    access = "/var/log/apache2/site-access.log"
+    assert one(wazuh("1", rule_id="31101", groups=("web",), location=access)).event_type == (
+        "web_error"
+    )
+    burst = wazuh("2", rule_id="31101", groups=("web",), location=access, compound=True)
+    assert one(burst).event_type == "wazuh:31101"
+    for other in ("31151", "30305", "30306", "31104", "31516", "31122"):
+        line = wazuh("3", rule_id=other, groups=("web", "attack"), location=access)
+        assert one(line).event_type == f"wazuh:{other}"
+    assert one(suricata("4")).event_type != "web_error"
+
+
+def test_sudo_and_su_are_privilege_change_not_login_success() -> None:
+    sudo = wazuh("1", rule_id="5402", groups=("syslog", "sudo"), data={"srcuser": "admin"})
+    su = wazuh("2", rule_id="5304", groups=("syslog", "su", "authentication_success"))
+    assert one(sudo).event_type == "privilege_change" and one(sudo).actor == "admin"
+    assert one(su).event_type == "privilege_change"
+    failed_su = wazuh("3", rule_id="5301", groups=("syslog", "su", "authentication_failed"))
+    assert one(failed_su).event_type == "login_failed"
+    many_sudo = wazuh("4", rule_id="5401", groups=("syslog", "sudo"), compound=True)
+    assert one(many_sudo).event_type == "wazuh:5401"
+
+
+def test_pam_session_lines_for_su_and_sudo_keep_their_own_type() -> None:
+    groups = ("pam", "syslog", "authentication_success")
+    for service in ("su", "sudo"):
+        log = f"host {service}[1]: pam_unix({service}:session): session opened for user root"
+        assert one(wazuh("1", rule_id="5501", groups=groups, full_log=log)).event_type == (
+            "wazuh:5501"
+        )
+    ssh = "host sshd[1]: pam_unix(sshd:session): session opened for user jo"
+    assert one(wazuh("2", rule_id="5501", groups=groups, full_log=ssh)).event_type == (
+        "login_success"
+    )
+
+
+def pam_failure(alert_id: str, time: str, user: str = "ann", rhost: str = "10.0.0.1") -> str:
+    log = (
+        "host auth: pam_unix(dovecot:auth): authentication failure; logname= uid=0 euid=0 "
+        f"tty=dovecot ruser={user} rhost={rhost}  user={user}"
+    )
+    return wazuh(
+        alert_id, groups=("pam", "syslog", "authentication_failed"), full_log=log, time=time,
+        rule_id="5503", data={"srcuser": user},
+    )  # fmt: skip
+
+
+def dovecot_summary(
+    alert_id: str, time: str, n: int = 1, secs: int = 4, user: str = "ann", rip: str = "10.0.0.1"
+) -> str:
+    log = (
+        f"host dovecot: imap-login: Disconnected (auth failed, {n} attempts in {secs} secs): "
+        f"user=<{user}>, method=PLAIN, rip={rip}, lip=10.0.0.1, TLS, session=<x>"
+    )
+    return wazuh(
+        alert_id, groups=("dovecot", "invalid_login", "authentication_failed"), full_log=log,
+        time=time, rule_id="9705", location="/var/log/mail.log", data={"srcuser": f"<{user}>"},
+    )  # fmt: skip
+
+
+def failed_ids(rows: list[c.Row]) -> list[str]:
+    return [r.event_id for r in rows if r.event_type == "login_failed"]
+
+
+def test_a_dovecot_summary_counted_by_pam_lines_is_not_a_second_failure() -> None:
+    rows, summary = run(
+        [pam_failure("p1", "2022-01-01T10:00:00Z"), dovecot_summary("d1", "2022-01-01T10:00:04Z")]
+    )
+    assert failed_ids(rows) == ["wz-p1"]
+    assert {r.event_id: r.event_type for r in rows}["wz-d1"] == "wazuh:9705"
+    assert summary.pairing == {"dovecot_summary_paired": 1, "dovecot_summary_unpaired": 0}
+
+
+def test_pairing_window_is_s_plus_one_second() -> None:
+    inside = [
+        pam_failure("p", "2022-01-01T10:00:00Z"),
+        dovecot_summary("d", "2022-01-01T10:00:05Z"),
+    ]
+    outside = [
+        pam_failure("p", "2022-01-01T10:00:00Z"),
+        dovecot_summary("d", "2022-01-01T10:00:06Z"),
+    ]
+    after = [pam_failure("p", "2022-01-01T10:00:05Z"), dovecot_summary("d", "2022-01-01T10:00:04Z")]
+    assert failed_ids(run(inside)[0]) == ["wz-p"]
+    assert sorted(failed_ids(run(outside)[0])) == ["wz-d", "wz-p"]
+    assert sorted(failed_ids(run(after)[0])) == ["wz-d", "wz-p"]
+
+
+def test_summary_stays_when_its_attempt_count_does_not_match() -> None:
+    three = dovecot_summary("d", "2022-01-01T10:00:10Z", n=3, secs=12)
+    pams = [pam_failure("p1", "2022-01-01T10:00:00Z"), pam_failure("p2", "2022-01-01T10:00:05Z")]
+    rows, summary = run([*pams, three])
+    assert failed_ids(rows) == ["wz-p1", "wz-p2", "wz-d"]
+    assert summary.pairing["dovecot_summary_unpaired"] == 1
+    lone, _ = run([dovecot_summary("d", "2022-01-01T10:00:10Z", n=5, secs=18)])
+    assert failed_ids(lone) == ["wz-d"]  # no PAM line: one event (counts low, K-127)
+
+
+def test_pairing_needs_the_same_user_address_and_host() -> None:
+    summary = dovecot_summary("d", "2022-01-01T10:00:04Z")
+    for pam in (
+        pam_failure("p", "2022-01-01T10:00:00Z", user="bob"),
+        pam_failure("p", "2022-01-01T10:00:00Z", rhost="10.0.0.2"),
+        pam_failure("p", "2022-01-01T10:00:00Z").replace(
+            '"10.0.0.1", "name"', '"10.9.9.9", "name"'
+        ),
+    ):
+        assert sorted(failed_ids(run([pam, summary])[0])) == ["wz-d", "wz-p"]
+
+
+def test_pam_lines_are_never_merged_two_real_attempts_stay_two() -> None:
+    """Overlapping connections: a summary whose window holds more than N PAM lines is not
+    paired, so the attempt is counted twice (too many, never too few, K-127)."""
+    lines = [
+        pam_failure("p1", "2022-01-01T10:00:00Z"),
+        pam_failure("p2", "2022-01-01T10:00:02Z"),
+        dovecot_summary("d1", "2022-01-01T10:00:04Z", n=1, secs=4),
+        dovecot_summary("d2", "2022-01-01T10:00:05Z", n=1, secs=4),
+    ]
+    rows, summary = run(lines)
+    assert failed_ids(rows) == ["wz-p1", "wz-p2", "wz-d1", "wz-d2"]
+    assert summary.pairing == {"dovecot_summary_paired": 0, "dovecot_summary_unpaired": 2}
+    two = [pam_failure("p1", "2022-01-01T10:00:00Z"), pam_failure("p2", "2022-01-01T10:00:02Z")]
+    paired, _ = run([*two, dovecot_summary("d", "2022-01-01T10:00:04Z", n=2, secs=4)])
+    assert failed_ids(paired) == ["wz-p1", "wz-p2"]  # two attempts stay two
+
+
+def test_pairing_uses_the_kept_copy_of_a_summary() -> None:
+    log_copy = dovecot_summary("d2", "2022-01-01T10:00:04Z").replace(
+        "/var/log/mail.log", "/var/log/syslog"
+    )
+    rows, _ = run(
+        [
+            pam_failure("p", "2022-01-01T10:00:00Z"),
+            dovecot_summary("d1", "2022-01-01T10:00:04Z"),
+            log_copy,
+        ]
+    )
+    assert failed_ids(rows) == ["wz-p"] and [r.event_id for r in rows] == ["wz-p", "wz-d1"]

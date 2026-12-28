@@ -718,3 +718,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Değişmeyenler | Kurallar, eşikler ve K-126'nın dönüşüm tabloları. fox'a bakılmadı. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betiklerde `--strict`) temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 055 — 28 Aralık 2026 · 4. oturum, 5. parça, adım 1–2: K-127, K-128 ve dönüştürücü değişiklikleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kararlar | Proje sahibinin: WebErrorBurst (60 sn'de 30), web_error yalnızca 31101; sudo ve su → privilege_change, kural yok; su ve sudo PAM oturum satırları kendi türünde; PAM–Dovecot eşleştirmesi yalnızca dönüştürücüde; PAM'siz Dovecot özetleri tek olay; Horde satırından kullanıcı ayıklanmaz; error log'daki forbidden web_error değil. K-126 ilk hâliyle korundu. |
+| Adım 1 (`645f024`) | K-127, K-128, ARCHITECTURE §6.10 ve §10, REQUIREMENTS FR-34, T-62/T-63, §8 sınırları, `docs/aciklamalar.md`. |
+| Adım 2 | `scripts/convert_ait_ads.py`: `event_type_of` (web_error, privilege_change, PAM oturum satırları), `first_pass` (kopyalar ve PAM–Dovecot eşleştirmesi; özet başına "tam N" koşulu). 9 yeni test. Plan sırasında "üst üste binen bağlantılarda PAM satırları yanlış özete eşlenebilir, toplam doğru kalır" yazmıştım; "tam N" koşulunda bu durumda özet eşleşmez ve deneme iki kez sayılır (fazla sayma). K-127 buna göre düzeltildi ve bir testle sabitlendi. |
+| Değişen eski test | `test_event_types_and_compound_rules`: 31101 artık `web_error`; "kendi türünde kalan kural" örneği 31100 oldu. |
+| Dönüşüm denemesi (kural çalıştırılmadı) | russellmitchell'in tamamı: 15 Dovecot özeti eşleşti, 17'si eşleşmedi; web_error 7.105, privilege_change 3, login_failed 47. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betikte `--strict`) temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
