@@ -493,3 +493,28 @@ bunlar değişmez.
 Ölçüm yöntemi, üçüncü turda geliştirme senaryolarında kullanılan betiğin depoya alınmış
 hâlidir. Depoya alınırken russellmitchell ve shaw'da eski betikle aynı sonucu verdiği
 denetlendi (aşama ölçütü, gruplar, puanlar, komşular, sakin günler).
+
+**Dondurma commit'i:** `753404b9e09916d3bbe3085073baddc365db708b`. Tahminler bu commit'ten
+sonra, her senaryo için ayrı commit'le yazıldı. Senaryo dosyaları ve etiket satırları ancak
+üç tahmin de commit edildikten sonra açıldı.
+
+## Son sınav: çalıştırmadan önce tahminler
+
+Tahminlerin dayanağı: beş geliştirme senaryosundaki örüntü ve zip'in içerik listesindeki
+uyarı sayıları (fox 473.104, harrison 593.948, wardbeck 91.257). Etiketler ve uyarı içerikleri
+görülmedi. Ölçüt üçüncü turdakiyle aynı (otomatik ölçüt, sonra elle okuma).
+
+### fox (tahmin)
+
+- **Aşamalar:** service_scans (ScanAlert), dirb ve wpscan (WebErrorBurst), privilege_escalation
+  (ServiceAccountPrivilege) yakalanır. network_scans, webshell, cracking, reverse_shell,
+  service_stop ve dnsteal kaçar. Toplam 4/10; bir aşamanın etiketi yoksa 4/9.
+- **Gruplar:** Uyarı sayısı wheeler ve wilson'a yakın, bu yüzden dirb uzun sürer.
+  - WebErrorBurst: tek grup, 67,50, 300 binden fazla kanıt.
+  - ScanAlert: 6–12 grup (52,50 ya da 35,00).
+  - ServiceAccountPrivilege: tek grup, actor `www-data`, 17,50.
+- **Aynı makine bağlantısı:** Yetki grubunun sayfasında WebErrorBurst grubu listelenir.
+  dirb ile privilege_escalation aynı penceredeyse orada, değilse yalnızca ikisini kapsayan
+  analizde görünür. Tahminim: aynı pencerede.
+- **Sakin günler:** ScanAlert, ServiceAccountPrivilege ve WebErrorBurst 0 grup.
+  FailedLoginBurst 0–7 grup (beş geliştirme senaryosunun ikisinde vardı).
