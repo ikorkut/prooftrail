@@ -529,3 +529,17 @@ görülmedi. Ölçüt üçüncü turdakiyle aynı (otomatik ölçüt, sonra elle
   - ServiceAccountPrivilege: tek grup, `www-data`, 17,50.
 - **Aynı makine bağlantısı:** aynı pencerede görünür.
 - **Sakin günler:** Yeni kurallar ve WebErrorBurst 0 grup; FailedLoginBurst 0–7 grup.
+
+### wardbeck (tahmin)
+
+- **Aşamalar:** service_scans, dirb, wpscan ve privilege_escalation yakalanır, öteki altısı
+  kaçar. Toplam 4/10; bir aşamanın etiketi yoksa 4/9.
+- **Gruplar:** Uyarı sayısı (91.257) santos ve shaw'a yakın, bu yüzden dirb kısa sürer.
+  - WebErrorBurst: tek grup, 67,50, 4.000–8.000 kanıt.
+  - ScanAlert: 1–12 grup.
+  - ServiceAccountPrivilege: tek grup, `www-data`, 17,50.
+- **Aynı makine bağlantısı:** aynı pencerede görünür (28–45 dk).
+- **Sakin günler:** Yeni kurallar ve WebErrorBurst 0 grup; FailedLoginBurst 0–7 grup.
+- **Üç senaryo için ortak elle okuma tahmini:** Tarama grupları Nmap'in izidir (Suricata'nın
+  Nmap uyarısı, Wazuh 5706). Web hatası grubu dirb ve WPScan'in User-Agent'larını taşır.
+  Yetki grubu `su` ile `www-data` hesabından bir kullanıcıya geçiştir.
