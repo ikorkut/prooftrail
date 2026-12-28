@@ -1,5 +1,19 @@
 # Dış sentetik veriyle deneme: AIT Alert Data Set
 
+> **Bu sonuçlar nasıl okunmalı (önce bunu okuyun).** AIT-ADS'in bütün senaryoları aynı
+> saldırı betiğini kullanıyor: aynı araçlar (Nmap, dirb, WPScan, aynı web kabuğu, aynı yetki
+> yükseltme adımları), çoğu zaman aynı kelime listesiyle (dirb'in web hatası sayısı üç
+> senaryoda 4.123, 4.127 ve 4.127). Bir izin "beş senaryoda tekrar etmesi", aynı betikte tekrar
+> etmesi demektir. Bu yüzden buradaki iyi bir sonuç, farklı araç ya da yöntem kullanan
+> saldırılarda da çalışacağını kanıtlamaz. Son sınav senaryoları da büyük olasılıkla aynı
+> betiği kullanıyor; orada da iyi sonuç bunu kanıtlamaz.
+>
+> **Büyük gruplar yüklenemez.** wheeler ve wilson'da dirb aşaması yaklaşık 390 bin web hatası
+> üretiyor (387.515 ve 395.054 kanıtlı tek grup). Bu aşamanın CSV'si 10 MB yükleme sınırını
+> aşar; üründe tek dosya olarak yüklenemez. Bu senaryolardaki ölçümler dönüştürücü ve analiz
+> çekirdeğiyle bellekte yapıldı, web arayüzünden değil. Böyle bir grubun JSON raporu kabaca
+> 80 MB olurdu (7.068 kanıtta 1,46 MB'tan orantıyla, ölçülmedi).
+
 ## Kaynak, lisans ve atıf
 
 - Veri: AIT Alert Data Set (AIT-ADS), sürüm 1, Zenodo kaydı 8263181
@@ -338,3 +352,33 @@ russellmitchell'in tamamında:
 | Saldırı 2'de bulgu yok | Doğru |
 | Bütün sakin parçalarda 0 grup; shane.watson grubu kaybolur | Doğru |
 | Sayfalar birkaç saniye içinde açılır | Doğru: 0,9–1,7 sn ortanca |
+
+## Üçüncü tur: çalıştırmadan önce tahmin (K-129, K-130, K-131; beş geliştirme senaryosu)
+
+Bu bölüm ölçümden önce yazılıp commit edildi; sonradan değiştirilmez. Kapsam: geliştirme
+senaryoları russellmitchell, santos, shaw, wheeler, wilson. fox, harrison ve wardbeck
+açılmadı. Ölçüm, araştırmadaki gibi her senaryonun saldırı pencereleri (aşamalar ±15 dk,
+birleşenler tek pencere) ve etiketsiz 9 tam sakin gün üzerinde; ölçüt birinci turdaki
+otomatik ölçüt (aşamanın içinde bir grubun kanıtı varsa "yakalandı").
+
+- **Aşamalar** (her senaryoda; wheeler'da cracking etiketi yok):
+  - network_scans: 0/5. Tarama uyarıları bu aşamada değil, service_scans'te.
+  - service_scans: 5/5, ScanAlert ile. shaw'da tek uyarı (Wazuh 5706, severity 2 → 35,00);
+    öteki dördünde Suricata'nın Nmap uyarısı (severity 3 → 52,50).
+  - dirb, wpscan: 5/5, WebErrorBurst (67,50).
+  - privilege_escalation: 5/5, ServiceAccountPrivilege, actor `www-data` (ayrıştırma
+    düzeltmesiyle), 17,50 (düşük).
+  - webshell, cracking, reverse_shell, service_stop, dnsteal: 0/5.
+  - Toplam: senaryo başına 10 aşamanın 4'ü (wheeler'da 9'un 4'ü).
+- **Tarama gruplarının sayısı (saldırı pencerelerinde):** her actor–asset çifti ayrı grup:
+  russellmitchell 16, santos 8, shaw 1, wheeler 12–14, wilson 15.
+- **Aynı makine bağlantısı:** 5/5 senaryoda ServiceAccountPrivilege grubunun Olay grubu
+  sayfasında, aynı makinedeki WebErrorBurst grubu (ve aynı IP'nin tarama grubu) 24 saat
+  içinde listelenir. Aradaki süre 28–42 dk; wheeler'da yaklaşık 10 saat.
+- **Sakin 9 gün, kural başına grup sayısı:** FailedLoginBurst 14 (shaw 7, wheeler 7; biri
+  FailedThenSuccessfulLogin ile birlikte), ScanAlert 0, ServiceAccountPrivilege 0
+  (sakin günlerdeki yetki değişiklikleri ckhan ve jwilkinson gibi insan hesaplarıyla),
+  WebErrorBurst 0, öteki kurallar 0. Toplam 14 grup.
+- **Elle okuma:** service_scans'teki tarama grupları gerçekten Nmap'in izleri olur;
+  privilege_escalation'daki grup `su www-data → kullanıcı` satırıdır. Kullanıcının ardından
+  gelen iki üç sudo'su insan hesabıyla yapıldığı için bulguya girmez.
