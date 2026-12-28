@@ -145,6 +145,43 @@ def test_invalid_plugin_lists_are_rejected(plugins: str) -> None:
         parse_config(head + plugins + "\n")
 
 
+ACCOUNTS_START = "service_accounts = ["
+ACCOUNTS = VALID[VALID.index(ACCOUNTS_START) : VALID.index("]", VALID.index(ACCOUNTS_START)) + 1]
+
+
+def test_service_accounts_are_read_and_hashed_but_not_ordered() -> None:
+    """K-130: names as written; order does not change config_hash, content does."""
+    analysis = parse_config(VALID).analysis
+    assert analysis.service_accounts[:3] == ("daemon", "bin", "sys")
+    assert "www-data" in analysis.service_accounts
+    base = parse_config(VALID).config_hash
+    reordered = parse_config(VALID.replace(ACCOUNTS, 'service_accounts = ["' + '", "'.join(
+        reversed(analysis.service_accounts)) + '"]'))  # fmt: skip
+    assert reordered.config_hash == base
+    fewer = parse_config(VALID.replace(ACCOUNTS, 'service_accounts = ["www-data"]'))
+    assert fewer.analysis.service_accounts == ("www-data",)
+    assert fewer.config_hash != base
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        ("[]", "boş olmayan bir liste"),
+        ('"www-data"', "boş olmayan bir liste"),
+        ('["www-data", "www-data"]', "iki kez"),
+        ('["www data"]', "geçersiz servis hesabı"),
+        ('[""]', "geçersiz servis hesabı"),
+        ('["data:jhall"]', "geçersiz servis hesabı"),
+        ("[1]", "geçersiz servis hesabı"),
+    ],
+)
+def test_invalid_service_accounts_are_rejected(value: str, message: str) -> None:
+    with pytest.raises(ConfigError, match=message):
+        parse_config(VALID.replace(ACCOUNTS, f"service_accounts = {value}"))
+    with pytest.raises(ConfigError, match="eksik anahtar: service_accounts"):
+        parse_config(VALID.replace(ACCOUNTS, ""))
+
+
 def test_broken_toml_and_missing_file(tmp_path: Path) -> None:
     with pytest.raises(ConfigError):
         parse_config("[server\nhost=")

@@ -163,6 +163,10 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 - **FR-35** **ScanAlert (K-129):** Bir algılayıcı trafiği kendisi tarama diye adlandırmışsa
   (`scan_detected`) aynı aktör ve varlık için tek bulgu üretir (eşik 1, pencere ve sinyal yok;
   puan yalnızca severity'den). Yetkili tarama ve envanter aracı da olabileceğini raporda söyler.
+- **FR-36** **ServiceAccountPrivilege (K-130):** Aktör ayardaki servis hesabı listesindeyse
+  (`service_accounts`, birebir) başarılı `privilege_change` olayları için aynı aktör ve varlıkta
+  tek bulgu üretir (pencere ve sinyal yok; puan yalnızca severity'den). Bakım betiği ve dağıtım
+  aracı da olabileceğini raporda söyler.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir. Korelasyonun süre sınırı (300 sn) ayrı bir ayardır:
   `correlation_window_seconds` (K-84).
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
@@ -246,7 +250,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 | Python / OOP | Python 3.14 (K-20, 2. oturumda değişti), tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
 | REST API | FastAPI, §5.6 uçları, sabit hata gövdesi (K-40) | T-16 |
 | Veritabanı | SQLite + SQLAlchemy 2.x, kalıcı geçmiş ve tekrar kontrolü | T-02, T-11 |
-| Eklenti mimarisi | 7 eklenti (4. oturumda MassFileChange, SourceEscalation, WebErrorBurst ve ScanAlert eklendi, K-124, K-125, K-128, K-129), Protocol arayüzü, TOML ile yükleme (K-39) | T-28, T-58…T-64 |
+| Eklenti mimarisi | 8 eklenti (4. oturumda MassFileChange, SourceEscalation, WebErrorBurst, ScanAlert ve ServiceAccountPrivilege eklendi, K-124, K-125, K-128…K-130), Protocol arayüzü, TOML ile yükleme (K-39) | T-28, T-58…T-65 |
 | JSON / CSV | İki biçimden içe aktarım, hatalı satır raporu | T-01, T-12 |
 | Asenkron çalışma | Süreç içi işçi + iş durumu (K-21) | T-15, T-16 |
 | Hata yönetimi / log | Hata kodları, merkezi loglama (K-18, K-40) | T-12, T-14 |
@@ -327,6 +331,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-62 | (a) u1 LAB-01'de 30 `web_error`, severity 2, 2 sn arayla (ilk ile son arası 58 sn); (b) 29 tane; (c) 30 tane, sonuncusu 61. saniyede | (a) 1 incident, 1 bulgu (WebErrorBurst, n = 30), S 0,5, F 0,99996 → 67,50, orta. (b) ve (c) bulgu yok. Mevcut bütün fixture beklentileri değişmez (K-128) |
 | T-63 | Test sırasında üretilir, depoya girmez: u1 LAB-01'de 10.000 `web_error`, severity 2, 0,005 sn arayla | 1 incident, 1 bulgu (WebErrorBurst), contributing 10.000 olay; S 0,5, F ≈ 1 → 67,50, orta. Olay grubu izinde en çok 12 olay; sayfa 1280x585 ve 390x844'te taşmaz; rapor bütün kanıtları yazar (K-128) |
 | T-64 | (a) 192.0.2.7 LAB-01'de iki `scan_detected` (severity 3 ve 2, 5 sn arayla) ve bir başka tür (severity 3); (b) LAB-01'de 32 saat arayla iki, LAB-02'de bir `scan_detected` (severity 2) | (a) 1 incident, 1 bulgu (ScanAlert, NONE, contributing S01 ve S02; öteki olay kanıt değil), S 0,75 → 52,50, orta. (b) 2 bulgu: LAB-01'de iki olay tek bulgu (pencere yok), LAB-02'de bir; ikisi de 35,00. Mevcut bütün fixture beklentileri değişmez (K-129) |
+| T-65 | LAB-01'de `privilege_change` (severity 1): P01 www-data, P02 jhall; P03 www-data `login_success`; P04 `WWW-DATA` `privilege_change` | 1 incident, 1 bulgu (ServiceAccountPrivilege, NONE, contributing yalnızca P01): insan hesabı, başka tür ve büyük harfli ad bulgu değil. S 0,25 → 17,50, düşük. Mevcut bütün fixture beklentileri değişmez (K-130) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
@@ -348,8 +353,13 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
   hemen her gün taranır; orada bu kural sık ve gürültülü olur. AIT-ADS'te sakin günlerde hiç
   tarama uyarısı yoktu, ama o test ağı internete açık değil. Bir tarama birçok makineye
   dokunduğunda her actor–asset çifti ayrı bir olay grubudur (K-129).
-- Yetki değişimi (`privilege_change`, sudo ve su) dönüşümde ayrı türdür ama onu değerlendiren
-  bir kural yok (K-127).
+- Yetki değişimi (`privilege_change`, sudo ve su) yalnızca servis hesabıyla yapıldığında
+  değerlendirilir (K-130). Puan kaynağın severity'sine bağlıdır: Wazuh su ve sudo başarısına
+  düşük seviye verdiği için bulgu 17,50 (düşük) alır ve en yüksek gruplar arasında görünmeyebilir.
+  Listede olmayan bir servis hesabı ve bir insan hesabıyla yapılan değişiklik görülmez.
+- AIT-ADS dönüşümü su ve sudo satırlarını yalnızca bilinen dört başarı biçiminde
+  `privilege_change` sayar; başka biçimde yazan bir sistemin başarılı değişiklikleri kendi
+  türünde kalır (K-130).
 - AIT-ADS dönüşümünde PAM–Dovecot eşleştirmesi giriş denemelerini az sayabilir: PAM satırı
   olmayan N denemelik Dovecot özeti tek olay sayılır (K-127).
 - Severity 0 (bilgi) tırmanma basamağı sayılmaz: 0 → 2 → 3 gibi bir dizi kaynaklar arası

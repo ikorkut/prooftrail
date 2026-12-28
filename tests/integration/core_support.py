@@ -27,6 +27,7 @@ REAL_PLUGINS = (
     "prooftrail.plugins.source_escalation:SourceEscalation",
     "prooftrail.plugins.web_error_burst:WebErrorBurst",
     "prooftrail.plugins.scan_alert:ScanAlert",
+    "prooftrail.plugins.service_account_privilege:ServiceAccountPrivilege",
 )  # the plugins of config.toml (test_core_startup checks they match)
 BLOCKING = "tests.integration.blocking_plugin:Blocking"
 RAISES = "tests.unit.fake_plugins:Raises"

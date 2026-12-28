@@ -294,15 +294,65 @@ def test_only_wazuh_31101_is_web_error() -> None:
     assert one(suricata("4")).event_type != "web_error"
 
 
+SUDO_OK = "Jan 24 04:37:58 host sudo:    admin : TTY=pts/1 ; PWD=/tmp ; USER=root ; COMMAND=list"
+
+
 def test_sudo_and_su_are_privilege_change_not_login_success() -> None:
-    sudo = wazuh("1", rule_id="5402", groups=("syslog", "sudo"), data={"srcuser": "admin"})
-    su = wazuh("2", rule_id="5304", groups=("syslog", "su", "authentication_success"))
+    """K-127; K-130: only a success form read from the line is privilege_change."""
+    sudo = wazuh("1", rule_id="5402", groups=("syslog", "sudo"), data={"srcuser": "admin"},
+                 full_log=SUDO_OK)  # fmt: skip
+    su_log = "Jan 24 04:37:40 host su[27950]: + /dev/pts/1 alice:root"
+    su = wazuh("2", rule_id="5304", groups=("syslog", "su", "authentication_success"),
+               full_log=su_log)  # fmt: skip
     assert one(sudo).event_type == "privilege_change" and one(sudo).actor == "admin"
-    assert one(su).event_type == "privilege_change"
+    assert (one(su).event_type, one(su).actor, one(su).actor_from) == (
+        "privilege_change", "alice", "privilege_line",
+    )  # fmt: skip
     failed_su = wazuh("3", rule_id="5301", groups=("syslog", "su", "authentication_failed"))
     assert one(failed_su).event_type == "login_failed"
     many_sudo = wazuh("4", rule_id="5401", groups=("syslog", "sudo"), compound=True)
     assert one(many_sudo).event_type == "wazuh:5401"
+
+
+@pytest.mark.parametrize(
+    ("line", "actor"),
+    [
+        # Wazuh's decoder gives srcuser "www", dstuser "data:jhall" for this line
+        ("Jan 24 04:37:40 intranet-server su[27950]: + /dev/pts/1 www-data:jhall", "www-data"),
+        ("Jan 24 04:37:40 h su[1]: + /dev/pts/1 list-admin:systemd-network", "list-admin"),
+        ("Jan 24 04:37:40 h su[1]: + ??? www-data:root", "www-data"),
+        ("Jan 24 04:37:40 h su: Successful su for jhall by www-data", "www-data"),
+        ("Jan 24 04:37:40 h su[1]: (to jhall) www-data on pts/1", "www-data"),
+        ("Jan 24 04:37:40 h sudo:  backup-user : TTY=pts/0 ; PWD=/ ; USER=root ; COMMAND=/bin/ls",
+         "backup-user"),
+        ("Jan 24 04:37:40 h sudo: www-data : PWD=/var/www ; USER=root ; COMMAND=/usr/bin/id",
+         "www-data"),
+    ],
+)  # fmt: skip
+def test_hyphenated_accounts_are_read_from_the_line(line: str, actor: str) -> None:
+    data = {"srcuser": "www", "dstuser": "data:jhall"}
+    row = one(wazuh("1", rule_id="5304", groups=("syslog", "su", "sudo"), full_log=line, data=data))
+    assert (row.event_type, row.actor) == ("privilege_change", actor)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Jan 24 04:37:40 h su[1]: - /dev/pts/1 www-data:jhall",
+        "Jan 24 04:37:40 h su: FAILED su for root by www-data",
+        "Jan 24 04:37:40 h sudo: www-data : user NOT in sudoers ; TTY=pts/1 ; PWD=/ ; "
+        "USER=root ; COMMAND=/bin/sh",
+        "Jan 24 04:37:40 h sudo: jo : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/ ; "
+        "USER=root ; COMMAND=/bin/sh",
+        "Jan 24 04:37:40 h sudo: jo : command not allowed ; TTY=pts/1 ; PWD=/ ; USER=root ; "
+        "COMMAND=/bin/sh",
+        "line",
+    ],
+)
+def test_refused_or_unknown_su_and_sudo_lines_keep_their_own_type(line: str) -> None:
+    row = one(wazuh("1", rule_id="5405", groups=("syslog", "sudo"), full_log=line,
+                    data={"srcuser": "www-data"}))  # fmt: skip
+    assert (row.event_type, row.actor) == ("wazuh:5405", "www-data")
 
 
 def test_pam_session_lines_for_su_and_sudo_keep_their_own_type() -> None:

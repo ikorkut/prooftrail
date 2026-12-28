@@ -50,6 +50,7 @@ OLD_ONLY = (
     "source_escalation:SourceEscalation",
     "web_error_burst:WebErrorBurst",
     "scan_alert:ScanAlert",
+    "service_account_privilege:ServiceAccountPrivilege",
 )  # removed for the "three old plugins" job
 PLUGIN_LIMIT = 10.0  # SourceEscalation alone, seconds
 JOB_INCREASE = 0.10  # on (a)

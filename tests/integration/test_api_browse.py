@@ -11,10 +11,13 @@ from typing import Any
 
 import pytest
 
+from prooftrail.config import load_config
 from tests.integration.api_support import API, Api, error_of, start_api
 from tests.integration.blocking_plugin import GATE_ENV, release, started_count
 from tests.integration.core_support import BLOCKING, GUIDE, RAISES, wait_until
-from tests.support import FIXTURES
+from tests.support import FIXTURES, ROOT
+
+SERVICE_ACCOUNTS = load_config(ROOT / "config.toml").analysis.service_accounts
 
 INPUTS = FIXTURES / "inputs"
 T38 = INPUTS / "t38_burst_then_critical.csv"
@@ -308,6 +311,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "escalation_window_seconds": 300,
         "web_error_threshold": 30,
         "web_error_window_seconds": 60,
+        "service_accounts": list(SERVICE_ACCOUNTS),
     }
     assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10}
     assert [p["name"] for p in body["plugins"]] == [
@@ -316,6 +320,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "FailedThenSuccessfulLogin",
         "MassFileChange",
         "ScanAlert",
+        "ServiceAccountPrivilege",
         "SourceEscalation",
         "WebErrorBurst",
     ]

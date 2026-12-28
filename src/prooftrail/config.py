@@ -15,6 +15,8 @@ from typing import Any
 
 SQLITE_PREFIX = "sqlite:///"
 MIN_THRESHOLD = 2
+# K-130: a POSIX-style account name (shadow-utils accept upper case and a final "$" too).
+_ACCOUNT = re.compile(r"[A-Za-z_][A-Za-z0-9_.-]*\$?")
 _PLUGIN_PATH = re.compile(
     r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*"
 )
@@ -51,6 +53,7 @@ class AnalysisSettings:
     escalation_min_sources: int  # 3 or 4
     web_error_window_seconds: int  # WebErrorBurst (K-128)
     web_error_threshold: int
+    service_accounts: tuple[str, ...]  # ServiceAccountPrivilege (K-130), as written
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +84,7 @@ _SCHEMA: dict[str, frozenset[str]] = {
             "escalation_min_sources",
             "web_error_window_seconds",
             "web_error_threshold",
+            "service_accounts",
         }
     ),
     "plugins": frozenset({"enabled"}),
@@ -126,6 +130,7 @@ def parse_config(text: str) -> Settings:
         escalation_min_sources=_integer(data, "analysis", "escalation_min_sources", low=3, high=4),
         web_error_window_seconds=_integer(data, "analysis", "web_error_window_seconds", low=1),
         web_error_threshold=_integer(data, "analysis", "web_error_threshold", low=MIN_THRESHOLD),
+        service_accounts=_accounts(data["analysis"]["service_accounts"]),
     )
     plugins = PluginSettings(enabled=_plugin_paths(data["plugins"]["enabled"]))
     return Settings(server, database, analysis, plugins, config_hash(analysis, plugins))
@@ -145,6 +150,7 @@ def config_hash(analysis: AnalysisSettings, plugins: PluginSettings) -> str:
             "file_change_threshold": analysis.file_change_threshold,
             "file_change_window_seconds": analysis.file_change_window_seconds,
             "web_error_threshold": analysis.web_error_threshold,
+            "service_accounts": sorted(analysis.service_accounts),
             "web_error_window_seconds": analysis.web_error_window_seconds,
             "window_seconds": analysis.window_seconds,
         },
@@ -203,6 +209,21 @@ def _database_path(url: str) -> Path:
     if raw.endswith(("/", "\\")) or path.name in {"", ".", ".."}:
         raise ConfigError("config.toml: database.url bir klasör değil, dosya yolu olmalı")
     return path
+
+
+def _accounts(value: object) -> tuple[str, ...]:
+    """K-130: a non-empty list of distinct account names; compared exactly (Linux names are
+    case-sensitive). The order does not change results and is sorted for config_hash."""
+    if not isinstance(value, list) or not value:
+        raise ConfigError("config.toml: analysis.service_accounts boş olmayan bir liste olmalı")
+    names: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not _ACCOUNT.fullmatch(item):
+            raise ConfigError(f"config.toml: geçersiz servis hesabı adı: {item!r}")
+        if item in names:
+            raise ConfigError(f"config.toml: servis hesabı iki kez yazılmış: {item}")
+        names.append(item)
+    return tuple(names)
 
 
 def _plugin_paths(value: object) -> tuple[str, ...]:

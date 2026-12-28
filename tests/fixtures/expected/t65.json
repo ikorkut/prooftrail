@@ -1,0 +1,57 @@
+{
+  "test": "T-65",
+  "title": "Servis hesabıyla ayrıcalık değişikliği: www-data bulgu; insan hesabı, başka tür ve büyük harfli ad bulgu değil",
+  "decisions": [
+    "K-130",
+    "K-30"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t65_service_account_privilege.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 4,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "P",
+                "plugin": "ServiceAccountPrivilege",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "P01"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "P"
+                ],
+                "score": "17.50"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

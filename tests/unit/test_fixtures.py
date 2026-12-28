@@ -47,6 +47,7 @@ SESSION_2 = (
     + ["T-58", "T-59", "T-60", "T-61"]  # 4. oturum, K-124, K-125: two new plugins
     + ["T-62"]  # 4. oturum, K-128: WebErrorBurst
     + ["T-64"]  # 4. oturum, K-129: ScanAlert
+    + ["T-65"]  # 4. oturum, K-130: ServiceAccountPrivilege
 )
 
 

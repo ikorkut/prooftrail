@@ -22,6 +22,15 @@ escalation_window_seconds = 300     # SourceEscalation (K-125): chain from first
 escalation_min_sources = 3          # 3 or 4 distinct sources, severity strictly rising
 web_error_window_seconds = 60       # WebErrorBurst (K-128): at least web_error_threshold
 web_error_threshold = 30            # web_error events within this many seconds (end included)
+# ServiceAccountPrivilege (K-130): accounts that run programs, not people. From Debian's
+# base-passwd and common server packages, not from any data set; compared exactly.
+service_accounts = [
+  "daemon", "bin", "sys", "sync", "games", "man", "lp", "mail", "news", "uucp", "proxy",
+  "www-data", "backup", "list", "irc", "gnats", "nobody", "_apt",
+  "systemd-network", "systemd-resolve", "systemd-timesync", "messagebus", "sshd",
+  "apache", "nginx", "httpd", "mysql", "postgres", "redis", "tomcat", "postfix",
+  "dovecot", "bind", "named", "ftp",
+]
 
 [plugins]
 enabled = [
@@ -32,4 +41,5 @@ enabled = [
   "prooftrail.plugins.source_escalation:SourceEscalation",
   "prooftrail.plugins.web_error_burst:WebErrorBurst",
   "prooftrail.plugins.scan_alert:ScanAlert",
+  "prooftrail.plugins.service_account_privilege:ServiceAccountPrivilege",
 ]

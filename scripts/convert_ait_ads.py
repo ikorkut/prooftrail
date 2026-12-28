@@ -67,6 +67,14 @@ WEB_ERROR_RULES = frozenset({"31101"})
 SCAN_SIGNATURE_PREFIX = "ET SCAN "
 SCAN_GROUP = "recon"
 SCAN_DETECTED = "scan_detected"
+# K-130: su and sudo lines are read from the line itself. Wazuh's decoder cuts "+ /dev/pts/1
+# www-data:jhall" at the first hyphen ("www", "data:jhall"); a Linux user name may hold a
+# hyphen but never a colon. Only these success forms are privilege_change; any other su or
+# sudo line (refused, not in sudoers, wrong password, an unknown form) keeps its own type.
+SU_PLUS = re.compile(r"\bsu(?:\[\d+\])?: \+ \S+ ([^\s:]+):([^\s:]+)\s*$")
+SU_SUCCESSFUL = re.compile(r"\bSuccessful su for ([^\s:]+) by ([^\s:]+)\s*$")
+SU_TO = re.compile(r"\bsu(?:\[\d+\])?: \(to ([^\s:)]+)\) ([^\s:]+) on \S+\s*$")
+SUDO_RAN = re.compile(r"\bsudo(?:\[\d+\])?:\s+([^\s:]+) : (?:TTY|PWD)=.*; COMMAND=")
 # K-127 (2): PAM's own session line for su or sudo is a second record of the same change.
 PAM_PRIVILEGE_SESSION = re.compile(r"pam_unix\((?:su|su-l|sudo|sudo-i):session\)")
 # K-127 (3): one PAM line per password check, one imap-login summary per connection.
@@ -136,7 +144,7 @@ class Row:
     event_type: str
     severity: int
     actor: str
-    actor_from: str  # for the summary only: user, dovecot_user, ip, apache_ip, unknown
+    actor_from: str  # summary only: user, privilege_line, dovecot_user, ip, apache_ip, unknown
 
     def cells(self) -> tuple[str, ...]:
         return (
@@ -194,7 +202,11 @@ def wazuh_row(record: dict[str, Any], paired_summary: bool = False) -> Row:
         match = DOVECOT_USER.search(str(record.get("full_log", "")))
         user = plain_user(match.group(1)) if match else None
         user_from = "dovecot_user"
-    event_type = event_type_of(rule, groups, str(record.get("full_log", "")), paired_summary)
+    full_log = str(record.get("full_log", ""))
+    acting = privilege_actor(full_log) if "sudo" in groups or "su" in groups else None
+    if acting is not None:
+        user, user_from = acting, "privilege_line"  # K-130: the account that changed
+    event_type = event_type_of(rule, groups, full_log, paired_summary, acting is not None)
     actor, actor_from = _actor(user, user_from, data.get("srcip"), event_id)
     return Row(
         event_id=event_id,
@@ -215,10 +227,25 @@ def suricata_event_type(alert: dict[str, Any]) -> str:
     return f"suricata:{alert['signature_id']}"
 
 
+def privilege_actor(full_log: str) -> str | None:
+    """K-130: the account that ran a successful su or sudo, from the line; None otherwise."""
+    if match := SU_PLUS.search(full_log):
+        return match.group(1)
+    if match := SU_SUCCESSFUL.search(full_log) or SU_TO.search(full_log):
+        return match.group(2)
+    if match := SUDO_RAN.search(full_log):
+        return match.group(1)
+    return None
+
+
 def event_type_of(
-    rule: dict[str, Any], groups: list[str], full_log: str, paired_summary: bool
+    rule: dict[str, Any],
+    groups: list[str],
+    full_log: str,
+    paired_summary: bool,
+    privilege_success: bool = False,
 ) -> str:
-    """K-126, K-127 and K-129: a compound rule (``frequency``) always keeps its own type."""
+    """K-126, K-127, K-129 and K-130: a compound rule (``frequency``) always keeps its own type."""
     own = f"wazuh:{rule['id']}"
     if is_compound(rule):
         return own
@@ -229,7 +256,9 @@ def event_type_of(
     if "authentication_failed" in groups:
         return own if paired_summary else "login_failed"
     if "sudo" in groups or "su" in groups:
-        return "privilege_change"
+        # K-130: only a success form read from the line; PAM's su/sudo session lines have no
+        # sudo or su group and are handled below (K-127)
+        return "privilege_change" if privilege_success else own
     if "authentication_success" in groups:
         return own if PAM_PRIVILEGE_SESSION.search(full_log) else "login_success"
     return own

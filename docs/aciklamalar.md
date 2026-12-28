@@ -1033,3 +1033,23 @@ uyarısı 35,00 alıyor. Puanı yükseltmek için sıklık ya da sıra eklemedik
 Sınırı açık: internete açık bir sunucu her gün birçok kez taranır. Orada bu kural çok sık
 tetiklenir ve gürültü olur. Test ağında sakin günlerde hiç tarama uyarısı yoktu, ama o ağ
 internete açık değil, bu yüzden bu bize gerçek bir sunucu hakkında bir şey söylemiyor.
+
+### Dış veri, üçüncü tur: servis hesabıyla yetki değişimi (K-130) (28 Aralık 2026)
+
+Linux'ta bazı hesaplar insanlar için değil, programlar için vardır. Web sunucusu `www-data`,
+veritabanı `mysql` ya da `postgres` hesabıyla çalışır. Bu hesaplarla kimse oturum açmaz, bu
+yüzden onlarla `su` ya da `sudo` kullanılması beklenmez. Yeni kural bunu arıyor: değişikliği
+yapan hesap ayardaki servis hesapları listesindeyse bulgu üretiyor. Listeyi bu veriye bakarak
+değil, Debian'ın kendi sistem hesaplarından ve yaygın sunucu paketlerinden kurduk.
+
+Bir bakım betiği ya da bir dağıtım aracı da bu izi bırakabilir; rapor bunu yazıyor.
+
+Puan düşük çıkıyor: 17,50. Wazuh `su` ve `sudo` başarısını düşük önemli sayıyor ve bizim
+kuralımız puanı yalnızca bu önem derecesinden alıyor. Puanı yükseltmek için önem derecesini,
+sinyali ya da ağırlığı değiştirmedik. Bu yüzden bu bulgu, en yüksek gruplar arasında
+görünmeyebilir; sınır belgelerde yazıyor.
+
+Ayrıca bir okuma hatasını düzelttik. Wazuh `www-data:jhall` satırını ilk tireden bölüp
+"www" ve "data:jhall" diye okuyordu. Linux kullanıcı adında tire olabilir ama iki nokta
+olamaz; artık satırı iki noktadan bölüyoruz. Başarısız `su` ve `sudo` satırları ("sudoers'ta
+yok", "yanlış şifre") artık yetki değişimi sayılmıyor.

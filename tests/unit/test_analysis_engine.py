@@ -24,6 +24,7 @@ CONFIG = AnalysisSettings(
     escalation_min_sources=3,
     web_error_window_seconds=60,
     web_error_threshold=30,
+    service_accounts=("www-data",),
 )
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 

@@ -783,3 +783,19 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy temiz. ui_check: makine başka süreçlerle yüklüyken (yük 19,8, swap dolu) iki çalıştırma T-63'ün 30 sn'lik yükleme isteğinde zaman aşımına uğradı; yük düşünce üçüncü çalıştırma temiz (261 denetim). Betiğin zaman aşımı değiştirilmedi. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 060 — 28 Aralık 2026 · 4. oturum, 6. parça, ekleme 2: ServiceAccountPrivilege (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Actor servis hesabıysa ve başarılı `privilege_change` varsa bulgu; liste config'de, bilinen Linux servis hesaplarından; "www" / "data:jhall" hatasının genel düzeltmesi; olağan nedenler raporda; puan 17,50 bekleniyor, yükseltilmeyecek. |
+| Kodlamadan önce söylenen | "Başarılı" koşulunun dönüştürücüde sağlanması gerekiyordu. K-127, sudo veya su grubundaki her satırı `privilege_change` yapıyordu; Claude Code bunu satırdan okunan başarı biçimleriyle daralttı. Wazuh'un su başarısı (5304) seviye 3 → severity 1 → 17,50; hesap beklenenle aynı. |
+| Karar | K-130 (proje sahibinin kararı), §6.12, FR-36, T-65, §8'de iki sınır; K-127 satırına not. |
+| Kod | `scripts/convert_ait_ads.py`: `privilege_actor` (dört başarı biçimi, ayırma `:`'dan), başarısız ya da bilinmeyen biçim `wazuh:<id>`, actor satırdan (`privilege_line`). `config.py`: `service_accounts` (liste, ad biçimi, tekrar yok, `config_hash`'e sıralı). `plugins/service_account_privilege.py` 1.0.0. Ayarlar'da "Servis hesapları: 35 hesap". |
+| Testler | `test_service_account_privilege.py` (9 test). Dönüştürücüde tireli hesaplar (7 biçim) ve reddedilen ya da bilinmeyen satırlar (6). test_config'de okuma, sıra bağımsız hash ve 7 hatalı değer. T-65 fixture'ı ve tek başına puan 17,50. |
+| Değişen eski testler | Dönüştürücüdeki su/sudo testi artık gerçek satır biçimi kullanıyor (eskisi `full_log = "line"` ile `privilege_change` bekliyordu). Golden t04 (yalnızca `rule_set_version` ve `config_hash`, 4 satır); test_api_browse (8 eklenti, ayar listesi); AnalysisSettings kuran iki test; REAL_PLUGINS; test_fixtures; docker_check, measure_plugins, ui_check (T-65 sayfaları). |
+| Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi. |
+| Test | pytest (yavaş test hariç, 1315), ruff, ruff format, mypy, ui_check (288 denetim) temiz. |
+| Ortam | Proje sahibi aynı projede açık kalan ikinci bir Claude Code oturumunu kapattı. git status ve son commit'lerde Claude Code'un yapmadığı değişiklik yok. Bundan sonra ağır işler tek tek çalışıyor, /tmp'deki kendi pytest ve Chromium kalıntıları temizlendi. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
