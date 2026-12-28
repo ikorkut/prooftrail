@@ -756,3 +756,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Değişen eski test | test_api_browse settings (iki anahtar). |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy (ui_check `--strict`), ui_check temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 058 — 28 Aralık 2026 · 4. oturum, 5. parça, adım 5–6: ikinci tahmin ve russellmitchell'in ikinci çalıştırması (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Adım 5 (`395e400`) | İkinci tahmin, çalıştırmadan önce commit edildi. |
+| Adım 6 | `scripts/evaluate_ait_ads.py` raporun üretim süresini ve boyutunu da ölçüyor. Beş parça yeniden dönüştürüldü ve çalıştırıldı. ui_check `--time` ile 7.068 kanıtlı grubun üç sayfasının açılış süresi ölçüldü. |
+| Sonuç | Saldırı 1: 1 WebErrorBurst grubu, 67,50. Otomatik ölçütte 3/10 aşama, elle okumada 2 yakalandı, 1 kısmen. Bütün sakin parçalarda 0 grup. Ayrıntı ve ölçümler `docs/dis_veri.md`'de. |
+| Tahmin hatası | Claude Code, service_scans'teki 6 kanıtın dirb'e ait olduğunu tahmin etmişti. Kanıtlar Nmap Scripting Engine'in. Tahmin değiştirilmedi; fark sonuç bölümüne yazıldı. |
+| Değişmeyenler | Kurallar, eşikler ve dönüşüm tabloları çalıştırmadan sonra değişmedi. fox'a ve diğer senaryolara bakılmadı. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betiklerde `--strict`), ui_check temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

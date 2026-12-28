@@ -246,3 +246,95 @@ farklı dediği ayrıca açıklanır.
 - **Süreler:** 7.068 kanıtlı grubun Olay grubu, Bulgular ve Raporlar sayfaları birkaç saniye
   içinde açılır. T-63'te (10.000 kanıt) ortancalar 0,5–1,4 sn idi; Olay grubu'nun ilk açılışı
   değişken.
+
+## İkinci tur: sonuçlar (28 Aralık 2026)
+
+Kurallar: altı eklenti (WebErrorBurst 1.0.0 eklendi). Eşikler config.toml'dakiler. Dönüşüm
+K-126 ve K-127. Her parça ayrı ve geçici bir veritabanında çalıştı. Parçalar birinci turdakiyle
+aynı aralıklarda yeniden dönüştürüldü.
+
+### Birinci ve ikinci sonuç
+
+| Parça | 1. tur: bulgu / grup | 2. tur: bulgu / grup | 2. turdaki grup |
+|---|---|---|---|
+| Saldırı 1 | 0 / 0 | 1 / 1 | WebErrorBurst, 67,50 (orta) |
+| Saldırı 2 | 0 / 0 | 0 / 0 | – |
+| Sakin gece | 0 / 0 | 0 / 0 | – |
+| Sakin öğleden sonra | 0 / 0 | 0 / 0 | – |
+| Uzun sakin (21–23 Ocak) | 2 / 1 (82,40) | 0 / 0 | – |
+
+| Aşama | Olay | 1. tur otomatik / elle | 2. tur otomatik | 2. tur elle |
+|---|---|---|---|---|
+| network_scans | 8 | kaçtı / kaçtı | kaçtı | kaçtı |
+| service_scans | 289 | kaçtı / kaçtı | yakalandı | kısmen |
+| dirb | 4.522 | kaçtı / kaçtı | yakalandı | yakalandı |
+| wpscan | 6.357 | kaçtı / kaçtı | yakalandı | yakalandı |
+| webshell | 3 | kaçtı / kaçtı | kaçtı | kaçtı |
+| cracking | 13 | kaçtı / kaçtı | kaçtı | kaçtı |
+| reverse_shell | 3 | kaçtı / kaçtı | kaçtı | kaçtı |
+| privilege_escalation | 24 | kaçtı / kaçtı | kaçtı | kaçtı |
+| service_stop | 2 | kaçtı / kaçtı | kaçtı | kaçtı |
+| dnsteal | 297 | kaçtı / kaçtı | kaçtı | kaçtı |
+
+"Olay" sütunu aralıktaki farklı olay sayısıdır. Birinci turun tablosunda service_scans için
+yazılan 323, satır sayısıydı; bunların 34'ü AMiner'in aynı satırı tekrar bildirmesinden gelen
+tam kopya.
+
+### Saldırı 1'deki grup
+
+- Actor 172.19.131.174, asset 10.143.2.4, 03:57:01–03:58:12.
+- Bulgu: "60 sn içinde 7062 web hatası (en yoğun pencere; toplam 2 pencere)."
+- 7.068 kanıt, tek başına 67,50; S 0,5, F ≈ 1, Q 0.
+
+### Elle okuma (katı)
+
+- **dirb, yakalandı:** Bulgunun 4.123 kanıtı dirb aralığında. Hepsi dirb'in varsayılan
+  User-Agent'ıyla ("MSIE 6.0") yapılmış ve 404 almış istekler.
+- **wpscan, yakalandı:** 2.939 kanıt wpscan aralığında. Hepsi "WPScan v3.8.20" User-Agent'ıyla.
+- **service_scans, kısmen:** Aralıktaki 6 kanıt, tahminimin aksine dirb'e ait değil. Nmap
+  Scripting Engine'in istekleri: `/nmaplowercheck…`, `/sdk`, `/HNAP1`. Yani gerçekten bu
+  aşamanın izi. Ama 6 olay tek başına eşiğin (30) çok altında. Grup, hemen ardından gelen
+  dirb yüzünden var. Nmap'in asıl izleri bulgunun dışında kalıyor: proxy'deki 11–12 web
+  hatası, Suricata'nın Nmap User-Agent imzası, sshd tarama uyarısı. Otomatik ölçüt yalnızca
+  zamana baktığı için "yakalandı" diyor.
+- **Diğer yedi aşama, kaçtı:** Nedenleri birinci turdaki gibi. privilege_escalation'daki
+  sudo ve su artık `privilege_change`, ama onu değerlendiren bir kural yok.
+
+### Sakin dönemler
+
+0 olay grubu. Birinci turdaki shane.watson grubu kayboldu. PAM–Dovecot eşleştirmesiyle o
+grupta 2 deneme kaldı; bu, eşiğin (3) altında. Üç sakin günde hiç `web_error` yok. Bu yüzden
+WebErrorBurst'ün sessizliği bir başarı değil, ölçülemeyen bir yanlış alarm oranıdır.
+
+### Dönüşüm sayıları
+
+russellmitchell'in tamamında:
+- 15 Dovecot özeti PAM satırlarıyla eşleşti, 17'si eşleşmedi. Eşleşmeyenler alyssa.hayes'in,
+  24 Ocak 09:22–09:50; parçaların dışında.
+- 7.105 `web_error`, 3 `privilege_change`.
+
+### Ölçümler (7.068 kanıtlı grup)
+
+- **Rapor:** üretilmesi 0,26 sn. JSON 1.458.093 bayt, kanıt CSV'si 892.104 bayt; hiçbir şey
+  kesilmiyor.
+- **Açılış süreleri** (1280x585, gerçek Chromium, her ölçümden önce boş sayfa, 3 ölçümün
+  ortancası):
+  - Olay grubu 0,86 sn (0,99 / 0,86 / 0,71)
+  - Bulgular 1,74 sn (1,74 / 1,01 / 2,05)
+  - Raporlar 1,65 sn (2,09 / 1,22 / 1,65)
+- **Karşılaştırma için T-63 (10.000 kanıt):** aynı çalıştırmada Olay grubu 0,50, Bulgular 0,73,
+  Raporlar 0,93 sn.
+- Bir önceki ui_check çalıştırmasında T-63'ün Olay grubu ilk açılışı 5,50 sn sürmüştü; bir
+  ölçüm de 15 sn içinde çizilmemişti. Süre 4 GB'lık makinede değişken.
+
+### Tahmin ve gerçek
+
+| Tahmin | Gerçek |
+|---|---|
+| Saldırı 1'de tek WebErrorBurst grubu, 67,50, 7.068 kanıt, 03:57:01–03:58:12 | Doğru |
+| Otomatik: service_scans, dirb, wpscan yakalandı | Doğru |
+| Elle: service_scans kaçtı, çünkü kanıtlar dirb'in ilk saniyeleri | Yanlış. Kanıtlar Nmap'in; elle okumada "kısmen" |
+| Diğer yedi aşama kaçar | Doğru |
+| Saldırı 2'de bulgu yok | Doğru |
+| Bütün sakin parçalarda 0 grup; shane.watson grubu kaybolur | Doğru |
+| Sayfalar birkaç saniye içinde açılır | Doğru: 0,9–1,7 sn ortanca |

@@ -20,6 +20,7 @@ import argparse
 import csv
 import json
 import tempfile
+import time
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,11 +28,13 @@ from pathlib import Path
 from prooftrail.analysis import run_analysis
 from prooftrail.config import load_config
 from prooftrail.core.pipeline import Upload, _import_record
+from prooftrail.core.report import report_input
 from prooftrail.correlation import correlate
-from prooftrail.domain import FileFormat, format_utc
+from prooftrail.domain import CsvTable, FileFormat, format_utc
 from prooftrail.ingest import classify, parse_file, precheck
 from prooftrail.persistence import Database
 from prooftrail.plugins.manager import load_plugins, rule_set_version
+from prooftrail.reporting import build_report, render_csv, render_json
 from prooftrail.risk import RISK_MODEL_VERSION, assess
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +75,11 @@ def evaluate(part: Path, labels: Path, scenario: str) -> dict[str, object]:
             correlation = correlate(events, findings, settings.analysis.correlation_window_seconds)
             risk = assess(events, correlation)
             db.save_results(job_id, correlation, risk)  # the real persistence path, then dropped
+            started = time.perf_counter()
+            report = build_report(report_input(db, db.get_job(job_id)))
+            json_bytes = len(render_json(report))
+            evidence_bytes = len(render_csv(report, CsvTable.EVIDENCE))
+            report_seconds = round(time.perf_counter() - started, 3)
         finally:
             db.close()
     when = {e.event_id: e.timestamp for e in events}
@@ -154,6 +162,11 @@ def evaluate(part: Path, labels: Path, scenario: str) -> dict[str, object]:
         "incidents": len(incidents),
         "levels": dict(levels),
         "findings_by_plugin": dict(plugins_seen),
+        "report": {
+            "seconds": report_seconds,
+            "json_bytes": json_bytes,
+            "evidence_csv_bytes": evidence_bytes,
+        },
         "automatic": automatic,
         "incident_list": incidents,
     }
