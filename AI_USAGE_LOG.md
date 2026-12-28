@@ -743,3 +743,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | Mevcut fixture'ların bulgu, grup ve puanları değişmedi. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy, ui_check temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 057 — 28 Aralık 2026 · 4. oturum, 5. parça, adım 4: Ayarlar ve ui_check (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kod | `core/browse.py` iki eşik; `ayarlar.js` iki satır; `sozluk.js` metinleri. `scripts/ui_check.py`: T-62 ve T-63 Genel bakış, Olay grubu, Bulgular; T-63 (test sırasında üretilen 10.000 kanıtlı bulgu) için iz en çok 12 olay, Raporlar önizlemesi, taşma yok, üç sayfanın açılış süresi (3 ölçümün ortancası); `--time DOSYA` seçeneği başka bir CSV için aynı süreleri ölçer. |
+| T-63 açılış süreleri | Olay grubu 5,50 / 1,38 / 0,45 sn (ortanca 1,38), Bulgular 0,67 / 0,66 / 0,64, Raporlar 0,49 / 0,70 / 0,40. Olay grubu'nun ilk açılışı çok değişken (bir önceki ui_check çalıştırmasında bir ölçüm 15 sn içinde çizilmedi). Her ölçümden önce boş sayfaya geçildi. |
+| Claude Code'un hataları | (1) Genel bakış denetimi T-62/T-63'te puanı aradı; Genel bakış yalnızca en yüksek grupları listelediği için orta düzeydeki 67,50 görünmez. Bu iki dosyada denetim dosya adına bakıyor. (2) Analiz sekmesi denetimi sıklık sinyalini yalnızca T-58 için bekliyordu; T-62 ve T-63 eklendi. (3) Süre ölçümü önce aynı adrese yeniden gidiyordu; artık önce boş sayfaya geçiyor. |
+| Görülen, düzeltilmeyen | Kesirli saniyeli olaylarda Olay grubu izindeki saat etiketleri (10:00:00.005000) yan yana binişiyor; bulgu başlığında 10.000 yerine "10000" yazıyor (FailedLoginBurst'ün K-113 biçimi de böyle). İkisi de bu adımın kapsamı dışında bırakıldı. |
+| Değişen eski test | test_api_browse settings (iki anahtar). |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy (ui_check `--strict`), ui_check temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

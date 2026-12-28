@@ -306,6 +306,8 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "file_change_window_seconds": 60,
         "escalation_min_sources": 3,
         "escalation_window_seconds": 300,
+        "web_error_threshold": 30,
+        "web_error_window_seconds": 60,
     }
     assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10}
     assert [p["name"] for p in body["plugins"]] == [

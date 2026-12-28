@@ -92,6 +92,8 @@ class BrowseService:
                 "file_change_window_seconds": analysis.file_change_window_seconds,
                 "escalation_min_sources": analysis.escalation_min_sources,
                 "escalation_window_seconds": analysis.escalation_window_seconds,
+                "web_error_threshold": analysis.web_error_threshold,
+                "web_error_window_seconds": analysis.web_error_window_seconds,
             },
             "limits": {
                 "max_upload_mb": server.max_upload_mb,

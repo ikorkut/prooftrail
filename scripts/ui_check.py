@@ -23,7 +23,13 @@ and the real application with its Guard) are started in this process.
    and 390x844: the 20-event trail must not make the page wider than the window. With
    ``--shots DIR`` the 1280x585 views are saved there as PNG.
 
-Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH] [--shots DIR]
+6. Large finding (K-128). T-63, generated here and never stored: 10.000 web_error in one
+   finding. Olay grubu shows at most 12 trail events, no page is wider than the window, and
+   the opening time of Olay grubu, Bulgular and Raporlar is printed (median of 3).
+   ``--time FILE`` measures the same three pages for another CSV (for example a converted
+   AIT-ADS part), without any check.
+
+Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH] [--shots DIR] [--time FILE]
 Exit code 0 when every check passes.
 """
 
@@ -38,6 +44,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -183,7 +190,7 @@ class Browser:
         )
         return result["result"].get("value")
 
-    def open(self, url: str, width: int, height: int, ready: str) -> bool:
+    def open(self, url: str, width: int, height: int, ready: str, poll: float = 0.1) -> bool:
         self.call(
             "Emulation.setDeviceMetricsOverride",
             {"width": width, "height": height, "deviceScaleFactor": 1, "mobile": width < 600},
@@ -194,8 +201,16 @@ class Browser:
         while time.monotonic() < deadline:
             if self.evaluate(f"document.readyState === 'complete' && !!({ready})"):
                 return True
-            time.sleep(0.1)
+            time.sleep(poll)
         return False
+
+    def seconds_to_open(self, url: str, ready: str) -> float | None:
+        """Navigation to drawn page, polled every 10 ms (about that resolution)."""
+        self.open("about:blank", 1280, 585, "true")  # no earlier document to read from
+        start = time.monotonic()
+        if not self.open(url, 1280, 585, ready, poll=0.01):
+            return None
+        return time.monotonic() - start
 
     def screenshot(self, path: Path) -> None:
         data = self.call("Page.captureScreenshot", {"format": "png"}, page=True)["data"]
@@ -276,11 +291,41 @@ def upload(name: str, data: bytes) -> str:
     raise SystemExit("analysis did not finish")
 
 
+TIMED_PAGES = (
+    ("olay-grubu", "/olay-grubu?job={job}&no=1", "document.querySelector('.trail-events')"),
+    ("bulgular", "/bulgular?job={job}", "document.querySelector('.finding-item')"),
+    ("raporlar", "/raporlar?job={job}", "document.querySelector('.report-score')"),
+)
+
+
+def opening_times(browser: Browser, job: str) -> dict[str, float | None]:
+    """Median of three openings per page, in seconds (None if a page never drew)."""
+    result: dict[str, float | None] = {}
+    for name, address, ready in TIMED_PAGES:
+        runs = [browser.seconds_to_open(BASE + address.format(job=job), ready) for _ in range(3)]
+        print(f"      {name}: runs {[None if r is None else round(r, 3) for r in runs]}")
+        done = sorted(r for r in runs if r is not None)
+        result[name] = done[1] if len(done) == 3 else None
+    return result
+
+
+def t63_csv() -> bytes:
+    """T-63 (K-128): 10.000 web_error for u1 on LAB-01, 5 ms apart."""
+    start = datetime(2026, 1, 1, 10, tzinfo=UTC)
+    rows = "".join(
+        f"W{k:05d},{(start + timedelta(milliseconds=5 * k)).strftime('%Y-%m-%dT%H:%M:%S.%fZ')},"
+        "web,LAB-01,web_error,2,u1\n"
+        for k in range(10_000)
+    )
+    return ("event_id,timestamp,source,asset_id,event_type,severity,actor\n" + rows).encode()
+
+
 def main() -> int:
     args = sys.argv[1:]
     chromium = args[args.index("--chromium") + 1] if "--chromium" in args else None
     chromium = chromium or shutil.which("chromium") or shutil.which("google-chrome")
     shots = Path(args[args.index("--shots") + 1]) if "--shots" in args else None
+    timed = Path(args[args.index("--time") + 1]) if "--time" in args else None
     if chromium is None:
         print("chromium not found")
         return 2
@@ -405,13 +450,23 @@ def main() -> int:
                 ("t59", "t59_source_escalation.csv", "81,00", "120 sn içinde auth → app → file"),
                 ("t60", "t60_escalation_to_critical.csv", "88,00", "sn içinde auth → app → file"),
                 ("t61", "t61_escalation_and_mass_change.csv", "90,49", "dosya değişikliği"),
+                ("t62", "t62_thirty_web_errors.csv", "67,50", "60 sn içinde 30 web hatası."),
+                ("t63", "t63_ten_thousand_web_errors.csv", "67,50", "web hatası"),
             )
             browser = Browser(chromium, folder / "chromium-cdp")
             try:
                 for test, file, score, text in new_plugins:
-                    job = upload(file, (inputs / file).read_bytes())
+                    data = t63_csv() if test == "t63" else (inputs / file).read_bytes()
+                    job = upload(file, data)
                     for name, address, ready, expect in (
-                        ("genel-bakis", "/", "document.querySelector('.incident-list')", score),
+                        # a medium group is not among the top groups of earlier files; the
+                        # recent analyses list shows its file name instead
+                        (
+                            "genel-bakis",
+                            "/",
+                            "document.querySelector('.incident-list')",
+                            file if test in ("t62", "t63") else score,
+                        ),
                         (
                             "olay-grubu",
                             f"/olay-grubu?job={job}&no=1",
@@ -456,7 +511,8 @@ def main() -> int:
                                 )
                                 browser.evaluate("document.getElementById('tab-analysis').click()")
                                 why = browser.evaluate("document.getElementById('layer').innerText")
-                                reason = "Sıra sinyali:" if test != "t58" else "En yoğun pencerede"
+                                frequency = test in ("t58", "t62", "t63")
+                                reason = "En yoğun pencerede" if frequency else "Sıra sinyali:"
                                 check(f"{label}: Analiz names the score's source", reason in why)
                             if test == "t61" and name == "olay-grubu":
                                 # control: the check must see a page that is too wide
@@ -485,6 +541,31 @@ def main() -> int:
                     )
                     if shots is not None and width == 1280:
                         browser.screenshot(shots / "ayarlar-1280x585.png")
+                # 6. the 10.000-evidence finding: bounded trail, opening times
+                big = upload("t63_ten_thousand_web_errors.csv", t63_csv())
+                browser.open(f"{BASE}/olay-grubu?job={big}&no=1", 1280, 585, TIMED_PAGES[0][2])
+                shown_events = browser.evaluate(
+                    "document.querySelectorAll('.trail-events .ev:not(.ev-hidden)').length"
+                )
+                check(
+                    f"t63 olay-grubu: at most 12 trail events ({shown_events})", shown_events <= 12
+                )
+                browser.open(f"{BASE}/raporlar?job={big}", 1280, 585, TIMED_PAGES[2][2])
+                shown = browser.evaluate("document.body.innerText")
+                check("t63 raporlar: report preview drawn with 67,50", "67,50" in shown)
+                doc, body, view = json.loads(browser.evaluate(OVERFLOW))
+                check(
+                    f"t63 raporlar: not wider than the window ({doc}/{body} <= {view})",
+                    max(doc, body) <= view,
+                )
+                for name, seconds in opening_times(browser, big).items():
+                    check(
+                        f"t63 {name}: drawn (opening {seconds} s, median of 3)", seconds is not None
+                    )
+                if timed is not None:
+                    other = upload(timed.name, timed.read_bytes())
+                    for name, seconds in opening_times(browser, other).items():
+                        print(f"      time {timed.name} {name}: {seconds} s (median of 3)")
             finally:
                 browser.close()
         finally:

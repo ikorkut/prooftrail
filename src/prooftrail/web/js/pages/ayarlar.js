@@ -36,6 +36,8 @@ export function render(root) {
               ["fileWindow", t("settings.seconds", { n: integer(s.analysis.file_change_window_seconds) })],
               ["escalationSources", t("settings.sourcesValue", { n: integer(s.analysis.escalation_min_sources) })],
               ["escalationWindow", t("settings.seconds", { n: integer(s.analysis.escalation_window_seconds) })],
+              ["webErrorThreshold", t("settings.webErrorsValue", { n: integer(s.analysis.web_error_threshold) })],
+              ["webErrorWindow", t("settings.seconds", { n: integer(s.analysis.web_error_window_seconds) })],
               ["upload", t("settings.megabytes", { n: integer(s.limits.max_upload_mb) })],
               ["queue", integer(s.limits.max_queued_jobs)],
             ]),
