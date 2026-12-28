@@ -1,0 +1,82 @@
+{
+  "test": "T-60",
+  "title": "Severity 4 ile biten tırmanma ve CriticalSeverity",
+  "decisions": [
+    "K-125",
+    "K-31"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t60_escalation_to_critical.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 3,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "T",
+                "plugin": "SourceEscalation",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E03"
+                ],
+                "context": []
+              },
+              {
+                "label": "K",
+                "plugin": "CriticalSeverity",
+                "signal": {
+                  "type": "none",
+                  "n": null
+                },
+                "contributing": [
+                  "E03"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [
+              {
+                "a": "T",
+                "b": "K",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "E03"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "T",
+                  "K"
+                ],
+                "score": "88.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

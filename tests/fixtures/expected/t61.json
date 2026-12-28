@@ -1,0 +1,102 @@
+{
+  "test": "T-61",
+  "title": "Tırmanma ve toplu dosya değişikliği aynı grupta",
+  "decisions": [
+    "K-124",
+    "K-125"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t61_escalation_and_mass_change.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 22,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "T",
+                "plugin": "SourceEscalation",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "F01"
+                ],
+                "context": []
+              },
+              {
+                "label": "M",
+                "plugin": "MassFileChange",
+                "signal": {
+                  "type": "frequency",
+                  "n": 20
+                },
+                "contributing": [
+                  "F01",
+                  "F02",
+                  "F03",
+                  "F04",
+                  "F05",
+                  "F06",
+                  "F07",
+                  "F08",
+                  "F09",
+                  "F10",
+                  "F11",
+                  "F12",
+                  "F13",
+                  "F14",
+                  "F15",
+                  "F16",
+                  "F17",
+                  "F18",
+                  "F19",
+                  "F20"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [
+              {
+                "a": "T",
+                "b": "M",
+                "type": "shared_evidence",
+                "merges": true,
+                "shared_event_ids": [
+                  "F01"
+                ]
+              }
+            ],
+            "incidents": [
+              {
+                "findings": [
+                  "T",
+                  "M"
+                ],
+                "score": "90.49"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

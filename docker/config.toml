@@ -27,4 +27,5 @@ enabled = [
   "prooftrail.plugins.critical_severity:CriticalSeverity",
   "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
   "prooftrail.plugins.mass_file_change:MassFileChange",
+  "prooftrail.plugins.source_escalation:SourceEscalation",
 ]

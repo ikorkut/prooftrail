@@ -44,7 +44,7 @@ SESSION_2 = (
     + [f"T-{n:02d}" for n in range(38, 47)]
     + ["T-50", "T-51", "T-52"]
     + ["T-55"]  # 4. oturum, K-123: the result depends only on the file and the settings
-    + ["T-58"]  # 4. oturum, K-124: MassFileChange
+    + ["T-58", "T-59", "T-60", "T-61"]  # 4. oturum, K-124, K-125: two new plugins
 )
 
 

@@ -1,0 +1,58 @@
+{
+  "test": "T-59",
+  "title": "Kaynaklar arası tırmanma 1 → 2 → 3; araya giren olay; AUTH/auth tek kaynak",
+  "decisions": [
+    "K-125"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t59_source_escalation.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 7,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "T",
+                "plugin": "SourceEscalation",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "E01",
+                  "E02",
+                  "E04"
+                ],
+                "context": []
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "T"
+                ],
+                "score": "81.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

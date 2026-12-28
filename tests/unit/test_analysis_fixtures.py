@@ -72,3 +72,25 @@ def test_t29_level_bounds() -> None:
     (case,) = load_expected(FIXTURES / "expected/t29.json")["cases"]
     for item in case["levels"]:
         assert level_for(Decimal(item["score"])).value == item["level"]
+
+
+@pytest.mark.parametrize(
+    ("test", "scores"),
+    [
+        ("t58", {"MassFileChange": "76.22"}),
+        ("t59", {"SourceEscalation": "81.00"}),
+        ("t60", {"CriticalSeverity": "70.00", "SourceEscalation": "88.00"}),
+        ("t61", {"MassFileChange": "76.22", "SourceEscalation": "81.00"}),
+    ],
+)
+def test_new_plugins_standalone_scores(test: str, scores: dict[str, str]) -> None:
+    """K-31 for T-58…T-61: each finding's own score (REQUIREMENTS §7)."""
+    case = load_expected(FIXTURES / f"expected/{test}.json")["cases"][0]
+    ((_, result),) = list(ingest_uploads(case))
+    findings = run_analysis(result.events, PLUGINS, SETTINGS.analysis)
+    correlation = correlate(result.events, findings, LIMIT)
+    risk = assess(result.events, correlation)
+    own = {
+        f.plugin_name: s for f, s in zip(correlation.findings, risk.standalone_scores, strict=True)
+    }
+    assert own == {name: Decimal(score) for name, score in scores.items()}

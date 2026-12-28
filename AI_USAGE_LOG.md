@@ -630,3 +630,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Claude Code'un kendi hatası | Golden dosyaları ilk güncellemede metin olarak okuyup yazdım, CSV'lerin CRLF satır sonları bozuldu (5 test düştü). Geri alıp yalnızca iki değeri bayt düzeyinde değiştirdim. Birim testlerinde de iki veri hatam vardı: yinelenen olay kimliği ve yanlış beklenen n. İkisi de düzeltildi. |
 | Test | pytest (yavaş test hariç) 1099 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 048 — 28 Aralık 2026 · 4. oturum, 3. parça: K-125, 4. adım: SourceEscalation (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Değişiklik | İki yeni dosya. `plugins/latest_by_source.py`: segment ağacı, ayrı ve küçük, ne yaptığı sade dille belgeli ("bu zaman aralığında her kaynağın son olayı hangisi, en çok dört kaynak"). `plugins/source_escalation.py`: K-125'teki seçim (son olaylar −severity, zaman, id sırasıyla; yalnızca kullanılmamış olaylardan en uzun zincir; casefold; severity 0 basamak değil); SEQUENCE, context boş, sürüm 1.0.0. `plugins.enabled`'a bir satır. Çekirdek, korelasyon, risk ve rapor kodu değişmedi. |
+| Yeni testler | `test_source_escalation.py`: temel zincir ve açıklama; serbest kaynak sırası; 300/301 sn; aynı saniye (ve yarım saniye sonrası); iki kaynak, tekrar eden kaynak (t39'un biçimi); `AUTH`/`auth`, raporda özgün yazım; eşit ya da azalan severity; düzey atlama; severity 0 (0 → 1 → 2 bulgu yok, 0 → 1 → 2 → 3 zinciri 1'den başlar, 0 → 2 → 3 yakalanmaz); başka kullanıcı ya da varlık; araya giren olaylar; dört kaynak; proje sahibinin örneği (iki ayrık zincir); "4 aday gerekir" karşı örneği; karışık satır sırası; 1500 küçük rastgele dosyada kaba kuvvetle karşılaştırma ve garanti; son olay başına en çok 112 zincir ve 31 sorgu (hazırlanmış dosyada tam 112 ve 31). `test_latest_by_source.py`: düz bir döngüyle karşılaştırma (olaylar kullanıldıkça), 100.000 olaylık iki kaynaklı dizi. Fixture'lar T-59, T-60, T-61; T-58…T-61 için bulgu puanları (76,22; 81,00; 70,00 ve 88,00; 76,22 ve 81,00). |
+| Değişen testler | Golden t04: `rule_set_version`'a `SourceEscalation@1.0.0`, yeni `config_hash`. `test_fixtures`: T-59…T-61 beklenen dosyalara eklendi. Mevcut fixture'ların bulguları, grupları ve puanları aynı. |
+| Test yakaladı | K-125'teki "Bu bir saldırının doğrulandığı anlamına gelmez" cümlesi K-111'in yasak kelime testine takıldı ("saldırı" olumsuz cümlede de yasak). Anlamı aynı yeni cümle: "Bu, kötü niyetli bir işlemin doğrulandığı anlamına gelmez; …". Belgede de değişti. |
+| Ön ölçüm (yalnızca eklenti, 174.761 olay) | SourceEscalation: (a) 0,17 sn; tek pencerede iki kaynak 2,28 sn; tek pencerede on kaynak (43.690 zincir) 6,34 sn; hepsi dosya değişikliği 0,09 sn. MassFileChange en çok 0,34 sn. Hedef (en çok 10 sn) içinde. İş süresi 6. adımda ölçülecek. |
+| Test | pytest (yavaş test hariç) 1155 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
