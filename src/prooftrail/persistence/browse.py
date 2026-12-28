@@ -20,11 +20,13 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import Connection, Engine, text
 
-from prooftrail.domain import JobStatus, RelationType, SignalType
+from prooftrail.domain import JobStatus, RelationType, SignalType, format_utc, seconds_between
 
 TRAIL_LIMIT = 12  # TASARIM §4.3: a trail shows at most 12 events
 TRAIL_HEAD = TRAIL_LIMIT // 2  # first 6 and last 6; the middle is a count
@@ -36,6 +38,8 @@ CRITICAL_SEVERITY = 4  # TASARIM §4.2: the marker reads severity, not the event
 GROUP_ABOVE = 50  # findings in an incident above which the trail rows are grouped in SQL
 _FINDINGS_OF = "SELECT id FROM finding WHERE incident_id = :i"
 EXCLUDED_SHOWN = 5  # K-123: rows left out named in a group; the full list is in the report
+SAME_ASSET_SECONDS = 86_400  # K-131: other groups on the same asset within 24 h before or after
+SAME_ASSET_SHOWN = 5  # K-131: rows shown; the rest is a count
 
 
 def _evidence_event(job: str) -> str:
@@ -323,7 +327,57 @@ class Browse:
                 ),
                 "proximity": self._proximity(c, row.id),
                 "excluded": self._excluded(c, job_id, row.actor, row.asset_id),
+                "same_asset": self._same_asset(c, job_id, row),
             }
+
+    def _same_asset(self, c: Connection, job_id: str, row: Any) -> dict[str, Any]:
+        """K-131 (proje sahibinin kararı): groups of the same analysis on the same asset with
+        another actor, at most 24 h before or after this group (the gap between the two time
+        ranges; overlapping ranges have gap 0, both ends included). Shown only: no score,
+        group or report changes, and no claim that they are related.
+
+        Order: smallest gap, then incident number; at most ``SAME_ASSET_SHOWN`` rows."""
+        first, last = datetime.fromisoformat(row.first_ts), datetime.fromisoformat(row.last_ts)
+        span = timedelta(seconds=SAME_ASSET_SECONDS)
+        rows = c.execute(
+            text(
+                "SELECT i.id, i.incident_no, i.actor, i.asset_id, i.first_ts, i.last_ts, "
+                "i.event_count, i.score, i.level FROM incident i "
+                "WHERE i.job_id = :j AND i.asset_id = :s AND i.actor <> :a "
+                "AND i.first_ts <= :upper AND i.last_ts >= :lower"
+            ),
+            {
+                "j": job_id,
+                "s": row.asset_id,
+                "a": row.actor,
+                "upper": format_utc(last + span),
+                "lower": format_utc(first - span),
+            },
+        ).all()
+        near: list[tuple[Any, str, Any]] = []
+        for other in rows:
+            o_first = datetime.fromisoformat(other.first_ts)
+            o_last = datetime.fromisoformat(other.last_ts)
+            if o_last < first:
+                near.append((seconds_between(o_last, first), "before", other))
+            elif o_first > last:
+                near.append((seconds_between(last, o_first), "after", other))
+            else:
+                near.append((Decimal(0), "overlap", other))
+        near.sort(key=lambda item: (item[0], item[2].incident_no))
+        items = []
+        for gap, side, other in near[:SAME_ASSET_SHOWN]:
+            headline, _ = self._headline(c, other.id)
+            items.append(
+                {
+                    "incident_no": other.incident_no,
+                    **_incident_fields(other),
+                    "headline": headline,
+                    "side": side,
+                    "gap_seconds": str(gap),
+                }
+            )
+        return {"items": items, "total": len(near)}
 
     def _excluded(self, c: Connection, job_id: str, actor: str, asset_id: str) -> dict[str, Any]:
         """K-123 (3-A, proje sahibinin kararı): rows left out of the analysis (in-file

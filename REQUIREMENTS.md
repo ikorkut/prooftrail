@@ -167,6 +167,9 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   (`service_accounts`, birebir) başarılı `privilege_change` olayları için aynı aktör ve varlıkta
   tek bulgu üretir (pencere ve sinyal yok; puan yalnızca severity'den). Bakım betiği ve dağıtım
   aracı da olabileceğini raporda söyler.
+- **FR-37** **Aynı makinede başka gruplar (K-131):** Olay grubu sayfası aynı analizde, aynı
+  varlıkta, 24 saat öncesi ve sonrası içindeki farklı aktörlü grupları gösterir (en çok 5 satır,
+  fazlası sayıyla) ve bunun bir ilişki kanıtı olmadığını yazar. Puan, grup ve rapor değişmez.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir. Korelasyonun süre sınırı (300 sn) ayrı bir ayardır:
   `correlation_window_seconds` (K-84).
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
@@ -332,6 +335,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-63 | Test sırasında üretilir, depoya girmez: u1 LAB-01'de 10.000 `web_error`, severity 2, 0,005 sn arayla | 1 incident, 1 bulgu (WebErrorBurst), contributing 10.000 olay; S 0,5, F ≈ 1 → 67,50, orta. Olay grubu izinde en çok 12 olay; sayfa 1280x585 ve 390x844'te taşmaz; rapor bütün kanıtları yazar (K-128) |
 | T-64 | (a) 192.0.2.7 LAB-01'de iki `scan_detected` (severity 3 ve 2, 5 sn arayla) ve bir başka tür (severity 3); (b) LAB-01'de 32 saat arayla iki, LAB-02'de bir `scan_detected` (severity 2) | (a) 1 incident, 1 bulgu (ScanAlert, NONE, contributing S01 ve S02; öteki olay kanıt değil), S 0,75 → 52,50, orta. (b) 2 bulgu: LAB-01'de iki olay tek bulgu (pencere yok), LAB-02'de bir; ikisi de 35,00. Mevcut bütün fixture beklentileri değişmez (K-129) |
 | T-65 | LAB-01'de `privilege_change` (severity 1): P01 www-data, P02 jhall; P03 www-data `login_success`; P04 `WWW-DATA` `privilege_change` | 1 incident, 1 bulgu (ServiceAccountPrivilege, NONE, contributing yalnızca P01): insan hesabı, başka tür ve büyük harfli ad bulgu değil. S 0,25 → 17,50, düşük. Mevcut bütün fixture beklentileri değişmez (K-130) |
+| T-66 | LAB-01'de 11 severity 4 olay, her biri ayrı grup: u1 10:00 (temel), u9 10:00, u5–u8 10:30–10:33, u2 09:20, u3 ertesi gün 10:00 (tam 24 sa), u4 ertesi gün 10:00:01, u1 11:00; u1 LAB-02'de 10:00 | Temel grupta 7 komşu: gösterilen u9 (aynı zaman aralığında), u5, u6, u7, u8 (30–33 dk sonra), "2 grup daha" (u2 ve tam 24 saatteki u3). u4 (24 sa 1 sn), u1'in kendi öteki grubu ve LAB-02 listelenmez. LAB-02'deki grupta bölüm yok. Puanlar 70,00, 11 grup; rapor değişmez. 1280x585 ve 390x844'te taşmaz (K-131) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
@@ -383,6 +387,9 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
   açılış kilidi yüzünden açılmaz (K-21, K-62). *v0.3'teki not: ikinci kopya ilkinin işlerini
   INTERRUPTED yapabilir ve geçici dosyalarını silebilirdi; kilitle giderildi.*
 - Açılış kilidi `fcntl` kullanır; Windows'ta yalnızca Docker ile çalıştırma desteklenir (K-62).
+- "Aynı makinede başka gruplar" listesi bir ilişki iddiası değildir. Ortak kullanılan bir
+  sunucuda ilgisiz kullanıcıların grupları da listelenir; 24 saatlik sınır ve 5 satır sabittir,
+  ayardan değişmez (K-131).
 - İlişki nedensellik iddiası değildir. Zamanca yakın ama kanıtla bağlanamayan bulgular ayrı
   incident kalır; bu, gerçekte ilişkili iki davranışın ayrı görünmesine yol açabilir (K-58).
 - Süre sınırı (10 MB / 30 sn) yoğun `login_failed` verisinin (a) 3 ölçümünün ortancasına

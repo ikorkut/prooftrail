@@ -1,0 +1,12 @@
+event_id,timestamp,source,asset_id,event_type,severity,actor
+C01,2026-01-01T10:00:00Z,auth,LAB-01,login_success,4,u1
+C02,2026-01-01T09:20:00Z,auth,LAB-01,login_success,4,u2
+C03,2026-01-02T10:00:00Z,auth,LAB-01,login_success,4,u3
+C04,2026-01-02T10:00:01Z,auth,LAB-01,login_success,4,u4
+C05,2026-01-01T10:00:00Z,auth,LAB-02,login_success,4,u1
+C06,2026-01-01T11:00:00Z,auth,LAB-01,login_success,4,u1
+C07,2026-01-01T10:30:00Z,auth,LAB-01,login_success,4,u5
+C08,2026-01-01T10:31:00Z,auth,LAB-01,login_success,4,u6
+C09,2026-01-01T10:32:00Z,auth,LAB-01,login_success,4,u7
+C10,2026-01-01T10:33:00Z,auth,LAB-01,login_success,4,u8
+C11,2026-01-01T10:00:00Z,auth,LAB-01,login_success,4,u9

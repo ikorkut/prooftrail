@@ -497,3 +497,41 @@ def test_list_row_notes_a_severity_4_event_the_headline_does_not_carry(api: Api)
     assert rows[(guide, 1)]["critical_not_in_headline"] is False
     # the headline is the critical finding itself: nothing to add
     assert rows[(critical_only, 1)]["critical_not_in_headline"] is False
+
+
+T66 = FIXTURES / "inputs/t66_same_asset.csv"
+
+
+def test_t66_other_groups_on_the_same_asset(api: Api) -> None:
+    """K-131: same analysis, same asset, another actor, gap <= 24 h (ends included); smallest
+    gap first, at most five rows, the rest counted. Shown only."""
+    job = analysed(api, T66)
+    listed = get(api, f"incidents?job_id={job}&limit=50")["incidents"]
+    numbers = {(i["actor"], i["asset_id"], i["first_ts"][:16]): i["incident_no"] for i in listed}
+    base = numbers[("u1", "LAB-01", "2026-01-01T10:00")]
+    near = get(api, f"analyses/{job}/incidents/{base}")["same_asset"]
+    shown = [(o["actor"], o["side"], o["gap_seconds"]) for o in near["items"]]
+    assert shown == [
+        ("u9", "overlap", "0"),
+        ("u5", "after", "1800"),
+        ("u6", "after", "1860"),
+        ("u7", "after", "1920"),
+        ("u8", "after", "1980"),
+    ]
+    assert near["total"] == 7  # u2 (2400 s before) and u3 (exactly 24 h after) not shown
+    first = near["items"][0]
+    assert first["incident_no"] == numbers[("u9", "LAB-01", "2026-01-01T10:00")]
+    assert first["headline"] and first["score"] == "70.00" and first["level"] == "high"
+    # u4 (24 h + 1 s), u1 on LAB-02 and u1's other group on LAB-01 are never listed
+    u3 = get(api, f"analyses/{job}/incidents/{numbers[('u3', 'LAB-01', '2026-01-02T10:00')]}")
+    others = [(o["actor"], o["side"], o["gap_seconds"]) for o in u3["same_asset"]["items"]]
+    assert others[0] == ("u4", "after", "1")
+    # u1's two groups are 23 h and exactly 24 h earlier; u2 (24 h 40 min) is not counted
+    assert ("u1", "before", "82800") in others
+    assert u3["same_asset"]["total"] == 8 and "u2" not in [o[0] for o in others]
+    lone = get(api, f"analyses/{job}/incidents/{numbers[('u1', 'LAB-02', '2026-01-01T10:00')]}")
+    assert lone["same_asset"] == {"items": [], "total": 0}
+    # the report and the scores do not know about it
+    report = api.client.get(f"{API}/analyses/{job}/report?format=json")
+    assert report.status_code == 200 and '"same_asset"' not in report.text  # key, not file name
+    assert all(i["score"] == "70.00" for i in listed) and len(listed) == 11

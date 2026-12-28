@@ -1053,3 +1053,20 @@ Ayrıca bir okuma hatasını düzelttik. Wazuh `www-data:jhall` satırını ilk 
 "www" ve "data:jhall" diye okuyordu. Linux kullanıcı adında tire olabilir ama iki nokta
 olamaz; artık satırı iki noktadan bölüyoruz. Başarısız `su` ve `sudo` satırları ("sudoers'ta
 yok", "yanlış şifre") artık yetki değişimi sayılmıyor.
+
+### Aynı makinede başka gruplar (K-131) (28 Aralık 2026)
+
+ProofTrail olayları kişi ve makine çiftine göre gruplar: aynı kişi, aynı makine. Ama bir
+saldırıda farklı adımlar farklı kimliklerle görünebilir. Örneğin bir web taraması bir IP
+adresinden gelir, birkaç dakika sonra aynı makinede `www-data` hesabı kullanıcı değiştirir.
+Bunlar iki ayrı gruptur.
+
+Olay grubu sayfasında artık "Aynı makinede başka gruplar" bölümü var. Aynı analizde, aynı
+makinede, 24 saat öncesine ve sonrasına kadar görülen, başka bir kişiye ait grupları listeliyor.
+En yakın beş grup gösteriliyor, fazlası sayıyla yazıyor. Her satırda saat, kişi, başlık, puan
+ve aradaki süre var.
+
+Bu bir bağlantı iddiası değil. Sayfa bunu açıkça yazıyor: "Bağlantılı olduğu kanıtlanmış
+değildir, yalnızca aynı makinede görülmüştür." Bir posta sunucusunda birbirini tanımayan
+yüzlerce kullanıcı olabilir. Bu yüzden grupları birleştirmiyoruz ve puanları değiştirmiyoruz;
+yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.

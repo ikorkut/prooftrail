@@ -232,7 +232,7 @@ function draw(main, detail, settings) {
   );
 
   // K-123 (karar 3-A): bu grubun aktörü ve varlığıyla eşleşen, analize girmemiş satırlar.
-  append(main, [meta, head, groupNotice(detail.excluded), trailSection, layers]);
+  append(main, [meta, head, groupNotice(detail.excluded), trailSection, layers, sameAsset(detail)]);
 
   function pick(key) {
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", options[i][0] === key ? "true" : "false"));
@@ -417,6 +417,57 @@ function analysis(components) {
     ),
     h("p", { class: "layer-note" }, t("incident.notProbability")),
   ];
+}
+
+// K-131: aynı analizde, aynı makinede, 24 saat içindeki başka actor'lu gruplar. Yalnızca
+// gösterilir; puan, grup ve rapor değişmez. Sıra ve sayılar API'den gelir.
+function sameAsset(detail) {
+  const { items, total } = detail.same_asset;
+  if (!total) return null;
+  const sameDay = items.every((o) => o.first_ts.slice(0, 10) === detail.incident.first_ts.slice(0, 10));
+  const rows = items.map((o) =>
+    h(
+      "a",
+      {
+        class: "near-row",
+        href: `/olay-grubu?job=${encodeURIComponent(detail.job.job_id)}&no=${o.incident_no}`,
+        "data-level": o.level,
+      },
+      h("span", { class: "near-time" }, sameDay ? utcTime(o.first_ts) : utcDateTime(o.first_ts)),
+      h(
+        "span",
+        { class: "near-text" },
+        h("span", { class: "near-title" }, o.headline),
+        h("span", { class: "near-meta" }, `${o.actor} · ${t("incident.title", { n: o.incident_no })}`),
+      ),
+      h("span", { class: "near-gap" }, gapText(o.side, o.gap_seconds)),
+      h("span", { class: "near-score" }, score(o.score)),
+    ),
+  );
+  const more = total > items.length ? h("p", { class: "near-more" }, t("incident.nearMore", { n: integer(total - items.length) })) : null;
+  return h(
+    "section",
+    { class: "near", "aria-labelledby": "near-title" },
+    h("h2", { id: "near-title" }, t("incident.nearTitle")),
+    h("p", { class: "near-note" }, t("incident.nearNote")),
+    h("div", { class: "near-list" }, rows),
+    more,
+  );
+}
+
+/** "2340" ve "before" -> "39 dk önce"; saniye aşağı yuvarlanır (yalnızca gösterim). */
+function gapText(side, seconds) {
+  if (side === "overlap") return t("incident.nearOverlap");
+  const whole = Math.floor(Number(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const span =
+    whole < 60
+      ? t("incident.nearSeconds", { n: whole })
+      : hours === 0
+        ? t("incident.nearMinutes", { n: minutes })
+        : t("incident.nearHours", { h: hours, m: minutes });
+  return t(side === "before" ? "incident.nearBefore" : "incident.nearAfter", { span });
 }
 
 function evidence(detail) {

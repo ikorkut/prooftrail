@@ -799,3 +799,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | pytest (yavaş test hariç, 1315), ruff, ruff format, mypy, ui_check (288 denetim) temiz. |
 | Ortam | Proje sahibi aynı projede açık kalan ikinci bir Claude Code oturumunu kapattı. git status ve son commit'lerde Claude Code'un yapmadığı değişiklik yok. Bundan sonra ağır işler tek tek çalışıyor, /tmp'deki kendi pytest ve Chromium kalıntıları temizlendi. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 061 — 28 Aralık 2026 · 4. oturum, 6. parça, ekleme 3: aynı makinede başka gruplar (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Araştırmadaki (A) seçeneği: yalnızca okuma katmanı ve arayüz. Olay grubu sayfasında aynı analiz, aynı asset, ±24 saat, farklı actor; saat, actor, başlık, puan, zaman farkı; en çok 5 satır; "kanıtlanmış değildir" notu; puan, grup ve rapor değişmez; mevcut tasarım dili, sade. |
+| Karar | K-131 (proje sahibinin kararı), FR-37, T-66, §8'de sınır. |
+| Kod | `persistence/browse.py`: `_same_asset` (bir sorgu, zaman aralıkları arası boşluk Python'da tam saniyeyle, `before` / `after` / `overlap`), `same_asset` alanı. `olay-grubu.js`: bölüm ve süre metni; `sozluk.js` metinleri; `app.css`'te `.near` satırları (mevcut renk ve yazı tipleri; 600 piksel altında iki sütun). Veritabanı şeması, korelasyon, risk ve rapor değişmedi. |
+| Testler | test_api_browse T-66: sıra, 5 satır ve toplam 7, tam 24 saat dahil, 24 saat 1 sn hariç, aynı actor ve başka asset hariç, komşusu olmayan grupta boş liste, raporda `same_asset` anahtarı yok, puanlar değişmez. ui_check bölüm 7: iki pencere boyutu, "2 grup daha", not, süre metinleri, taşma yok, komşusu olmayan grupta bölüm yok, 1280x585 görüntüsü. |
+| Claude Code'un hatası | Test ilk yazıldığında rapor metninde "same_asset" aradı; dosya adı (`t66_same_asset.csv`) raporda geçtiği için yanlış alarm verdi. Test artık JSON anahtarını (`"same_asset"`) arıyor. |
+| Sonuç | Mevcut fixture'ların bulgu ve puanları değişmedi; golden rapor değişmedi. |
+| Test | pytest (yavaş test hariç, 1317), ruff, ruff format, mypy, ui_check (301 denetim) temiz; her biri ayrı ayrı çalıştırıldı, geçici dosyalar `data/external/tmp` altında. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

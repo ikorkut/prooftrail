@@ -30,6 +30,10 @@ and the real application with its Guard) are started in this process.
    ``--time FILE`` measures the same three pages for another CSV (for example a converted
    AIT-ADS part), without any check.
 
+7. Other groups on the same asset (K-131). T-66: in Olay grubu five rows, "2 grup daha", the
+   not-proven note and gap texts, no page wider than the window at both sizes; a group with no
+   neighbour has no section. With ``--shots`` the section is saved at 1280x585.
+
 Usage: .venv/bin/python scripts/ui_check.py [--chromium PATH] [--shots DIR] [--time FILE]
 Exit code 0 when every check passes.
 """
@@ -310,6 +314,26 @@ def opening_times(browser: Browser, job: str) -> dict[str, float | None]:
     return result
 
 
+LEAK_WORDS = ("null", "undefined", "NaN", "[object")
+
+
+def incident_list(job: str) -> list[dict[str, Any]]:
+    url = f"{BASE}/api/v1/incidents?job_id={job}&limit=50"
+    with urllib.request.urlopen(url, timeout=30) as response:
+        items: list[dict[str, Any]] = json.load(response)["incidents"]
+    return items
+
+
+def number_of(listed: list[dict[str, Any]], actor: str, asset: str) -> int:
+    """T-66: the group of ``actor`` on ``asset`` that starts at 2026-01-01 10:00."""
+    return next(
+        int(i["incident_no"])
+        for i in listed
+        if (i["actor"], i["asset_id"]) == (actor, asset)
+        and i["first_ts"].startswith("2026-01-01T10:00")
+    )
+
+
 def t63_csv() -> bytes:
     """T-63 (K-128): 10.000 web_error for u1 on LAB-01, 5 ms apart."""
     start = datetime(2026, 1, 1, 10, tzinfo=UTC)
@@ -556,6 +580,52 @@ def main() -> int:
                     )
                     if shots is not None and width == 1280:
                         browser.screenshot(shots / "ayarlar-1280x585.png")
+                # 7. other groups on the same asset (K-131): five rows, the rest counted, the note
+                near_job = upload(
+                    "t66_same_asset.csv", (inputs / "t66_same_asset.csv").read_bytes()
+                )
+                listed = incident_list(near_job)
+                base_no = number_of(listed, "u1", "LAB-01")
+                for width, height in ((1280, 585), (390, 844)):
+                    browser.open(
+                        f"{BASE}/olay-grubu?job={near_job}&no={base_no}",
+                        width,
+                        height,
+                        "document.querySelector('.near')",
+                    )
+                    rows = browser.evaluate("document.querySelectorAll('.near-row').length")
+                    text = browser.evaluate("document.querySelector('.near').innerText")
+                    label = f"t66 olay-grubu {width}x{height}"
+                    check(f"{label}: five rows, the rest counted ({rows})", rows == 5)
+                    check(f"{label}: '2 grup daha'", "2 grup daha" in text)
+                    check(f"{label}: the not-proven note", "kanıtlanmış değildir" in text)
+                    check(
+                        f"{label}: gaps as text",
+                        "30 dk sonra" in text and "aynı zaman aralığında" in text,
+                    )
+                    check(f"{label}: no leaks", not any(w in text for w in LEAK_WORDS))
+                    doc, body, view = json.loads(browser.evaluate(OVERFLOW))
+                    check(
+                        f"{label}: not wider than the window ({doc}/{body} <= {view})",
+                        max(doc, body) <= view,
+                    )
+                    if shots is not None and width == 1280:
+                        browser.evaluate(
+                            "document.querySelector('.near').scrollIntoView({block: 'start'})"
+                        )
+                        time.sleep(0.3)
+                        browser.screenshot(shots / "t66-olay-grubu-near-1280x585.png")
+                lone_no = number_of(listed, "u1", "LAB-02")
+                browser.open(
+                    f"{BASE}/olay-grubu?job={near_job}&no={lone_no}",
+                    1280,
+                    585,
+                    "document.querySelector('.layers')",
+                )
+                check(
+                    "t66 olay-grubu: no section when no other group is near",
+                    not browser.evaluate("!!document.querySelector('.near')"),
+                )
                 # 6. the 10.000-evidence finding: bounded trail, opening times
                 big = upload("t63_ten_thousand_web_errors.csv", t63_csv())
                 browser.open(f"{BASE}/olay-grubu?job={big}&no=1", 1280, 585, TIMED_PAGES[0][2])
