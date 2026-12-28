@@ -852,3 +852,19 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Claude Code'un hataları | Testte iki kendi hatası: pencere sınırını yanlış hesapladı (10:16 ile 10:45 değmez) ve su kaydına seviye 5 verdi (gerçekte 3). Testler düzeltildi; betik değişmedi. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy temiz; ui_check son rötuş commit'inde (6ca8b65) temizdi, arayüz değişmedi. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. Kimliği bir sonraki commit'te `docs/dis_veri.md`'ye yazılıyor. |
+
+## Kayıt 065 — 28 Aralık 2026 · 4. oturum, 6. parça: son sınav (fox, harrison, wardbeck) (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Dondurulmuş yöntemle son sınav: her senaryo bir kez, tek tek; aşama tablosu, sakin günlerde kural başına grup, tahminle fark, elle okuma; "neyi kanıtlar, neyi kanıtlamaz"; "Sıradaki geliştirmeler"e üç madde. Sonuca göre hiçbir şey değişmeyecek; hata çıkarsa durulacak. |
+| Sıra | Dondurma `753404b` → tahminler `00369c1` (fox), `588f5cc` (harrison), `191bdac` (wardbeck) → ölçüm. Etiket satırları ve dosyalar ancak bundan sonra açıldı. Ölçümden önce iki betiğin SHA-256'sı yeniden denetlendi. |
+| Ölçüm | wardbeck 4,0 sn / 49 MB, fox 53,9 sn / 409 MB, harrison 42,3 sn / 435 MB. Her biri `data/external` altına çıkarıldı, ölçüldü ve silindi. Çökme ya da bozuk dönüşüm yok. |
+| Sonuç | Üçünde de 4/10 (service_scans, wpscan, dirb, privilege_escalation); toplam 12/30. Sakin 6 günde (71.946 olay) 0 grup. Tahminlerden yalnızca biri tutmadı: harrison'da ScanAlert 4 grup çıktı, tahmin 6–12'ydi. |
+| Elle okuma | Wazuh dosyaları ikinci kez açıldı, yalnızca okundu (ölçüm tekrarlanmadı). Tarama uyarıları Nmap'in (Suricata ET SCAN Nmap User-Agent, Wazuh 5706). Web hataları wpscan'de WPScan, dirb'de dirb'ün varsayılan User-Agent'ı; service_scans'teki birkaçı Nmap Scripting Engine'den. Yetki kanıtı `su` ile `www-data` → kullanıcı. Kanıtların hepsi doğru aşamaya ait. |
+| Claude Code'un hatası | Okuma betiği ilk çalıştırmada Wazuh'un bileşik 31151 kuralını tarama sanıp listeledi. Bunlar dönüştürücüde zaten tarama sayılmıyor, sonuçlar etkilenmedi; okuma betiği düzeltildi. |
+| Belgeler | `docs/dis_veri.md` (sonuçlar, "Bu sonuç neyi kanıtlar, neyi kanıtlamaz"), ROADMAP.md §7 "Sıradaki geliştirmeler" (yeni bölüm; daha önce böyle bir bölüm yoktu), `docs/aciklamalar.md`. |
+| Kod | Yok. Hiçbir kural, eşik, dönüşüm ya da ölçüm kodu değişmedi. |
+| Test | pytest (yavaş test hariç), ruff, mypy, ui_check sırayla çalıştırıldı. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

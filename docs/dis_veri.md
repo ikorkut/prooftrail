@@ -543,3 +543,152 @@ görülmedi. Ölçüt üçüncü turdakiyle aynı (otomatik ölçüt, sonra elle
 - **Üç senaryo için ortak elle okuma tahmini:** Tarama grupları Nmap'in izidir (Suricata'nın
   Nmap uyarısı, Wazuh 5706). Web hatası grubu dirb ve WPScan'in User-Agent'larını taşır.
   Yetki grubu `su` ile `www-data` hesabından bir kullanıcıya geçiştir.
+
+## Son sınav: sonuçlar (28 Aralık 2026; fox, harrison, wardbeck)
+
+Dondurma commit'i `753404b`'den sonra hiçbir kural, eşik, dönüşüm ya da ölçüm kodu
+değişmedi. Ölçüm başlamadan önce iki betiğin SHA-256'sı yeniden denetlendi; dondurmadakiyle
+aynıydı. Senaryolar tek tek açıldı, `scripts/measure_ait_ads.py` ile birer kez ölçüldü ve
+silindi. Önce wardbeck çalıştırıldı (4,0 sn, 49 MB), sonra fox (53,9 sn, 409 MB), en son
+harrison (42,3 sn, 435 MB). Çökme ya da bozuk dönüşüm olmadı. Dönüşümün sayıları
+tutarlı: Suricata ve Wazuh tarama uyarıları ile `scan_detected` sayısı (31, 14, 13) elle
+okumadaki sayımla aynı.
+
+Elle okuma için Wazuh dosyaları ikinci kez açıldı ve yalnızca okundu. Ölçüm tekrarlanmadı,
+sonuçlar değişmedi.
+
+### Aşamalar (otomatik ölçüt)
+
+| Aşama | fox | harrison | wardbeck | Yakalayan |
+|---|---|---|---|---|
+| network_scans | kaçtı | kaçtı | kaçtı | – |
+| service_scans | yakalandı | yakalandı | yakalandı | ScanAlert (fox ve wardbeck'te WebErrorBurst'ün ilk saniyeleri de) |
+| wpscan | yakalandı | yakalandı | yakalandı | WebErrorBurst |
+| dirb | yakalandı | yakalandı | yakalandı | WebErrorBurst |
+| webshell | kaçtı | kaçtı | kaçtı | – |
+| cracking | kaçtı | kaçtı | kaçtı | – |
+| reverse_shell | kaçtı | kaçtı | kaçtı | – |
+| privilege_escalation | yakalandı | yakalandı | yakalandı | ServiceAccountPrivilege |
+| service_stop | kaçtı | kaçtı | kaçtı | – |
+| dnsteal | kaçtı | kaçtı | kaçtı | – |
+| **Toplam** | 4/10 | 4/10 | 4/10 | toplam 12/30 |
+
+Beş geliştirme senaryosunda sonuç 20/49 idi; burada her senaryoda aynı dört aşama
+yakalandı.
+
+### Elle okuma: kanıt gerçekten o aşamaya mı ait?
+
+Her "yakalandı" için kanıtın ham satırları okundu. Dördü de doğru aşamaya ait:
+
+- **service_scans → ScanAlert.** Tarama uyarılarının hepsi bu aşamanın içinde, başka hiçbir
+  anda tarama uyarısı yok. Uyarılar Suricata'nın "ET SCAN Possible Nmap User-Agent Observed"
+  uyarısı (fox 24, harrison 12, wardbeck 9) ile Wazuh'un 5706 "sshd: insecure connection
+  attempt (scan)" uyarısı (fox 7, harrison 2, wardbeck 4). Bunlar Nmap'in izi.
+  fox ve wardbeck'te WebErrorBurst'ün kanıtı da bu aşamada başlıyor: aşamanın son
+  saniyelerindeki web hataları "Nmap Scripting Engine" User-Agent'ını taşıyor (fox 27,
+  wardbeck 15). Yani o kanıtlar da gerçekten bu aşamaya ait.
+- **wpscan → WebErrorBurst.** Bu aşamadaki web hatalarının neredeyse hepsi "WPScan v3.8.20"
+  User-Agent'ını taşıyor (fox 4.732 / 4.737, harrison 4.810 / 4.815, wardbeck 746 / 747). Hepsi
+  aynı kaynaktan.
+- **dirb → WebErrorBurst.** Web hataları dirb'ün varsayılan User-Agent'ını taşıyor
+  ("Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)"). Okunan 50.000'lik örnekte fox'ta
+  49.919, harrison'da 49.917, wardbeck'te 4.459 satırın 4.452'si bu. Hepsi tek kaynaktan:
+  fox 405.855, harrison 410.576, wardbeck 4.459 satır. harrison'da bu aşamada başka bir
+  adresten 1 web hatası var. O satır, yöntemin actor+makine ayrımı yüzünden bu gruba girmiyor.
+- **privilege_escalation → ServiceAccountPrivilege.** Kanıt her senaryoda tek satır: `su`
+  ile `www-data` hesabından bir kullanıcıya geçiş.
+  - fox: "su[28816]: + /dev/pts/1 www-data:phopkins"
+  - harrison: "su[28321]: + /dev/pts/0 www-data:jward"
+  - wardbeck: "su[28708]: + /dev/pts/1 www-data:blord"
+
+  Ardından gelen `sudo` satırları (COMMAND=list, /bin/ls, /bin/cat …) insan hesabıyla
+  yapıldığı için bulguya girmiyor. Puan 17,50.
+
+### Saldırı pencerelerindeki gruplar
+
+| Senaryo | Pencerede olay | ScanAlert grupları (52,50 / 35,00) | WebErrorBurst | ServiceAccountPrivilege | Aynı makine bağlantısı |
+|---|---|---|---|---|---|
+| fox | 420.672 | 9 (6 / 3) | 1, 67,50, 380.023 kanıt | 1, 17,50 (`www-data`) | var: WebErrorBurst 37 dk önce, tarama grubu 57 dk önce |
+| harrison | 426.986 | 4 (4 / 0) | 1, 67,50, 384.467 kanıt | 1, 17,50 (`www-data`) | var: WebErrorBurst 41 dk önce, tarama grubu 1 sa 20 dk önce |
+| wardbeck | 6.767 | 5 (2 / 3) | 1, 67,50, 4.808 kanıt | 1, 17,50 (`www-data`) | var: WebErrorBurst 43 dk önce, tarama grubu 44 dk önce |
+
+Her senaryoda dirb ile privilege_escalation aynı penceredeydi, bu yüzden ek analiz gerekmedi.
+service_stop ile dnsteal'ın penceresinde hiç grup yok (fox 447 olay, harrison 1.747,
+wardbeck 45).
+
+fox ve harrison'ın saldırı penceresi 10 MB sınırını aşar; wheeler ve wilson'daki gibi
+üründen yüklenemez. Bu ölçüm, ürünün dönüştürücüsü ve analiz çekirdeğiyle bellekte yapıldı.
+
+### Sakin 6 gün: kural başına grup sayısı
+
+| Gün | Olay | FailedLoginBurst | FailedThenSuccessfulLogin | ScanAlert | ServiceAccountPrivilege | WebErrorBurst | Öteki | Grup |
+|---|---|---|---|---|---|---|---|---|
+| fox 16 Ocak (pazar) | 5.035 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| harrison 5 Şubat (cumartesi) | 16.488 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| harrison 6 Şubat (pazar) | 16.195 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| harrison 7 Şubat (pazartesi) | 17.063 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| wardbeck 21 Ocak (cuma) | 10.367 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| wardbeck 22 Ocak (cumartesi) | 6.798 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **Toplam** | 71.946 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Sakin günlerde hiçbir kural grup üretmedi. Ama bu günlerde tarama uyarısı hiç yok. Yetki
+değişikliği yalnızca wardbeck'in 21 Ocak'ında var: `hwhite` adlı insan hesabının iki
+`sudo` satırı (`tail /var/log/syslog`). Servis hesabı olmadığı için ServiceAccountPrivilege
+bunları doğru olarak almadı. Bu tek örnek bir oran değildir.
+
+### Tahmin ve gerçek
+
+| Tahmin | Gerçek | Tuttu mu |
+|---|---|---|
+| Üç senaryoda da 4/10: service_scans, dirb, wpscan, privilege_escalation | Üçünde de aynı 4/10 | tuttu |
+| fox: WebErrorBurst tek grup, 67,50, 300 binden fazla kanıt | 1 grup, 67,50, 380.023 | tuttu |
+| harrison: aynısı | 1 grup, 67,50, 384.467 | tuttu |
+| wardbeck: WebErrorBurst 4.000–8.000 kanıt | 4.808 | tuttu |
+| fox: ScanAlert 6–12 grup | 9 | tuttu |
+| harrison: ScanAlert 6–12 grup | 4 | **tutmadı** (az) |
+| wardbeck: ScanAlert 1–12 grup | 5 | tuttu |
+| ScanAlert puanları 52,50 ya da 35,00 | öyle | tuttu |
+| ServiceAccountPrivilege: tek grup, `www-data`, 17,50 | üçünde de öyle | tuttu |
+| Aynı makine bağlantısı aynı pencerede görünür | üçünde de aynı pencerede | tuttu |
+| wardbeck: bağlantı 28–45 dk | 43 dk | tuttu |
+| Sakin günlerde yeni kurallar ve WebErrorBurst 0 grup | 0 | tuttu |
+| Sakin günlerde FailedLoginBurst 0–7 grup | 0 | tuttu |
+| Elle okuma: tarama Nmap, web dirb ve WPScan, yetki `su` ile `www-data` | öyle; ek olarak service_scans'teki web hataları Nmap Scripting Engine'den | tuttu |
+
+harrison'da tarama grubu az çıktı: Nmap uyarıları yalnızca iki kaynak adresinden ve dört
+actor+makine çiftinde görüldü. Tahminim beş geliştirme senaryosunun aralığına dayanıyordu.
+
+## Bu sonuç neyi kanıtlar, neyi kanıtlamaz
+
+**Kanıtlar:**
+
+- Kurallar, eşikler, dönüşüm ve ölçüm yöntemi önceden donduruldu. Bu üç senaryo kuralları
+  ayarlarken hiç görülmedi. Buna rağmen beş geliştirme senaryosundaki sonuç tekrarlandı:
+  aynı dört aşama yakalandı, kanıt elle okunduğunda doğru aşamaya ait çıktı.
+- Dönüşüm görülmemiş üç dosyada çökmeden ve tutarlı sayılarla çalıştı. Servis hesabından
+  yetki değişikliğinde actor doğru çıktı (`www-data`).
+- Sakin 6 günde (71.946 olay) eski kurallar, özellikle FailedLoginBurst, hiç grup üretmedi.
+
+**Kanıtlamaz:**
+
+- **Saldırı betiği aynıydı.** Sekiz senaryonun hepsinde aynı araçlar aynı sırayla
+  kullanılmış: Nmap, WPScan, dirb, `su` ile `www-data`'dan bir kullanıcıya geçiş. Sürümler,
+  User-Agent'lar ve uyarı türleri de aynı. Bu yüzden sonuç "aynı betik yeniden
+  çalıştırıldığında yakalanır" demektir. Başka araçlarla, başka sırayla ya da yavaşlatılmış
+  bir saldırıyla aynı sonucun çıkacağını göstermez. Örneğin User-Agent'ı değiştirilmiş ya
+  da hız sınırına uyan bir tarayıcı WebErrorBurst eşiğinin altında kalabilir; bu ölçülmedi.
+- **Yeni kuralların yanlış alarm oranı ölçülemedi.** Sakin günlerde hiç tarama uyarısı ve
+  hiç servis hesabı yetki değişikliği yok. ScanAlert ve ServiceAccountPrivilege'in sakin
+  günlerde 0 grup üretmesi, kuralın sessiz kaldığını değil, verinin bu soruyu sormaya
+  imkân vermediğini gösterir. İnternete açık bir sistemde ScanAlert'in sık çalacağı
+  beklenir (bkz. K-129).
+- **Kaçan altı aşama hâlâ kaçıyor:** network_scans, webshell, cracking, reverse_shell,
+  service_stop, dnsteal. Bu sonuç bu aşamalar için hiçbir şey göstermez.
+- **Yakalanan aşamaların puanı düşük olabilir.** privilege_escalation 17,50 ile "düşük"
+  düzeyde kalıyor. Yani doğru grup bulundu, ama sıralamada öne çıkmaz.
+- **Ölçek sınırı:** fox ve harrison'daki web taraması 10 MB sınırını aşar. Bu sonuç ürünün
+  çekirdeğiyle bellekte alındı; ürünün arayüzünden aynı dosyayla alınamaz.
+- **Üç senaryo azdır.** 12/30 bir oran değil, bu betiğin bu kurallarla bu kadar
+  yakalandığının sayımıdır.
+
+Sıradaki geliştirmeler ROADMAP.md §7'de.

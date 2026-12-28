@@ -1079,3 +1079,16 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   "Yetki değişti". Kaynaktaki ham ad (`web_error` gibi) altta küçük yazıyla duruyor.
 - "Ayrıcalık değişikliği" yerine her yerde "yetki değişikliği" yazıyor. Bulgu başlığı
   değiştiği için kuralın sürüm numarası da arttı; puanlar ve bulgular aynı kaldı.
+
+### Son sınav: daha önce hiç bakılmamış üç senaryo (K-133) (28 Aralık 2026)
+
+- Önce kurallar, eşikler, dönüşüm ve ölçüm yöntemi donduruldu, yani sonuca göre
+  değiştirilmeyecekleri kayda geçti. Sonra her senaryo için tahmin yazıldı. Dosyalar ancak
+  bundan sonra açıldı.
+- Üç senaryonun üçünde de 10 aşamadan aynı 4'ü yakalandı: servis taraması, WordPress
+  taraması, dizin taraması ve yetki yükseltme. Kanıtlar tek tek okundu ve gerçekten o
+  aşamaya ait çıktı. Saldırısız 6 günde hiç alarm çıkmadı.
+- Bu iyi bir sonuç, ama sınırı da var: sekiz senaryonun hepsi aynı saldırı betiğiyle
+  üretilmiş. Başka araçlarla yapılan bir saldırıda aynı sonucun çıkacağını göstermez.
+  Ayrıca saldırısız günlerde hiç tarama ve servis hesabı hareketi olmadığı için yeni iki
+  kuralın gereksiz alarm üretip üretmediği ölçülemedi.

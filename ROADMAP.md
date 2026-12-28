@@ -125,3 +125,15 @@ Tasarım 25 Aralık 2026'da, v0.4 revizyonuyla dondurulmuştur. Bundan sonra:
 | Tarih | Fikir | Kaynak | Durum |
 |---|---|---|---|
 | — | Henüz yok | — | — |
+
+## 7. Sıradaki geliştirmeler
+
+Dış veri ölçümünden (docs/dis_veri.md) çıkanlar. Hiçbiri uygulanmadı. Her biri önce K
+kararı, tahmin ve geliştirme senaryolarında ölçüm ister. Son sınav senaryoları (fox,
+harrison, wardbeck) artık görülmüş sayılır; yeni bir sınav için başka bir veri gerekir.
+
+| Geliştirme | Neden | Kaynak |
+|---|---|---|
+| Uzun süren giriş hatalarının birkaç gruba bölünmesi | Tek bir hata dizisi FailedLoginBurst'ün 300 sn'lik penceresine göre birkaç gruba bölünüyor: bir saatte 105 hata 4 grup, 1,5 saatte 66 hata 7 grup oldu. Liste bunları ayrı olaylar gibi gösteriyor; tek bir dizi olarak görünmeleri gerekir. | dis_veri.md, üçüncü tur, sakin günlerdeki 14 grup |
+| Farklı saldırı araçlarıyla deneme | Sekiz senaryonun hepsi aynı saldırı betiği (Nmap, WPScan, dirb, `su`). Başka araçlarla, yavaşlatılmış ya da User-Agent'ı değiştirilmiş bir saldırıyla ölçülmedi. | dis_veri.md, "Bu sonuç neyi kanıtlar, neyi kanıtlamaz" |
+| IP ve kullanıcıyı birlikte taşıyan alan | `actor` ya IP ya kullanıcı taşıyor. Bu yüzden aynı saldırının web taraması (IP) ile yetki değişikliği (`www-data`) ayrı gruplarda kalıyor. Şimdi yalnızca "Aynı makinede başka gruplar" ile yan yana gösteriliyor (K-131). | dis_veri.md, üçüncü tur ve son sınav, aynı makine bağlantısı |
