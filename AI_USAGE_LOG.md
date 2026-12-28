@@ -705,3 +705,16 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Dönüşüm denemesi | Kurallar çalıştırılmadan yalnızca dönüştürme denendi. russellmitchell'in tamamı: 45.544 uyarı okundu; 9.186 fast.log kopyası ve dosyalar arası 9.698 kopya atıldı; 26.660 satır kaldı (2,7 MB). Tanınmayan dosya yok. actor'un nereden geldiği: IP 16.892, Dovecot kullanıcısı 4.812, Apache IP'si 3.274, kullanıcı alanı 85, bilinmiyor 1.597. |
 | Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betikte `--strict`) temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 054 — 28 Aralık 2026 · 4. oturum, 4. parça: russellmitchell'in ilk çalıştırması ve ham sonuçlar (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kod | `scripts/evaluate_ait_ads.py`: parçayı geçici bir veritabanında, işçinin kullandığı adımlarla (import kaydı, analiz, korelasyon, risk, kayıt) çalıştırır; otomatik ölçütü hesaplar. Kullanıcının veritabanı açılmadı. |
+| Sonuç | Saldırı 1, saldırı 2, sakin gece ve sakin öğleden sonra: 0 bulgu. Uzun sakin dönem: 1 olay grubu (yüksek, 82,40; FailedLoginBurst ve FailedThenSuccessfulLogin). 10 aşamanın 10'u hem otomatik ölçütte hem elle okumada kaçtı. Ayrıntı `docs/dis_veri.md`. |
+| Elle okuma | Tek olay grubu, aynı giriş denemesinin PAM ve Dovecot'ta iki kez sayılmasından çıkıyor. |
+| Claude Code'un hatası | Değerlendirme betiğinin ilk sürümü import kaydını yazmadan sonuçları kaydetmeye çalıştı; uzun sakin dönemde yabancı anahtar hatası verdi. İşçinin `_import_record` adımı eklendi. İlk dört parçanın sonucu bu hatadan etkilenmedi (bulgu yoktu, kayıt boştu); bütün parçalar düzeltmeden sonra yeniden çalıştırıldı. |
+| Değişmeyenler | Kurallar, eşikler ve K-126'nın dönüşüm tabloları. fox'a bakılmadı. |
+| Test | pytest (yavaş test hariç), ruff, ruff format, mypy (betiklerde `--strict`) temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
