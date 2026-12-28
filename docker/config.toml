@@ -16,6 +16,10 @@ url = "sqlite:////data/prooftrail.db"   # the volume: /data/prooftrail.lock, /da
 window_seconds = 300
 failed_login_threshold = 3
 correlation_window_seconds = 300   # correlation limit (K-29, K-58, K-84); independent of window_seconds
+file_change_window_seconds = 60     # MassFileChange (K-124): at least file_change_threshold
+file_change_threshold = 20          # file_changed events within this many seconds (end included)
+escalation_window_seconds = 300     # SourceEscalation (K-125): chain from first to last event
+escalation_min_sources = 3          # 3 or 4 distinct sources, severity strictly rising
 
 [plugins]
 enabled = [

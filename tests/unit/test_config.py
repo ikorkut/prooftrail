@@ -52,6 +52,23 @@ def test_correlation_window_is_hashed_and_independent() -> None:
     assert changed.config_hash != parse_config(VALID).config_hash
 
 
+def test_new_plugin_settings_are_read_and_hashed() -> None:
+    """K-124, K-125: four [analysis] keys, each one part of config_hash."""
+    analysis = parse_config(VALID).analysis
+    assert analysis.file_change_window_seconds == 60
+    assert analysis.file_change_threshold == 20
+    assert analysis.escalation_window_seconds == 300
+    assert analysis.escalation_min_sources == 3
+    base = parse_config(VALID).config_hash
+    for old, new in (
+        ("file_change_window_seconds = 60", "file_change_window_seconds = 61"),
+        ("file_change_threshold = 20", "file_change_threshold = 21"),
+        ("escalation_window_seconds = 300", "escalation_window_seconds = 301"),
+        ("escalation_min_sources = 3", "escalation_min_sources = 4"),
+    ):
+        assert parse_config(with_line(old, new)).config_hash != base, old
+
+
 BAD = {
     "threshold_1": ("failed_login_threshold = 3", "failed_login_threshold = 1"),
     "threshold_bool": ("failed_login_threshold = 3", "failed_login_threshold = true"),
@@ -67,6 +84,14 @@ BAD = {
     "correlation_float": ("correlation_window_seconds = 300", "correlation_window_seconds = 300.0"),
     "correlation_bool": ("correlation_window_seconds = 300", "correlation_window_seconds = true"),
     "correlation_missing": ("correlation_window_seconds = 300", ""),
+    "file_window_0": ("file_change_window_seconds = 60", "file_change_window_seconds = 0"),
+    "file_threshold_1": ("file_change_threshold = 20", "file_change_threshold = 1"),
+    "file_threshold_missing": ("file_change_threshold = 20", ""),
+    "escalation_window_0": ("escalation_window_seconds = 300", "escalation_window_seconds = 0"),
+    "escalation_sources_2": ("escalation_min_sources = 3", "escalation_min_sources = 2"),
+    "escalation_sources_5": ("escalation_min_sources = 3", "escalation_min_sources = 5"),
+    "escalation_sources_bool": ("escalation_min_sources = 3", "escalation_min_sources = true"),
+    "escalation_missing": ("escalation_min_sources = 3", ""),
     "unknown_key": ("\nwindow_seconds = 300", "\nwindow_seconds = 300\nwindow = 5"),
     "unknown_section": ("\n[analysis]\n", "\n[extra]\nx = 1\n\n[analysis]\n"),
     "missing_key": ("\nwindow_seconds = 300\n", "\n"),

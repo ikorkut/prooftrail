@@ -15,7 +15,13 @@ from prooftrail.plugins.failed_login_burst import FailedLoginBurst
 from tests.unit.fake_plugins import SECRET, Good, Interrupts, Mutates, Raises, ReturnsTuple
 
 CONFIG = AnalysisSettings(
-    window_seconds=300, failed_login_threshold=3, correlation_window_seconds=300
+    window_seconds=300,
+    failed_login_threshold=3,
+    correlation_window_seconds=300,
+    file_change_window_seconds=60,
+    file_change_threshold=20,
+    escalation_window_seconds=300,
+    escalation_min_sources=3,
 )
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 

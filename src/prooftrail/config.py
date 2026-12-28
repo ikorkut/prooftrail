@@ -45,6 +45,10 @@ class AnalysisSettings:
     window_seconds: int
     failed_login_threshold: int
     correlation_window_seconds: int  # correlation only, independent of window_seconds (K-84)
+    file_change_window_seconds: int  # MassFileChange (K-124)
+    file_change_threshold: int
+    escalation_window_seconds: int  # SourceEscalation (K-125)
+    escalation_min_sources: int  # 3 or 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,7 +69,15 @@ _SCHEMA: dict[str, frozenset[str]] = {
     "server": frozenset({"host", "port", "max_upload_mb", "max_queued_jobs"}),
     "database": frozenset({"url"}),
     "analysis": frozenset(
-        {"window_seconds", "failed_login_threshold", "correlation_window_seconds"}
+        {
+            "window_seconds",
+            "failed_login_threshold",
+            "correlation_window_seconds",
+            "file_change_window_seconds",
+            "file_change_threshold",
+            "escalation_window_seconds",
+            "escalation_min_sources",
+        }
     ),
     "plugins": frozenset({"enabled"}),
 }
@@ -101,6 +113,13 @@ def parse_config(text: str) -> Settings:
             data, "analysis", "failed_login_threshold", low=MIN_THRESHOLD
         ),
         correlation_window_seconds=_integer(data, "analysis", "correlation_window_seconds", low=1),
+        file_change_window_seconds=_integer(data, "analysis", "file_change_window_seconds", low=1),
+        file_change_threshold=_integer(
+            data, "analysis", "file_change_threshold", low=MIN_THRESHOLD
+        ),
+        escalation_window_seconds=_integer(data, "analysis", "escalation_window_seconds", low=1),
+        # Severity 1-4 can rise at most three times, so a chain has 3 or 4 sources (K-125).
+        escalation_min_sources=_integer(data, "analysis", "escalation_min_sources", low=3, high=4),
     )
     plugins = PluginSettings(enabled=_plugin_paths(data["plugins"]["enabled"]))
     return Settings(server, database, analysis, plugins, config_hash(analysis, plugins))
@@ -114,7 +133,11 @@ def config_hash(analysis: AnalysisSettings, plugins: PluginSettings) -> str:
     canonical = {
         "analysis": {
             "correlation_window_seconds": analysis.correlation_window_seconds,
+            "escalation_min_sources": analysis.escalation_min_sources,
+            "escalation_window_seconds": analysis.escalation_window_seconds,
             "failed_login_threshold": analysis.failed_login_threshold,
+            "file_change_threshold": analysis.file_change_threshold,
+            "file_change_window_seconds": analysis.file_change_window_seconds,
             "window_seconds": analysis.window_seconds,
         },
         "plugins": {"enabled": sorted(plugins.enabled)},

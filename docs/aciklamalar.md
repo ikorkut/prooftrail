@@ -925,6 +925,9 @@ Hız: 10 MB'lık, kötü niyetle hazırlanmış bir dosya bile programı kilitle
 adımda yalnızca en fazla dört aday denenir ve bu adaylar özel bir ağaç yapısından hızlıca
 okunur. İlk taslakta en zor dosya bu kuralda 8,5 sn sürdü.
 
+Severity 0 (yalnızca bilgi) bir basamak sayılmaz. Bu yüzden 0 → 2 → 3 gibi bir dizi
+bu kuralla yakalanmaz; bu da bilinen bir sınır.
+
 Bilinen sınır: 1 → 2 → 3 tırmanması 81,00 alır, rehberdeki giriş senaryosu (80,50) bundan
 düşük kalır. Ağırlıklar ve eşikler gerçek veriyle ayarlanmadı.
 

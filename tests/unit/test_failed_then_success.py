@@ -8,7 +8,13 @@ from prooftrail.domain import Event
 from prooftrail.plugins.failed_then_success import FailedThenSuccessfulLogin
 
 CONFIG = AnalysisSettings(
-    window_seconds=300, failed_login_threshold=3, correlation_window_seconds=300
+    window_seconds=300,
+    failed_login_threshold=3,
+    correlation_window_seconds=300,
+    file_change_window_seconds=60,
+    file_change_threshold=20,
+    escalation_window_seconds=300,
+    escalation_min_sources=3,
 )
 T0 = datetime(2026, 1, 1, 10, tzinfo=UTC)
 

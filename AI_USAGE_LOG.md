@@ -607,3 +607,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Claude Code'un kendi hataları | (1) Planda "en çok 64 deneme" yazmıştım. Düzey atlayan zincirlerle doğrusu 112 zincir ve 31 sorgu; hazırlanmış bir dosyada ölçüldü. (2) Plandaki O(n·w) en kötü durum kabul edilemezdi. Yerine kullanılmamış olaylarda farklı kaynaklı en geç 4 olayı tutan segment ağacı geldi: O(n log n). Taslakta ölçülen süreler (174.761 olay): (a) benzeri 1,0 sn; tek pencerede iki kaynak 6,3 sn; tek pencerede on kaynak ve 43.750 zincir 8,5 sn. (3) Severity 0–4 olduğu için zincir 5 olay olabilir; "k ≤ 4" varsayımı buna bakmıyordu. Severity 0'ın basamak sayılmaması öneri olarak yazıldı, proje sahibinin onayını bekliyor. |
 | Belgeler | ARCHITECTURE §6.8, §6.9, §10, K-78 notu, K-124, K-125; REQUIREMENTS FR-32, FR-33, T-58…T-61, §8 bilinen sınırlar; `docs/aciklamalar.md`. Kod yok. |
 | Commit | Yalnızca belgeler (plandaki 1. adım). Push proje sahibinde. |
+
+## Kayıt 046 — 28 Aralık 2026 · 4. oturum, 3. parça: K-124/K-125, 2. adım: yeni eşikler config.toml'da (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Proje sahibinin kararları | Severity 0 tırmanma basamağı sayılmaz; "onay bekliyor" işareti kaldırıldı, 0 → 2 → 3'ün yakalanmaması bilinen sınır olarak yazıldı. "En çok sayıda değil" kararı ve süre hedefleri onaylandı. 2.–6. adımlar kodlanacak; her adım testler, ruff, mypy ve ui_check temizse sormadan commit edilir. Ekler: severity 0 testi; en kötü durum dosyaları depoya girmez, ölçüm betiği üretir, yavaş testlerde kalır; segment ağacı ayrı, küçük ve belgeli; arayüzde T-58…T-61 denetimi. |
+| Değişiklik (eklenti dışı, K-78) | `config.py`: `AnalysisSettings`'e dört alan, `_SCHEMA`, sınırlar (pencere ≥ 1, eşik ≥ 2, kaynak 3–4), `config_hash`. `config.toml`, `docker/config.toml`: dört anahtar. |
+| Değişen testler | `test_config`: yeni anahtarların okunması, her birinin hash'e girmesi, sekiz hatalı değer. `test_analysis_engine`, `test_failed_then_success`: `AnalysisSettings(...)` kurulumuna yeni alanlar. Golden `t04_e01_e04.report.json` ve `summary.csv`: yalnızca `config_hash` satırı (bulgu, grup, puan aynı). |
+| Test | pytest (yavaş test hariç) 1074 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

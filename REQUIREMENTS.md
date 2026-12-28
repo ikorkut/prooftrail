@@ -334,6 +334,8 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
 - Toplu dosya değişikliği yedekleme, güncelleme ve eşitlemede de tetiklenir. Kaynaklar arası
   tırmanma olağan bir iş akışı da olabilir; kaynakların severity ölçekleri karşılaştırılabilir
   olmayabilir.
+- Severity 0 (bilgi) tırmanma basamağı sayılmaz: 0 → 2 → 3 gibi bir dizi kaynaklar arası
+  tırmanma kuralıyla yakalanmaz (K-125).
 - Tırmanma zincirleri olay paylaşmaz. Seçim genişletilemeyen bir küme verir, en çok sayıda
   zinciri değil (K-125).
 - Kendi eşiği olan bir eklenti `config.py` değişmeden eklenemez. Eşikler `[analysis]`

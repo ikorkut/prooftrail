@@ -128,7 +128,7 @@
       "dataset_hash": "57a8a041694a7c613b1579c5f9dd9fc3d0c217f6bd2275f18ff2734032ea0512",
       "rule_set_version": "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0",
       "risk_model_version": "1.0.0",
-      "config_hash": "a9f61a2c1987024a92068061959fd6756c45982ea35222ebc600afb41901b615"
+      "config_hash": "6f706282d338f25f88fd616a7981a36bd90b967877714f98194ec1ae9fa26edb"
     },
     "counters": {
       "data_rows": 4,
