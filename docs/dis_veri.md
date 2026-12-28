@@ -518,3 +518,14 @@ görülmedi. Ölçüt üçüncü turdakiyle aynı (otomatik ölçüt, sonra elle
   analizde görünür. Tahminim: aynı pencerede.
 - **Sakin günler:** ScanAlert, ServiceAccountPrivilege ve WebErrorBurst 0 grup.
   FailedLoginBurst 0–7 grup (beş geliştirme senaryosunun ikisinde vardı).
+
+### harrison (tahmin)
+
+- **Aşamalar:** fox'taki gibi: service_scans, dirb, wpscan ve privilege_escalation yakalanır,
+  öteki altısı kaçar. Toplam 4/10; bir aşamanın etiketi yoksa 4/9.
+- **Gruplar:** Uyarı sayısı (593.948) wheeler ve wilson'a yakın.
+  - WebErrorBurst: tek grup, 67,50, 300 binden fazla kanıt.
+  - ScanAlert: 6–12 grup.
+  - ServiceAccountPrivilege: tek grup, `www-data`, 17,50.
+- **Aynı makine bağlantısı:** aynı pencerede görünür.
+- **Sakin günler:** Yeni kurallar ve WebErrorBurst 0 grup; FailedLoginBurst 0–7 grup.
