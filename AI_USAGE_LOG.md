@@ -683,3 +683,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Claude Code'un hatası | ui_check'e eklediğim ilk "başlıkta sinyal yok" denetimi sayfanın tamamına bakıyordu ve "Sıra (Q)" düğmesine takıldı. Denetim yalnızca başlığa bakacak şekilde düzeltildi. |
 | Test | pytest (yavaş test hariç) 1158 geçti; ruff, ruff format, mypy (ui_check `--strict`) temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 052 — 28 Aralık 2026 · 4. oturum, 4. parça: AIT-ADS, K-126 ve çalıştırmadan önce tahmin (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Veri | AIT-ADS (Zenodo 8263181, CC BY 4.0) proje sahibinin izniyle `data/external/ait-ads/` altına indirildi; md5 doğrulandı, git dışı. Yalnızca russellmitchell açıldı ve satır satır okundu; fox açılmadı, labels.csv'den yalnızca russellmitchell satırları okundu. |
+| Kararlar | Proje sahibinin: source = kaydın türü (araç adı değil); actor = kullanıcı, yoksa IP, yoksa `unknown:<event_id>`; AMiner'de yalnızca Apache erişim kaydından IP; bileşik Wazuh uyarıları login_failed değil; fast.log kopyaları atılır; uzun sakin dönem (22–23 Ocak hafta sonu); severity tablosu. Claude Code'un önerdiği şeyler: kaynak türü tablosu (gerçek dosyalardan), event_id ve zaman alanları, asset = kaydın yazıldığı host. |
+| Yeni bulgu | Çalıştırmadan önce Claude Code, Wazuh'un mail olaylarını mail.log, mail.info ve syslog'dan üçer kez verdiğini buldu (4.839 olay). Proje sahibi, dosyalar arası kopyalardan tek kopyanın tutulmasına karar verdi. |
+| Tahmin | `docs/dis_veri.md`'ye ilk çalıştırmadan önce yazıldı ve ayrı commit edildi. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
