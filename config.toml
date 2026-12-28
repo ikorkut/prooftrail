@@ -24,4 +24,5 @@ enabled = [
   "prooftrail.plugins.failed_login_burst:FailedLoginBurst",
   "prooftrail.plugins.critical_severity:CriticalSeverity",
   "prooftrail.plugins.failed_then_success:FailedThenSuccessfulLogin",
+  "prooftrail.plugins.mass_file_change:MassFileChange",
 ]

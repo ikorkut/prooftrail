@@ -1,0 +1,101 @@
+{
+  "test": "T-58",
+  "title": "Toplu dosya değişikliği: 60 sn'de 20 olay; 19 olay ve bir kopya",
+  "decisions": [
+    "K-124"
+  ],
+  "cases": [
+    {
+      "name": "twenty",
+      "uploads": [
+        {
+          "file": "inputs/t58_mass_file_change.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 20,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "M",
+                "plugin": "MassFileChange",
+                "signal": {
+                  "type": "frequency",
+                  "n": 20
+                },
+                "contributing": [
+                  "F01",
+                  "F02",
+                  "F03",
+                  "F04",
+                  "F05",
+                  "F06",
+                  "F07",
+                  "F08",
+                  "F09",
+                  "F10",
+                  "F11",
+                  "F12",
+                  "F13",
+                  "F14",
+                  "F15",
+                  "F16",
+                  "F17",
+                  "F18",
+                  "F19",
+                  "F20"
+                ],
+                "context": [],
+                "windows": 1
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "M"
+                ],
+                "score": "76.22"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    },
+    {
+      "name": "nineteen_and_copy",
+      "uploads": [
+        {
+          "file": "inputs/t58_nineteen_and_copy.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 19,
+            "reused_events": 0,
+            "duplicate_rows": 1,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [],
+            "relations": [],
+            "incidents": []
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "doc",
+        "uploads.0.analysis": "doc"
+      }
+    }
+  ]
+}

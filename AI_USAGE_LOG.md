@@ -618,3 +618,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Değişen testler | `test_config`: yeni anahtarların okunması, her birinin hash'e girmesi, sekiz hatalı değer. `test_analysis_engine`, `test_failed_then_success`: `AnalysisSettings(...)` kurulumuna yeni alanlar. Golden `t04_e01_e04.report.json` ve `summary.csv`: yalnızca `config_hash` satırı (bulgu, grup, puan aynı). |
 | Test | pytest (yavaş test hariç) 1074 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 047 — 28 Aralık 2026 · 4. oturum, 3. parça: K-124, 3. adım: MassFileChange (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Değişiklik | Yeni dosya `plugins/mass_file_change.py`: ortak `find_bursts` ile `file_changed` pencereleri, FREQUENCY, context boş, sürüm 1.0.0. Açıklama puanın sıklık sinyalinden (F) geldiğini söyler; "Neden önemli" ve "Doğrulanmalı" yedekleme, güncelleme ve eşitlemeyi anar. `config.toml` ve `docker/config.toml`'da `plugins.enabled`'a bir satır. Çekirdek, korelasyon, risk ve rapor kodu değişmedi. |
+| Yeni testler | `test_mass_file_change.py`: tam eşik ve bir eksiği; pencerenin tam sonu ve bir saniye sonrası; aynı saniyede 20 olay; iki kullanıcıya ya da varlığa bölünme; yalnızca tam `file_changed`; kaynağa bakılmaması; yedekleme gibi düzenli değişikliğin bulgu üretmesi ve raporun bunu söylemesi (yanlış alarm senaryosu); karışık satır sırası. Fixture T-58: 20 olay → 76,22; 19 olay ve bir kopya → 1 tekrar, bulgu yok. `test_fixtures`'ta T-58 beklenen dosyalara eklendi. |
+| Değişen testler | Golden `t04_e01_e04.report.json` ve `summary.csv`: `rule_set_version`'a `MassFileChange@1.0.0` ve yeni `config_hash`. Mevcut bütün fixture'ların bulguları, grupları ve puanları aynı. |
+| Claude Code'un kendi hatası | Golden dosyaları ilk güncellemede metin olarak okuyup yazdım, CSV'lerin CRLF satır sonları bozuldu (5 test düştü). Geri alıp yalnızca iki değeri bayt düzeyinde değiştirdim. Birim testlerinde de iki veri hatam vardı: yinelenen olay kimliği ve yanlış beklenen n. İkisi de düzeltildi. |
+| Test | pytest (yavaş test hariç) 1099 geçti; ruff, ruff format, mypy temiz; ui_check bütün denetimler geçti. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
