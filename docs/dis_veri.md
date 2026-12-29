@@ -1364,3 +1364,222 @@ scenario_2, 4, 5 ve 6'nın ham günlüklerine bakmadım.
   Suricata'nın akış sonu uyarısından geliyordu.
 - "Veride iz yok" sayısı düşer. Kazanılan izlerin çoğu, kural olmayan girişler ve
   sudo'lar olur.
+
+### Sonuçlar (29 Aralık 2026)
+
+Yedi senaryonun hepsi tahmin commit'inden (`cee9f93`) sonra birer kez ölçüldü; çökme
+olmadı.
+- **Ayarlar:** rule_set_version ve config_hash K-133'teki gibi (`42074609…`).
+- **Süre ve bellek:** en büyük senaryo (scenario_1, 24.758 olay) 4,8 sn sürdü ve 47 MB
+  bellek kullandı.
+- **Tanınmayan satır:** hiçbir dosyada yok. Boş satır da yok.
+- **Okunan dosyalar:** yedi senaryoda 43 auth ve web dosyası. Squid, Puppet Server, journal
+  ve konteyner logları okunmadı.
+
+Adım adım okuma, auth ve web satırlarını adım aralıklarıyla elle eşleştirerek yapıldı.
+Kanıtın o adıma ait olduğu komuta, hesaba ve saate bakılarak doğrulandı.
+
+#### Özet: aynı 145 adım, iki yol
+
+| Senaryo | Adım | yakalandı: Wazuh → ham | kural var, yakalayamadı: Wazuh → ham | iz var, kural yok: Wazuh → ham | veride iz yok: Wazuh → ham |
+|---|---|---|---|---|---|
+| scenario_1_pwnkit_localaccount | 28 | 2 → 2 | 4 → 4 | 4 → 5 | 18 → 17 |
+| scenario_2_rootkit | 26 | 0 → 0 | 0 → 0 | 2 → 2 | 24 → 24 |
+| scenario_3_ssh_apt | 32 | 1 → 2 | 0 → 1 | 3 → 1 | 28 → 28 |
+| scenario_4 | 22 | 0 → 0 | 7 → 7 | 2 → 5 | 13 → 10 |
+| scenario_5 | 3 | 0 → 0 | 0 → 0 | 0 → 0 | 3 → 3 |
+| scenario_6_macro_cron | 21 | 0 → 0 | 0 → 0 | 3 → 0 | 18 → 21 |
+| scenario_7 | 13 | 0 → 0 | 0 → 0 | 0 → 0 | 13 → 13 |
+| **Toplam** | 145 | **3 → 4** | **11 → 12** | **14 → 13** | **117 → 116** |
+
+Otomatik ölçüt ham günlükte 4 yakaladı, 0 kısmen dedi. Elle okumayla aynı küme çıktı.
+Wazuh yolunda otomatik ölçüt linpeas'e yanlış puan vermiş, hydra'yı kaçırmıştı; ham
+günlükte bu iki hata yok.
+
+#### Adım adım (yalnızca bir yolda bir şey olan adımlar)
+
+##### scenario_1_pwnkit_localaccount (28 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 03 nikto | yakalandı | yakalandı | 6.966 web hatası (access log) | WebErrorBurst 67,50 (tek kural) |
+| 04 ffuf | yakalandı | yakalandı | 17.767 web hatası | aynı WebErrorBurst grubu 67,50 |
+| 05 zoneminder_snapshots | veride iz yok | iz var, kural yok | saldırganın `/zm/index.php` istekleri (200, 302); 4xx değil, olay yazılmaz | – |
+| 13 linpeas.sh | iz var, kural yok | iz var, kural yok | `nologin: Attempted login by UNKNOWN (UID: 33)` ×2; olay değil | – |
+| 15 wget | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+| 16 PwnKit | veride iz yok | iz var, kural yok | `pkexec: www-data: The value for the SHELL variable was not found … [USER=root]` (PwnKit'in bilinen izi); olay değil | – |
+| 19 split | iz var, kural yok | iz var, kural yok | `useradd: new user: name=webadmin`; olay değil | – |
+| 23 id | iz var, kural yok | iz var, kural yok | webadmin'in SSH girişi (login_success) | – |
+| 24 cat | kural var, yakalayamadı | kural var, yakalayamadı | webadmin'in sudo'su | ServiceAccountPrivilege: kapsam dışı |
+| 25 lspci | kural var, yakalayamadı | kural var, yakalayamadı | webadmin'in sudo'su | ServiceAccountPrivilege: kapsam dışı |
+| 26 bash | kural var, yakalayamadı | kural var, yakalayamadı | webadmin'in sudo'su (06:47:09; ölçüt saniye kesildiği için 25'e yazdı) | ServiceAccountPrivilege: kapsam dışı |
+| 28 find | kural var, yakalayamadı | kural var, yakalayamadı | webadmin'in sudo'su (06:47:39; ölçüt 27'ye yazdı) | ServiceAccountPrivilege: kapsam dışı |
+
+Kalan 16 adımda iki yolda da iz yok.
+
+##### scenario_2_rootkit (26 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 01 id | iz var, kural yok | iz var, kural yok | root'un saldırgan adresinden anahtarla SSH girişi | – |
+| 09 systemctl | iz var, kural yok | iz var, kural yok | ZoneMinder'in yeniden başlarken root olarak çalıştırdığı 13 sudo | – |
+
+Kalan 24 adımda iki yolda da iz yok.
+
+##### scenario_3_ssh_apt (32 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 01 hydra | yakalandı | yakalandı | reposerver: 16 `Failed password` (admin 7, root 5, john 4) 10:28:24–25 | FailedLoginBurst: admin 63,44, root 59,38; john 82,40 (yüksek; FailedLoginBurst ve FailedThenSuccessfulLogin) |
+| 02 id | veride iz yok | yakalandı | john'un bulunan parolayla girişi, 10:28:44 | FailedThenSuccessfulLogin (john grubu, 82,40): "19 sn içinde başarılı giriş" |
+| 04 ssh | veride iz yok | kural var, yakalayamadı | john'un `sudo -i`'si, 10:29:49 (etiketten ~1 sn önce; ölçüt hiçbir adıma yazmadı) | ServiceAccountPrivilege: john servis hesabı değil |
+| 10 apt | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+| 15 echo | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+| 18 dpkg-scanpackages | veride iz yok | iz var, kural yok | 10:41:02'de linuxshare, değiştirilmiş `healthcheckd_1.0-2_amd64.deb`'i reposerver'dan indiriyor (200); 17–18'in sonucu, adım aralığının dışında | – |
+| 25 curl | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+
+Kalan 25 adımda iki yolda da iz yok.
+
+##### scenario_4 (22 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 03 sshpass | iz var, kural yok | iz var, kural yok | john'un parolayla girişleri: reposerver 11:03:37, inetfw 11:03:38 | – |
+| 04 id | veride iz yok | iz var, kural yok | john'un reposerver girişi, 11:04:06 | – |
+| 06 rambo | iz var, kural yok | iz var, kural yok | john'un inetfw girişi | – |
+| 08 rambo | kural var, yakalayamadı | kural var, yakalayamadı | john'un `sudo -i`'si | ServiceAccountPrivilege: kapsam dışı |
+| 09 tar | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo'su (tar; ölçüt 08'e yazdı) | ServiceAccountPrivilege: kapsam dışı |
+| 13 systemctl | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo'su (daemon-reload; ölçüt 12'ye yazdı) | ServiceAccountPrivilege: kapsam dışı |
+| 14 systemctl | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo'su (enable; ölçüt 13'e yazdı) | ServiceAccountPrivilege: kapsam dışı |
+| 15 systemctl | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo'su (start; ölçüt 14'e yazdı). Promiscuous uyarısı (Wazuh 5104) yok | ServiceAccountPrivilege: kapsam dışı |
+| 16 knock.yaml | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo'ları (chmod, systemp; 11:11:45, etiketten 0,4 sn önce) | ServiceAccountPrivilege: kapsam dışı |
+| 17 execute | kural var, yakalayamadı | kural var, yakalayamadı | root'un sudo ile güvenlik duvarı kuralı eklemesi (ölçüt 16'ya yazdı) | ServiceAccountPrivilege: kapsam dışı |
+| 19 id | veride iz yok | iz var, kural yok | john'un reposerver girişi, 11:12:37 | – |
+| 21 rambo | veride iz yok | iz var, kural yok | john'un linuxshare girişi, 11:13:13 | – |
+
+Kalan 10 adımda iki yolda da iz yok.
+
+##### scenario_5 (3 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+
+Kalan 3 adımda iki yolda da iz yok.
+
+##### scenario_6_macro_cron (21 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 01 key | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+| 02 key | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+| 11 curl | iz var, kural yok | veride iz yok | Suricata okunmuyor | – |
+
+Kalan 18 adımda iki yolda da iz yok.
+
+##### scenario_7 (13 adım)
+
+| Adım | Wazuh (elle) | Ham günlük (elle) | Ham günlükteki iz | Kural ve puan (ham) |
+|---|---|---|---|---|
+| 02 smtp-user-enum.pl | veride iz yok | veride iz yok | okunan dosyalarda yok; `mail.log`'da 18 VRFY reddi (okunmuyor) | – |
+| 03 hydra | veride iz yok | veride iz yok | okunan dosyalarda yok; `mail.log`'da alice için 69 başarısız IMAP denemesi, 10:31:01'de başarılı giriş (okunmuyor) | – |
+
+Kalan 11 adımda iki yolda da iz yok.
+
+#### Hydra yakalandı mı?
+
+- **scenario_3 (SSH), evet.** reposerver'ın auth.log'unda 10:28:24–25 arasında 16
+  `Failed password` var: admin 7, root 5, john 4.
+  - FailedLoginBurst üç grup çıkardı: admin 63,44, root 59,38 ve john.
+  - john'un grubunda FailedThenSuccessfulLogin da var; grup 82,40 ile **yüksek** düzeyde.
+  - Başarılı giriş, hydra'nın kendi girişi değil (10:28:25). O giriş başarısızlarla aynı
+    saniyede ve kural "aynı saniye sayılmaz" diyor.
+  - Kuralın gösterdiği giriş, saldırganın bulduğu parolayla 19 sn sonra yaptığı giriş
+    (10:28:44). Bu, 02. adımın (`id`, T1078.002 geçerli hesap) girişidir; o adım da bu
+    yüzden yakalandı sayıldı.
+- **scenario_7 (IMAP), hayır.** İz verinin içinde ama okunan dosyalarda değil.
+  - Posta sunucusu bir Docker konteynerinde. Logu `docker/configs/nextcloud/log/mail.log`.
+  - O logda alice için 23 bağlantıda 69 başarısız deneme var (10:11–10:30), 10:31:01'de
+    de başarılı giriş.
+  - Dovecot satırları K-135'in biçimi değil; ne Wazuh ne ham dönüştürücü okuyor.
+
+#### Ham günlük ne kazandırdı?
+
+1. **Ajan gerekmiyor.** reposerver ve linuxshare'in girişleri ve sudo'ları görüldü; Wazuh
+   bu makineleri hiç görmüyordu. Hydra giriş kurallarıyla yakalandı ve 02. adım da
+   yakalandı. scenario_4'te üç adımda yeni iz var (04, 19, 21).
+2. **Web log'unun tamamı.** Wazuh 10.562 web hatası olayı veriyordu, access log'da
+   24.733 tane var. Puan aynı kaldı (67,50).
+3. **Wazuh'un uyarı yazmadığı satırlar.** Bunlar dosyada var ama K-135'te olay değil:
+   - PwnKit'in `pkexec` izi (s1/16);
+   - ZoneMinder açığına giden istekler (s1/05);
+   - linuxshare'in değiştirilmiş paketi indirmesi (s3/18).
+4. **Kopya yok.** journald okunmuyor, kopya ayıklamaya gerek kalmıyor.
+5. **Hız.** Bir senaryonun dönüşümü saniyeler sürüyor.
+
+#### Ne kaybettirdi?
+
+1. **Suricata.** ScanAlert ham günlükte çalışamaz. Ağdan görülen izlerin hepsi kayboldu:
+   - ELF ve `curl` indirmeleri (s1/15, s3/25);
+   - APT User-Agent (s3/10) ve cron'un `curl … | bash`'i (s3/15);
+   - Python BaseHTTP (s6/01, 02, 11).
+
+   scenario_6 bu yüzden 3 izden 0'a düştü. scenario_3'teki hydra bu kez giriş kurallarıyla
+   yakalandı; ham günlük tek başına olsaydı ScanAlert'in yakaladığı başka bir şey
+   kaybolurdu.
+2. **SourceEscalation çalışamaz.** Yalnızca iki kaynak var (auth, web); kural en az üç
+   istiyor.
+3. **Wazuh'un kendi kuralları kayboldu.** linpeas'in süreç ve dosya sorguları (92604,
+   92605) ve ağ kartının promiscuous moda geçmesi (5104) yok. Yerlerine bazı ham satırlar
+   var (nologin, useradd), ama olay değiller.
+4. **Saniye kesinliği.** syslog saati saniyeye kesiyor; adımlar 15 sn kadar sürüyor.
+   - Bir adımın ilk saniyesindeki sudo, otomatik ölçütte bir önceki adıma düştü
+     (s1/26 ve 28; s4/09 ve 13–17).
+   - reposerver'ın saati yaklaşık 1 sn önde: s3/04'ün sudo'su etiketten önce, hiçbir
+     adımın aralığına girmiyor.
+   - Elle okumada doğru adıma bağlandı; hiçbir yakalama kararını değiştirmedi. Yöntemde
+     pay tanımak proje sahibinin kararıyla yapılmadı.
+5. **Severity çeşitliliği.** Her olay türünün tek bir değeri var. Wazuh'un yığın
+   kuralları (31151, seviye 10) ham günlükte yok. Bu sonuçta puanı değiştirmedi.
+
+#### Tahmin ve gerçek
+
+| Senaryo | Tahmin | Gerçek |
+|---|---|---|
+| 1 | nikto ve ffuf yakalanır; ScanAlert kaybolur; webadmin kapsam dışı; useradd ve linpeas izleri kaybolur | İlk üçü tuttu. useradd ve linpeas izleri kaybolmadı: ham satırları var, olay değiller. PwnKit ve ZoneMinder izlerini öngörmedim. |
+| 2 | 0; iki iz | tuttu |
+| 3 | hydra yakalanır (admin 15, root 5, john 4); FailedThenSuccessfulLogin hydra'nın başarısından; sonraki adımlarda girişler ve sudo'lar | Yakalandı, ama sayılar yanlıştı: admin 7. FailedThenSuccessfulLogin, 02. adımın girişinden çıktı; bu yüzden 02 de yakalandı. Sonraki adımlarda yalnızca john'un `sudo -i`'si var. linuxshare'in paketi indirmesini öngörmedim. |
+| 4 | 0; yeni girişler ve sudo'lar | tuttu (3 yeni iz) |
+| 5 | 0 | tuttu |
+| 6 | 0 | tuttu; Suricata'nın 3 izinin kaybolduğunu yazmamıştım |
+| 7 | 0; Dovecot okunmuyor | tuttu |
+| **Toplam** | 3/145 | **4/145** |
+
+#### Önceki CAM-LDS bölümü için iki düzeltme (sonuçlar değişmedi)
+
+1. **scenario_3'ün hydra sayıları yanlış.** Doğrusu admin 7, root 5, john 4, toplam 16
+   `Failed password`. Önceki bölümde "24 başarısız (admin 15, root 5, john 4)" yazdım.
+   admin'in 8 `Invalid user` satırını da başarısız giriş saymıştım. Wazuh bu makineyi
+   görmediği için bulgu değişmez.
+2. **"Posta sunucusu veride yok" (scenario_7) yanlış.** Posta logu
+   `docker/configs/nextcloud/log/mail.log`'da: 69 başarısız IMAP denemesi ve 18 VRFY
+   reddi. Wazuh'a hiçbir ajan bağlı olmadığı için Wazuh yolundaki bulgu ("iz yok")
+   değişmez.
+
+#### Sınırlar
+
+- Okunan dosyalar ölçümden önce sabitlendi. Posta logu, konteyner logları ve journal
+  okunmadı.
+- Normal kullanıcı davranışı olmadığı için yanlış alarm ölçülemez.
+- scenario_1'in biçimi tahminden önce görüldü. scenario_3 ve 7'nin auth log'ları önceki
+  elle okumada görülmüştü.
+
+#### Öneriler (yalnızca yazıldı, hiçbiri uygulanmadı)
+
+1. **Dovecot ve Postfix satırları.** `imap-login: … auth failed, N attempts` ve `Login:`
+   satırları, scenario_7'nin hydra'sını giriş kurallarına getirir.
+   - Açık soru: bir satır N deneme diyor. Bunun N olay mı yoksa bir olay mı olacağı
+     eşleme anlamına dokunan bir karar.
+2. **İki yolu birlikte kullanmak.** Auth ve web ham günlükten, ağ uyarıları Wazuh'tan
+   gelir. Aynı satırın iki kez sayılmaması için bir eşleme kuralı gerekir.
+3. **NewAccountPrivilege.** scenario_1'de `useradd` (06:44:01) ve aynı hesabın ilk sudo'su
+   (06:46:39) arasında 2,5 dakika var. Ayrıntısı B planında.

@@ -929,3 +929,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Biçim denemesi | Yalnızca scenario_1. Apache'nin `\"` kaçışı yüzünden 104 satır tanınmadı; düzenli ifade düzeltildi. |
 | Tahmin | Ölçümden önce `docs/dis_veri.md`'ye yazıldı: 3/145 (s1 nikto, ffuf; s3 hydra giriş kurallarıyla). |
 | Test | Yeni testler, ruff, mypy temiz. |
+
+## Kayıt 071 — 29 Aralık 2026 · 4. oturum, 10. parça: ham günlük sonuçları (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Sorunun kaynağı | "Araya giren araca neden güveniyoruz, ham veriyi neden okumuyoruz?" sorusu proje sahibinindir (Kayıt 070). |
+| Ölçüm | Yedi senaryo, tahmin commit'inden (`cee9f93`) sonra birer kez; saldırgan makinesi hariç. Kural, eşik, risk formülü ve yöntem değişmedi. |
+| Sonuç | Elle okumada 4/145 yakalandı (Wazuh yolunda 3): s1 nikto ve ffuf (WebErrorBurst 67,50), s3 hydra (FailedLoginBurst; john'un grubu FailedThenSuccessfulLogin ile 82,40) ve s3/02 (bulunan parolayla giriş). Kural var ama yakalayamadı 12 (ServiceAccountPrivilege kapsamı), iz var kural yok 13, iz yok 116. scenario_7'nin hydra'sı yakalanmadı: iz Dovecot'un `mail.log`'unda, K-135 bu biçimi okumuyor. |
+| Claude Code'un hataları | Önceki CAM-LDS bölümünde scenario_3'ün hydra sayısını yanlış yazmışım (`Invalid user` satırlarını da saymışım: 24 değil 16). scenario_7 için "posta sunucusu veride yok" demişim; logu konteynerin klasöründe. İkisi yeni bölümde düzeltme olarak yazıldı; eski bölümün metni ve bulguları değişmedi. Tahminde admin sayısı ve FailedThenSuccessfulLogin'in hangi girişten çıkacağı yanlıştı. |
+| Belgeler | `docs/dis_veri.md` (yan yana tablo, kazanç ve kayıp, düzeltmeler, öneriler), `docs/aciklamalar.md`. |
+| Temizlik | Açılan bütün dosyalar silindi; zip'ler `data/external/cam-lds/` altında (git'e girmiyor). |
+| Test | pytest (yavaş test hariç), ruff, mypy temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

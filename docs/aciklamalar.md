@@ -1108,3 +1108,18 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   ya da parolasını ele geçirdiği bir insan hesabıyla yapılan sudo'ları göremedi. Bu bilinen
   bir sınırdı; burada 11 adımda karşımıza çıktı.
 - Bu veride normal kullanıcı davranışı olmadığı için gereksiz alarm oranı ölçülemez.
+
+### Aracı atlayıp günlüğü doğrudan okumak (K-135) (29 Aralık 2026)
+
+- Önceki denemede saldırı izlerini Wazuh adlı izleme aracından okumuştuk. Wazuh'un
+  bağlı olmadığı makineleri hiç görememiştik. Bu kez makinelerin kendi günlüklerini
+  doğrudan okuyan küçük bir dönüştürücü yazıldı: giriş denemeleri, yönetici yetkisi
+  kullanımı ve web hataları. Kurallar değişmedi.
+- **Kazanılan:** parola deneme aracının (hydra) SSH denemeleri artık giriş kurallarıyla
+  yakalandı. Saldırganın bulduğu parolayla yaptığı giriş de "başarısız girişlerin ardından
+  başarılı giriş" diye işaretlendi. Wazuh'un görmediği makinelerden yeni izler geldi.
+- **Kaybedilen:** ağ cihazının (Suricata) uyarıları günlükte yok. Ağdan görülen
+  indirmeler ve tarama uyarıları kayboldu.
+- **Hâlâ görülemeyen:** posta sunucusuna yapılan parola denemesi. İzi posta sunucusunun
+  kendi günlüğünde; bu dönüştürücü o biçimi henüz okumuyor.
+- Sonuç olarak iki yol birbirini tamamlıyor: biri makinelerin içini, öteki ağı görüyor.
