@@ -172,3 +172,27 @@ def test_records_are_read_in_start_order() -> None:
         ("02 export", "47:18"),
         ("03 curl", "48:18"),
     ]
+
+
+def test_journald_copy_with_zero_padded_day(tmp_path: Path) -> None:
+    auth = "Oct  1 11:39:41 videoserver sudo:     root : PWD=/z ; USER=www-data ; COMMAND=/x"
+    journal = (
+        "Oct 01 11:39:41 videoserver sudo[3054]:     root : PWD=/z ; USER=www-data ; COMMAND=/x"
+    )
+    later = "Oct 10 11:39:41 videoserver sudo:     root : PWD=/z ; USER=www-data ; COMMAND=/x"
+    records = [
+        record(1, "2025-10-01T11:39:41.000+0000", "5402", ["syslog", "sudo"], AUTH, auth),
+        record(2, "2025-10-01T11:39:42.000+0000", "5402", ["syslog", "sudo"], "journald", journal),
+        record(
+            3,
+            "2025-10-10T11:39:42.000+0000",
+            "5402",
+            ["syslog", "sudo"],
+            "journald",
+            later.replace("sudo:", "sudo[9]:"),
+        ),
+    ]
+    rows, summary = cam.converted(run_dir(tmp_path, records, []))
+    # 1 October in both spellings is one line; 10 October has no twin and stays
+    assert sorted(r.event_id for r in rows) == ["wz-1758.1", "wz-1758.3"]
+    assert summary["dropped"]["journald_copy"] == 1

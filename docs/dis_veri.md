@@ -1281,3 +1281,10 @@ yeni açılmış bir insan hesabı onun dışında kalır.
    - "Yeni hesabın kısa sürede sudo kullanması": ServiceAccountPrivilege'in göremediği
      kalıcılık örüntüsü.
    - "Yürütülebilir dosya indirme": Suricata'nın ELF ve `curl`-IP imzaları.
+
+> **Not (29 Aralık 2026, sonradan):** Yukarıdaki öneri 1 proje sahibinin kararıyla
+> uygulandı. journald kopyası artık günün `Oct 01` ya da `Oct  1` yazılmasından bağımsız
+> eşleşiyor (K-134, ek 2). Yukarıdaki CAM-LDS sonuçları ilk ölçümün sonuçlarıdır ve
+> değiştirilmedi. Ölçüm yeniden çalıştırılmadı. scenario_2 ve scenario_5'teki sayılar
+> journald kopyalarını iki kez içerir; bulgular aynıdır. Öneri 2 (adım başlangıcından önce
+> pay) ve öneri 3 (`eve.json`'u doğrudan okumak) proje sahibinin kararıyla uygulanmadı.

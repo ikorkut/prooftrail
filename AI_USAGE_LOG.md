@@ -908,3 +908,13 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Temizlik | Açılan bütün dosyalar silindi; yalnızca md5'i doğrulanmış zip'ler `data/external/cam-lds/` altında duruyor (git'e girmiyor). |
 | Test | pytest (yavaş test hariç), ruff, mypy temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 069 — 29 Aralık 2026 · 4. oturum, 8. parça: journald gün biçimi (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Karar | Proje sahibi CAM-LDS sonuçlarını olduğu gibi kabul etti. Öneri 1 evet: journald gün biçimi düzeltilsin, eski ölçüm yeniden çalıştırılmasın, belgeye not düşülsün. Öneri 2 ve 3 hayır. |
+| Kod | `scripts/convert_cam_lds.py`: journald kopyası eşleşirken syslog günü sayı olarak okunuyor. Test: `Oct 01` / `Oct  1` tek satır sayılıyor, eşi olmayan `Oct 10` kalıyor. |
+| Belge | K-134'e ek 2; `docs/dis_veri.md`'ye not. Sonuç tabloları değişmedi. |
+| Test | İlgili testler, ruff, mypy temiz. |

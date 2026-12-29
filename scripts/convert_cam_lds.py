@@ -16,8 +16,11 @@ scenario_1_pwnkit_localaccount before any other run was opened, are:
    not ``/var/log/apache2/``. Records from there count as source ``web``, as Apache logs do.
 4. **journald copies.** Agents read the same auth lines from ``/var/log/auth.log`` and from
    ``journald``; the journald copy differs only by the process id (``sudo[17000]:`` against
-   ``sudo:``). A journald record is a copy, and dropped, if a record of another file has the
-   same agent, rule and line once the process id is removed (matched one to one).
+   ``sudo:``) and, on some hosts, by the day written ``Oct 01`` against ``Oct  1`` (added
+   after the first CAM-LDS measurement, which counted those copies twice in scenario_2
+   and scenario_5 without changing a finding). A journald record is a copy, and dropped,
+   if a record of another file has the same agent, rule and line once the process id is
+   removed and the day is read as a number (matched one to one).
 5. **Daily files.** Wazuh writes one ``ossec-alerts-DD.json`` per day; ``alerts.json`` is a
    second copy of the last day and is not read.
 6. **Attacker host.** Records of the attacker's own agent (name ``attacker``) are dropped;
@@ -47,6 +50,7 @@ WEB_PATHS = ("/var/www/default/log/",)  # (3) Apache's logs on the video server
 JOURNALD = "journald"
 ATTACKER = "attacker"
 PROCESS_ID = re.compile(r"^(\w{3} +\d+ [\d:]{8} \S+ [^\s\[:]+)\[\d+\]:")
+SYSLOG_DAY = re.compile(r"^(\w{3}) +0?(\d{1,2}) ")  # (4) "Oct 01" and "Oct  1" are one day
 UID_SUFFIX = re.compile(r"^([^\s()]+)\(uid=\d+\)$")  # (7) "webadmin(uid=1003)" -> "webadmin"
 USER_FIELDS = ("srcuser", "dstuser")
 
@@ -70,7 +74,7 @@ def _agent(record: dict[str, Any]) -> tuple[str, str]:
 
 
 def _plain_line(record: dict[str, Any]) -> tuple[str, str, str, str]:
-    text = PROCESS_ID.sub(r"\1:", str(record.get("full_log", "")))
+    text = PROCESS_ID.sub(r"\1:", SYSLOG_DAY.sub(r"\1 \2 ", str(record.get("full_log", ""))))
     return (*_agent(record), str(record["rule"]["id"]), text)
 
 
