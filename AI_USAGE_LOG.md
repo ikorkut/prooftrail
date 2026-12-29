@@ -9,7 +9,7 @@ Bilinmeyen bilgi (tarih, model) uydurulmaz, "kaydedilmedi" diye yazılır.
 |---|---|---|
 | Claude uygulaması (sohbet) | Tasarımın ve belgelerin bağımsız incelemesi, 24-25 Aralık 2026 | Claude Opus 5.6 |
 | Claude Code | Belgeleri okumak, çelişkileri listelemek, soruları sormak, belgeleri yazmak | Claude Opus 5.5 (`claude-opus-5-5`) |
-| ChatGPT | ARCHITECTURE.md v0.3'ün değerlendirilmesi, ilk revizyon önerileri (Kayıt 005) | Kaydedilmedi |
+| ChatGPT | ARCHITECTURE.md v0.3'ün değerlendirilmesi, ilk revizyon önerileri (Kayıt 005); kod denetimi, 28 Aralık 2026 akşamı (Kayıt 078) | Kayıt 005: kaydedilmedi; denetim: GPT-6 (modelin kendi beyanı) |
 
 Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine karşı da sınandı.
 
@@ -960,7 +960,7 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Alan | İçerik |
 |---|---|
 | Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
-| Kaynak | Bulgu, proje sahibinin yaptırdığı ChatGPT denetiminden (Kayıt 076'da ayrıntı). İstek ve kararlar proje sahibinin: satır reddedilmesin, aynen saklansın ve analize girsin; dataset_hash ve bulgular değişmesin; görünür biçim; ters bölü yalnızca görünmez karakter varsa çiftlensin; uyarı yalnızca bilgi versin; CSV'de ayrı tablo (karar 3-a). |
+| Kaynak | Bulgu, proje sahibinin yaptırdığı ChatGPT denetiminden (Kayıt 078'de ayrıntı). İstek ve kararlar proje sahibinin: satır reddedilmesin, aynen saklansın ve analize girsin; dataset_hash ve bulgular değişmesin; görünür biçim; ters bölü yalnızca görünmez karakter varsa çiftlensin; uyarı yalnızca bilgi versin; CSV'de ayrı tablo (karar 3-a). |
 | Önce doğrulanan | CSV ve JSON okuyucusu NUL, ESC, TAB, satır sonu, U+200B ve U+202E'yi kabul ediyor; SQLite değeri kısaltmadan geri veriyor; dataset_hash eski commit'teki kodla aynı. |
 | Kod (K-137) | `domain/visible.py`, `web/js/visible.js`, ortak vektörler; içe aktarmada uyarı (mevcut uyarı listesinde, şema değişmedi); rapor cümleleri, doğrulama listesi, altıncı CSV tablosu; arayüzde `append` görünür biçim, bilgi notu, Olay grubu notu. Görünmez karakteri olmayan raporlar bayt bayt aynı. |
 | Test | T-67: `tests/unit/test_visible.py`, `tests/integration/test_invisible_characters.py`; ui_check 8. bölüm (26 vektör tarayıcıda, dört sayfa, sıradan ters bölü). İki test yardımcısı yeni alanlara göre güncellendi; beklenen fixture'lar değişmedi; t04 için boş altıncı tablonun beklenen dosyası eklendi. |
@@ -1009,3 +1009,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Sonuç | localaccount: 1 NewAccountPrivilege bulgusu (webadmin, 81,00, 165 sn); adım 20–23 kısmen, ilk sudo adımı (24) kaçırıldı. sshkey: 0 bulgu. İkisinde de nikto ve ffuf WebErrorBurst ile yakalandı. Tahminin "ilk sudo adımı yakalandı" kısmı tutmadı. |
 | Kök neden | Hedef makinenin günlük satırları adım başlangıçlarından ~1 sn önce (saniye hassasiyeti, iki makinenin saati). Kanıt satırı iki adım arasındaki boşluğa düşüyor. Ölçüt ve kural değiştirilmedi; `docs/dis_veri.md` sonucu olduğu gibi yazıyor. |
 | Veri | Gerçek günlük ya da kişisel veri bir yapay zekâ hizmetine gönderilmedi; yerelde işlendi. Sonuç JSON'ları ve zip'ler `data/external` altında, git dışı. |
+
+## Kayıt 078 — 29 Aralık 2026 · 4. oturum, 16. parça: ChatGPT denetimi ve belge düzeltmeleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Denetim: ChatGPT, GPT-6 (modelin kendi beyanı), 28 Aralık 2026 akşamı, proje sahibi yaptırdı. Kayıt: Claude Code, Claude Opus 5.5 (`claude-opus-5-5`). |
+| Kabul edilen bulgu 1 | Görünmez karakterler (NUL, ESC, TAB, satır sonu, sıfır genişlikli ve yön değiştiren karakterler) uyarısız kabul ediliyordu. Proje sahibinin kararıyla satır reddedilmedi; aynen saklanıyor, görünür biçimde gösteriliyor, bilgi notu çıkıyor (K-137, T-67, Kayıt 073, `cab59c7`). |
+| Kabul edilen bulgu 2 | Rapor büyümesi: denetimin örneği 1.500 actor/asset, her birinde 1 sn arayla 24 severity 4 `file_changed`; 2,43 MB girdi, 37.500 bulgu, 40,7 MB JSON, yaklaşık 460 MiB bellek. Önce kademeli ölçüldü; bellek tepesi düşürüldü (baytlar aynı), tahmine dayalı sınır `max_report_mb` ve anlaşılır hata eklendi (K-138, T-68, Kayıt 074, `b1a949a`). |
+| Reddedilen itiraz | `except ValueError, RecursionError:` (`ingest/json_reader.py:71`) ve `except ValueError, OverflowError:` (`ingest/normalizer.py:49`) "Python 3'te sözdizimi hatası" denmişti. Denendi: proje Python 3.14.7 kullanıyor; PEP 758 (Python 3.14) ayraçsız çoklu `except`'e izin veriyor, `as` olmadığı sürece. Ayrıştırıcı bunu iki sınıflı bir demet olarak okuyor ve `RecursionError` yakalanıyor. Kod değişmedi. |
+| Belge düzeltmeleri (yalnızca bugünü anlatan cümleler; tarihli bölümler olduğu gibi) | REQUIREMENTS §2 "Üç analiz eklentisi" → "Dokuz"; §2 güvenlik sınırı, US-08, ARCHITECTURE §11 ve K-120: "Uygulama dışarıya istek göndermez; konteynerin dış ağ erişimi ayrıca engellenmez"; T-45 notu dokuz eklentiye göre yeniden denetlendi (bağlam yazan iki eklentide bağlam paylaşımı oluşmuyor) ve gerekçesiyle yazıldı; ARCHITECTURE §8 findings ve report satırlarına 409 REPORT_TOO_LARGE; araç tablosundaki ChatGPT satırı; Kayıt 073'teki "Kayıt 076'da ayrıntı" → "Kayıt 078". |
+| Test | 1.384 test geçti, ruff ve mypy temiz. Yanlışlık: `-m "not slow"` unutuldu, 5 yavaş test de bu makinede çalıştı (proje sahibinin kuralına aykırı); makine donmadan 11 dk'da bitti. |

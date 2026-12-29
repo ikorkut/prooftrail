@@ -28,13 +28,13 @@ puanlayan ve her sonucun kanıtını gösteren yerel bir analiz platformudur. Ya
 | MVP'de var | MVP'de yok |
 |---|---|
 | CSV ve JSON içe aktarımı, doğrulama, tekrar ve çakışma yönetimi | Adaptif öğrenme ve davranış profilleri |
-| Üç analiz eklentisi, korelasyon, açıklanabilir risk puanı | Otomatik müdahale |
+| Dokuz analiz eklentisi, korelasyon, açıklanabilir risk puanı | Otomatik müdahale |
 | Kalıcı analiz geçmişi, REST API, arka planda analiz | IP, cihaz rolü, yetki gibi şemada olmayan alanlar |
 | JSON ve CSV rapor, Docker, Pytest, GitHub Actions | Dosyalar arası korelasyon (K-35) |
 | | Dış veri seti dönüştürücüsü (3. oturumdan sonra, isteğe bağlı; K-46) |
 
 **Güvenlik sınırı:** Yalnızca yerel ve sentetik veri kullanılır. Gerçek sistem taraması,
-parola denemesi, saldırı otomasyonu ve dış ağ erişimi yoktur. Gerçek olay kayıtları, kişisel
+parola denemesi ve saldırı otomasyonu yoktur. Uygulama dışarıya istek göndermez; konteynerin dış ağ erişimi ayrıca engellenmez (K-120). Gerçek olay kayıtları, kişisel
 bilgi ve gizli anahtarlar GitHub'a veya AI servislerine yüklenmez.
 
 ## 3. Veri sözleşmesi
@@ -111,7 +111,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 | US-05 | Analist | Sayaçları, hatalı ve çakışan satırları ve sürüm bilgilerini içeren raporu JSON veya CSV olarak indirir. CSV'yi hesap tablosunda güvenle açar. | K-05, K-41, K-42, K-49 · T-01, T-11, T-12, T-31 |
 | US-06 | Analist | Aynı dosyayı yeniden yükler. Olaylar çoğalmaz, bulgular ve puanlar aynı kalır. | K-01, K-02, K-35 · T-02, T-13 |
 | US-07 | Geliştirici | Yeni bir analiz eklentisi yazar ve yalnızca yapılandırmaya ekleyerek etkinleştirir. Çekirdek koda dokunmaz. | K-32, K-39 · T-28 |
-| US-08 | Geliştirici | Projeyi Docker ile yerelde çalıştırır. API dış ağa açılmaz. | K-17, K-38 |
+| US-08 | Geliştirici | Projeyi Docker ile yerelde çalıştırır. API dış ağa açılmaz. Uygulama dışarıya istek göndermez; konteynerin dış ağ erişimi ayrıca engellenmez (K-120). | K-17, K-38 |
 
 ## 5. Fonksiyonel gereksinimler
 
@@ -320,7 +320,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-42 | 10:00, 10:04, 10:08 aynı türde severity 4 | 1 incident, puan 70,00; toplam 480 sn olsa da ardışık aralıklar 240 sn (K-29, K-61) |
 | T-43 | 10:00, 10:04, 10:09:01 aynı türde severity 4 | 2 incident: 70,00 ve 70,00; 301 sn bağ kurmaz; temporal_proximity de yok (K-29, K-58) |
 | T-44 | 1 dakika içinde 3 farklı türde severity 4 | 3 incident, hepsi 70,00; yalnızca ardışık incident çiftleri için 2 temporal_proximity kaydı (3 değil) (K-58) |
-| T-45 | Yalnızca context ortaklığı: elle kurulmuş iki bulgu (korelasyon birim testi), ortak olay ikisinde de context; ardından aynı olay birinde contributing | İlkinde birleşmez, ikincisinde shared_evidence ile birleşir. Not: yerleşik üç eklenti bu durumu üretmez, test bulgu nesneleriyle yazılır (K-29) |
+| T-45 | Yalnızca context ortaklığı: elle kurulmuş iki bulgu (korelasyon birim testi), ortak olay ikisinde de context; ardından aynı olay birinde contributing | İlkinde birleşmez, ikincisinde shared_evidence ile birleşir. Not: yerleşik dokuz eklenti bu durumu üretmez (bağlam yazan ikisinden FailedThenSuccessfulLogin'in bağlamı tek bir burst zincirinden gelir ve her zincir en çok bir bulgu verir; NewAccountPrivilege'in bağlamı bir `account_created` olayıdır ve her açılış en çok bir bulgunun bağlamıdır), test bulgu nesneleriyle yazılır (K-29) |
 | T-46 | 300. saniye sınırı: başarılı giriş 10:03:00, `file_changed` severity 4 10:08:00; aynı veri 10:08:01 ile | 10:08:00'de 1 incident (91,00); 10:08:01'de 2 incident (80,50 ve 70,00) (K-29) |
 | T-47 | Bir kopya çalışırken (bir iş running, geçici klasörde bir yükleme dosyası var) aynı veritabanıyla ikinci kopya açılır | İkinci kopya anlaşılır bir mesajla ve sıfırdan farklı kodla çıkar; veritabanı dosyası, iş durumları ve geçici dosyalar değişmez (K-62) |
 | T-48 | Düzgün kapanıştan sonra; süreç SIGKILL ile öldürüldükten sonra yeniden açılış | İki durumda da uygulama açılır; kilit dosyası yerinde durur (K-62) |
