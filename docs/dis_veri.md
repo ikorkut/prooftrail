@@ -1288,3 +1288,79 @@ yeni açılmış bir insan hesabı onun dışında kalır.
 > değiştirilmedi. Ölçüm yeniden çalıştırılmadı. scenario_2 ve scenario_5'teki sayılar
 > journald kopyalarını iki kez içerir; bulgular aynıdır. Öneri 2 (adım başlangıcından önce
 > pay) ve öneri 3 (`eve.json`'u doğrudan okumak) proje sahibinin kararıyla uygulanmadı.
+
+## Ham günlük denemesi: CAM-LDS, Wazuh'suz (K-135) (29 Aralık 2026)
+
+**Soru (proje sahibinin):** "Araya giren araca neden güveniyoruz, ham veriyi neden
+okumuyoruz?" CAM-LDS'i Wazuh üzerinden okuduk. Wazuh ajanı olmayan makineleri hiç
+göremedik, Suricata uyarılarının bir kısmı da Wazuh'a ulaşmadı. Bu deneme aynı adımları,
+aynı kurallar ve eşiklerle, kurbanların kendi günlüklerinden okur. Yukarıdaki CAM-LDS
+sonuçları (Wazuh üzerinden) değişmeden kalır.
+
+Veri ve atıf yukarıdaki CAM-LDS bölümündeki gibidir: Landauer vd., CAM-LDS v2, Zenodo
+[18861762](https://zenodo.org/records/18861762), CC BY 4.0.
+
+### Yöntem
+
+- **Dönüştürücü:** `scripts/convert_raw_logs.py`. Yalnızca standart kütüphane kullanır ve
+  CAM-LDS'e özel değildir. Kuralları K-135'te.
+- **Okunan biçimler:** syslog'da sshd, sudo ve su satırları (klasik ve RFC 3339), Apache ve
+  Nginx access log'u (common ve combined; Apache'nin `\"` kaçışı dahil).
+- **Severity:** sonuca bakılmadan sabitlendi. Değerler K-126'nın aynı satıra verdiğiyle
+  aynı; scenario_1'in Wazuh kayıtlarında doğrulandı (31101 → 2, 5715 → 1, 5402/5403 → 1).
+
+  | Olay | Satır | Severity |
+  |---|---|---|
+  | login_failed | sshd `Failed password` / `Failed keyboard-interactive/pam` | 2 |
+  | login_success | sshd `Accepted … for <kullanıcı>` | 1 |
+  | privilege_change | başarılı sudo ya da su (K-130 biçimleri) | 1 |
+  | web_error | access log'da 400–499 | 2 |
+
+- **Zaman:** CAM-LDS'in syslog satırlarında yıl ve saat farkı yok. Fark UTC alındı;
+  scenario_1'de doğrulandı (`sudo cat /etc/shadow` etikette 06:46:38,96, auth.log'da
+  06:46:39). Yılsız bir satır, son adımdan bir hafta sonrasını geçmeyen en son yıla konur.
+  Fark ve tarih verilmezse dönüştürücü durur; tahmin etmez.
+- **Tanınmayan satırlar:** atılmaz, sayılır. Özet, her dosya için yazılan olayları,
+  tanınmış ama olay olmayan satırları (program başına), başlığı anlaşılmayan ve boş
+  satırları ayrı ayrı verir.
+- **Biçim denemesi (scenario_1):** ilk denemede access log'da 104 satır tanınmadı. Neden,
+  Apache'nin istek içindeki tırnağı `\"` diye kaçışlamasıydı; düzenli ifade buna göre
+  düzeltildi, sonra tanınmayan satır kalmadı. Bu bir biçim düzeltmesidir, eşleme anlamı
+  değişmedi.
+- **Ölçüm:** `scripts/measure_raw_logs.py`. Adımlar, pencereler, otomatik ölçüt ve adım
+  izi K-134'ünkiyle aynıdır.
+- **Okunan dosyalar** (saldırgan hariç her makinede): `logs/log/auth.log*`,
+  `logs/log/secure*`, `logs/log/apache2/*access.log*`, `logs/log/nginx/*access.log*` ve
+  `logs/access.log*`. Asset, makine klasörünün adıdır.
+- **Okunmayanlar:** Squid ve Puppet Server access log'u, journal, Docker konteyner logları,
+  posta logları (`docker/configs/nextcloud/log/mail.log`) ve Suricata.
+- **Kaybedilecek kurallar:** ham günlükte Suricata yok. ScanAlert ve en az üç kaynak
+  isteyen SourceEscalation bu yolla çalışamaz. Bu bir sınırdır; kural değiştirilmedi.
+
+### Tahmin (ölçümden önce)
+
+Tahminden önce gördüklerim:
+- scenario_1'in kurban auth.log'ları ve web log'u (biçim denemesi);
+- scenario_3'ün auth log'ları ve scenario_7'nin docker auth/syslog'u (önceki elle
+  okumada);
+- bütün senaryoların etiketleri ve dosya listeleri.
+
+scenario_2, 4, 5 ve 6'nın ham günlüklerine bakmadım.
+
+| Senaryo | Tahmin |
+|---|---|
+| 1 pwnkit | nikto ve ffuf **yakalanır** (WebErrorBurst; access log'da 24.733 4xx, Wazuh'ta 10.562). ScanAlert kaybolur. webadmin'in girişi ve 4 sudo'su görünür ama ServiceAccountPrivilege kapsamı dışında kalır. useradd (19) ve linpeas (13) izleri kaybolur. Bu iki iz Wazuh'tan geliyordu; K-135'in olayı değil. |
+| 2 rootkit | 0 yakalanır. root'un SSH girişi ve ZoneMinder'in root sudo'ları görünür, kural yok. |
+| 3 ssh_apt | **hydra yakalanır**: reposerver'da admin 15, root 5 ve john 4 başarısız giriş var → FailedLoginBurst (üç grup). john'un hemen ardından başarılı girişi → FailedThenSuccessfulLogin. Otomatik ölçüt de yakalar, çünkü olaylar adımın içinde. ScanAlert kaybolur. Sonraki adımlarda reposerver ve linuxshare'deki girişler ve sudo'lar iz olarak görünür, ama kural yakalamaz. |
+| 4 | 0 yakalanır. Parolayla (sshpass) girişler başarısız deneme içermez. john ve root'un sudo'ları ServiceAccountPrivilege kapsamı dışında. Ajanı olmayan reposerver ve linuxshare'den yeni girişler ve sudo'lar görünür. |
+| 5 | 0. bettercap, oturum çalma ve token'la istek auth ya da web log'una düşmez. |
+| 6 macro_cron | 0. Makro, cron, xclip; client'ın auth.log'unda olay beklemiyorum. Squid okunmuyor. |
+| 7 | 0. hydra IMAP'e yapıldı. Dovecot'un satırları sshd değil ve posta logu okunmuyor. Nextcloud konteynerde; access log'u Docker'ın JSON loglarında, okunmuyor. |
+
+**Toplam tahmin:** 145 adımdan 3'ü yakalanır (s1 nikto ve ffuf, s3 hydra).
+- Sayı Wazuh'la aynı, kümesi de aynı. Fark, hydra'yı ScanAlert yerine giriş kurallarının
+  yakalaması.
+- Otomatik ölçütte linpeas'e verilen yanlış puanın kaybolmasını bekliyorum. O puan
+  Suricata'nın akış sonu uyarısından geliyordu.
+- "Veride iz yok" sayısı düşer. Kazanılan izlerin çoğu, kural olmayan girişler ve
+  sudo'lar olur.

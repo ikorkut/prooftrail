@@ -918,3 +918,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Kod | `scripts/convert_cam_lds.py`: journald kopyası eşleşirken syslog günü sayı olarak okunuyor. Test: `Oct 01` / `Oct  1` tek satır sayılıyor, eşi olmayan `Oct 10` kalıyor. |
 | Belge | K-134'e ek 2; `docs/dis_veri.md`'ye not. Sonuç tabloları değişmedi. |
 | Test | İlgili testler, ruff, mypy temiz. |
+
+## Kayıt 070 — 29 Aralık 2026 · 4. oturum, 9. parça: ham günlük dönüştürücüsü ve tahmin (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Sorunun kaynağı | "Araya giren araca neden güveniyoruz, ham veriyi neden okumuyoruz?" sorusunu proje sahibi sordu. Wazuh'suz okuma isteği ve kapsamı (sshd, sudo, su, Apache/Nginx 4xx; yalnızca standart kütüphane; severity'lerin mevcut dönüşümle aynı olması; yılsız tarih, saat dilimi ve tanınmayan satırların açıkça ele alınması) proje sahibinindir. |
+| Kod | `scripts/convert_raw_logs.py`, `scripts/measure_raw_logs.py`, `tests/unit/test_convert_raw_logs.py`. K-133'ün donmuş dosyaları ve `measure_cam_lds.py` değişmedi (SHA'lar aynı). |
+| Biçim denemesi | Yalnızca scenario_1. Apache'nin `\"` kaçışı yüzünden 104 satır tanınmadı; düzenli ifade düzeltildi. |
+| Tahmin | Ölçümden önce `docs/dis_veri.md`'ye yazıldı: 3/145 (s1 nikto, ffuf; s3 hydra giriş kurallarıyla). |
+| Test | Yeni testler, ruff, mypy temiz. |
