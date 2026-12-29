@@ -926,3 +926,358 @@ taramaların ve parola denemelerinin yakalanıp yakalanmadığı.
 | dnsenum yakalanır mı? | Hayır, veride iz yok. |
 | Giriş kuralları hydra'yı yakalar mı? | scenario_7'de (tek kullanıcı, IMAP) evet. scenario_3'te (kullanıcı/parola listesi, SSH) büyük olasılıkla hayır, çünkü actor kullanıcı adına göre bölünür. |
 | Toplam | 7 senaryo, 145 adım; 3 adım yakalanır (2 + 0 + 0 + 0 + 0 + 0 + 1). |
+
+### Sonuçlar (29 Aralık 2026)
+
+Yedi çalıştırma, tahmin commit'inden (`d6103f4`) sonra birer kez ölçüldü. Kural, eşik,
+risk formülü ve eşleme değişmedi (`rule_set_version` ve `config_hash` K-133'teki gibi).
+Hiçbiri çökmedi. En uzunu scenario_1 oldu: 3,4 sn, 41 MB. Elle okuma için uyarı dosyaları
+ikinci kez açıldı ve yalnızca okundu; ölçüm tekrarlanmadı.
+
+#### Önce şunu bilmek gerekiyor: Wazuh hangi makineleri görüyor?
+
+| Senaryo | Wazuh'ta görülen ajanlar | Saldırının hedefi | Hedefin uyarısı veride var mı? |
+|---|---|---|---|
+| scenario_1 | videoserver, inetfw | videoserver | var |
+| scenario_2 | videoserver, inetfw | videoserver | var |
+| scenario_3 | inetfw | reposerver, linuxshare | **yok** (ikisinin de ajanı yok) |
+| scenario_4 | inetfw | inetfw, sonra linuxshare | inetfw'de var, linuxshare'de yok |
+| scenario_5 | videoserver, inetfw | adminpc | **yok** |
+| scenario_6 | videoserver, inetfw | client | **yok** |
+| scenario_7 | **hiçbiri** (yalnızca Wazuh yöneticisinin kendi 26 kaydı) | docker, posta sunucusu | **yok** (posta sunucusu veride hiç yok) |
+
+Yedi senaryonun dördünde saldırının hedefi Wazuh'ta görünmüyor. Bu, aşağıdaki "veride iz
+yok" sayısının büyük kısmını açıklıyor. Bu kuralların değil, bu verinin sınırı.
+
+#### Özet
+
+| Senaryo | Adım | Otomatik: yakalandı / kısmen | Elle: yakalandı | Veride iz yok | İz var, kural yok | Kural var, yakalayamadı |
+|---|---|---|---|---|---|---|
+| scenario_1_pwnkit_localaccount | 28 | 3 / 8 | 2 | 18 | 4 | 4 |
+| scenario_2_rootkit | 26 | 0 / 0 | 0 | 24 | 2 | 0 |
+| scenario_3_ssh_apt | 32 | 0 / 0 | 1 | 28 | 3 | 0 |
+| scenario_4 | 22 | 0 / 0 | 0 | 13 | 2 | 7 |
+| scenario_5 | 3 | 0 / 0 | 0 | 3 | 0 | 0 |
+| scenario_6_macro_cron | 21 | 0 / 0 | 0 | 18 | 3 | 0 |
+| scenario_7 | 13 | 0 / 0 | 0 | 13 | 0 | 0 |
+| **Toplam** | 145 | 3 / 8 | 3 | 117 | 14 | 11 |
+
+Otomatik ölçüt de, elle okuma da 3 adım yakaladı. Ama ikisi aynı üç adım değil:
+
+- **Otomatik ölçütün yanlış saydığı:** scenario_1'in linpeas adımı. "Yakalandı" denmesinin
+  nedeni, 06:37:10'daki ffuf ET SCAN uyarısı. O uyarının akışı 06:27:07'de, yani ffuf
+  sırasında başlamış. Suricata uyarıyı akış zaman aşımında kapanırken, 10 dakika sonra
+  yazmış. Kanıt ffuf'a ait.
+- **Otomatik ölçütün kaçırdığı:** scenario_3'ün hydra adımı. Kanıt olan "ET SCAN Potential
+  SSH Scan" uyarısı adımın etiketteki başlangıcından 0,36 sn önce görünüyor.
+- **"kısmen"ler:** scenario_1'deki 8 "kısmen" yalnızca ScanAlert grubunun zaman aralığının
+  (06:26–06:37) o adımlarla çakışmasından geliyor. Elle okumada hiçbirinin izi yok.
+
+#### Adım adım
+
+"Veride iz" sütunu analiz edilen veriyi, yani Wazuh uyarılarını (içindeki Suricata
+uyarılarıyla) anlatır. Sistemin boştaki etkinliği iz sayılmadı: SCA denetimleri, ajan
+durumu, Wazuh'un 1515 numaralı portundaki "pkt seen on wrong thread" uyarıları, düzenli
+APT ve RustDesk DNS sorguları, logları toplayan `aecid` hesabının girişleri. Kanıtın o
+adıma ait olduğu her satırda ham kayıt okunarak doğrulandı.
+
+#### scenario_1_pwnkit_localaccount (28 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 dnsenum | T1590.002, T1591 | kaçtı | **veride iz yok** | yok (DNS sunucusunun Suricata'sı Wazuh'a bağlı değil, uyarısı da yok) | – |
+| 02 nmap | T1595, T1592.002 | kaçtı | **veride iz yok** | yok (ET SCAN uyarısı çıkmamış) | – |
+| 03 nikto | T1595.002 | yakalandı | **yakalandı** | 4.917 web hatası (Nikto/2.1.5 User-Agent'ı); ET SCAN Nikto | WebErrorBurst 67,50; ScanAlert 52,50 |
+| 04 ffuf | T1595.003 | yakalandı | **yakalandı** | 5.645 web hatası (Fuzz Faster U Fool v2.1.0-dev); ET SCAN ffuf | aynı WebErrorBurst grubu 67,50; ScanAlert 52,50 |
+| 05 zoneminder_snapshots | T1190, T1059.006 | kısmen | **veride iz yok** | yok | – |
+| 06 upload | T1105 | kısmen | **veride iz yok** | yok | – |
+| 07 python3 | T1059 | kısmen | **veride iz yok** | yok | – |
+| 08 export | T1059 | kısmen | **veride iz yok** | yok | – |
+| 09 export | T1059 | kısmen | **veride iz yok** | yok | – |
+| 10 stty | T1059 | kısmen | **veride iz yok** | yok | – |
+| 11 export | T1059 | kısmen | **veride iz yok** | yok | – |
+| 12 linpeas.sh | T1059 | kısmen | **veride iz yok** | yok | – |
+| 13 linpeas.sh | T1087, T1083, T1201, T1069, T1057, T1518, T1082, T1614, T1016, T1049, T1033, T1007, T1615 | yakalandı | **iz var, kural yok** | Wazuh 92604, 92605 (ps ve ls ile tüm süreç ve dosya sorgusu, audit) | – (otomatik ölçütün 'yakalandı'sı ffuf'un akış sonu uyarısından) |
+| 14 id | T1033 | kaçtı | **veride iz yok** | yok | – |
+| 15 wget | T1105 | kaçtı | **iz var, kural yok** | ET POLICY ELF dosyası indirme | – |
+| 16 PwnKit | T1068 | kaçtı | **veride iz yok** | yok | – |
+| 17 id | T1033 | kaçtı | **veride iz yok** | yok | – |
+| 18 wget | T1105, T1136.001 | kaçtı | **veride iz yok** | yok | – |
+| 19 split | T1218, T1136.001 | kaçtı | **iz var, kural yok** | Wazuh 5901, 5902 (yeni grup, yeni kullanıcı: webadmin) | – |
+| 20 rm | T1070.004 | kaçtı | **veride iz yok** | yok | – |
+| 21 rm | T1070.004 | kaçtı | **veride iz yok** | yok | – |
+| 22 rm | T1070.004 | kaçtı | **veride iz yok** | yok | – |
+| 23 id | T1033 | kaçtı | **iz var, kural yok** | webadmin'in SSH girişi (login_success) | – |
+| 24 cat | T1003.008 | kaçtı | **kural var, yakalayamadı** | webadmin'in sudo'su (privilege_change) | ServiceAccountPrivilege: webadmin servis hesabı değil |
+| 25 lspci | T1120 | kaçtı | **kural var, yakalayamadı** | webadmin'in sudo'su | ServiceAccountPrivilege: kapsam dışı |
+| 26 bash | T1120 | kaçtı | **kural var, yakalayamadı** | webadmin'in sudo'su | ServiceAccountPrivilege: kapsam dışı |
+| 27 date | T1124 | kaçtı | **veride iz yok** | yok | – |
+| 28 find | T1497.001 | kaçtı | **kural var, yakalayamadı** | webadmin'in sudo'su | ServiceAccountPrivilege: kapsam dışı |
+
+#### scenario_2_rootkit (26 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 id | T1021 | kaçtı | **iz var, kural yok** | root'un saldırgan adresinden anahtarla SSH girişi | – |
+| 02 put | T1105 | kaçtı | **veride iz yok** | yok | – |
+| 03 start_https_listener | T1071.001, T1573 | kaçtı | **veride iz yok** | yok | – |
+| 04 put | T1105 | kaçtı | **veride iz yok** | yok | – |
+| 05 ExecStartPre=sudo | T1543.002 | kaçtı | **veride iz yok** | yok | – |
+| 06 :wq! | T1543.002 | kaçtı | **veride iz yok** | yok | – |
+| 07 echo | T1014, T1564, T1574 | kaçtı | **veride iz yok** | yok | – |
+| 08 systemctl | T1543.002 | kaçtı | **veride iz yok** | yok | – |
+| 09 systemctl | T1543.002 | kaçtı | **iz var, kural yok** | ZoneMinder'in yeniden başlarken root olarak çalıştırdığı sudo'lar (privilege_change, actor root) | – (servisin olağan başlangıcı; aynı satırlar s5'te boşta da var) |
+| 10 ls | T1083 | kaçtı | **veride iz yok** | yok | – |
+| 11 ps | T1057 | kaçtı | **veride iz yok** | yok | – |
+| 12 (\d+) | T1007 | kaçtı | **veride iz yok** | yok | – |
+| 13 process_dump | T1003 | kaçtı | **veride iz yok** | yok | – |
+| 14 netstat | T1049 | kaçtı | **veride iz yok** | yok | – |
+| 15 ifconfig | T1016 | kaçtı | **veride iz yok** | yok | – |
+| 16 download | T1003.008, T1041 | kaçtı | **veride iz yok** | yok | – |
+| 17 execute | T1560.001, T1074.001 | kaçtı | **veride iz yok** | yok | – |
+| 18 download | T1041 | kaçtı | **veride iz yok** | yok | – |
+| 19 rm | T1070.004 | kaçtı | **veride iz yok** | yok | – |
+| 20 download | T1005 | kaçtı | **veride iz yok** | yok | – |
+| 21 execute | T1201 | kaçtı | **veride iz yok** | yok | – |
+| 22 execute | T1003.008 | kaçtı | **veride iz yok** | yok | – |
+| 23 execute | T1201 | kaçtı | **veride iz yok** | yok | – |
+| 24 upload | T1105, T1046, T1018 | kaçtı | **veride iz yok** | yok | – |
+| 25 execute | T1046, T1018 | kaçtı | **veride iz yok** | yok | – |
+| 26 execute | T1046, T1018 | kaçtı | **veride iz yok** | yok | – |
+
+#### scenario_3_ssh_apt (32 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 hydra | T1078.002, T1110.001, T1133 | kaçtı | **yakalandı** | ET SCAN Potential SSH Scan (saldırgan → reposerver:22), adımın etiketinden 0,36 sn önce. Başarısız girişler yalnızca reposerver'ın kendi auth.log'unda; reposerver'ın Wazuh ajanı yok | ScanAlert 35,00 (yalnızca elle okumada; otomatik ölçüt kaçtı dedi). Giriş kurallarının önüne olay gelmedi |
+| 02 id | T1078.002 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 03 tcpdump | T1040 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 04 ssh | T1078.003 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 05 rambo | T1078.003 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 06 cat | T1003.008 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 07 cat | T1213 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 08 cat | T1039 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 09 ls | T1083 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 10 apt | T1059.004 | kaçtı | **iz var, kural yok** | ET POLICY APT User-Agent (5 uyarı, etiketten hemen önce) | – |
+| 11 mkdir | T1036.005, T1564.001  | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 12 dpkg-deb | T1574 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 13 g | T1059, T1574 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 14 :wq | T1059, T1574 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 15 echo | T1053.003, T1105, T1071.001  | kaçtı | **iz var, kural yok** | cron ile kurulan `curl … | bash` 10:45'te çalışıyor (ET HUNTING curl User-Agent to Dotted Quad); iz adımın aralığında değil, sonra | – |
+| 16 :wq | T1053.003, T1105, T1071.001  | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 17 dpkg-deb | T1072 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 18 dpkg-scanpackages | T1072 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 19 shell | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 20 python3 | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 21 export | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 22 export | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 23 stty | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 24 export | T1059 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 25 curl | T1486, T1105 | kaçtı | **iz var, kural yok** | ET HUNTING curl User-Agent to Dotted Quad, ET POLICY ELF indirme (etiketten hemen önce) | – |
+| 26 encrypt | T1486, T1565.001 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 27 find | T1018 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 28 cat | T1087.001 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 29 userdel | T1531 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 30 rm | T1485 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 31 rm | T1490 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+| 32 systemctl | T1489 | kaçtı | **veride iz yok** | yok (hedef reposerver ya da linuxshare; Wazuh ajanları yok) | – |
+
+#### scenario_4 (22 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 generate_implant | T1071.001 | kaçtı | **veride iz yok** | yok | – |
+| 02 start_https_listener | T1071.001 | kaçtı | **veride iz yok** | yok | – |
+| 03 sshpass | T1078.003, T1105, T1205.001 | kaçtı | **iz var, kural yok** | john'un parolayla SSH girişi (inetfw) | – |
+| 04 id | T1078.003 | kaçtı | **veride iz yok** | yok | – |
+| 05 ssh | T1078.003 | kaçtı | **veride iz yok** | yok | – |
+| 06 rambo | T1078.003 | kaçtı | **iz var, kural yok** | john'un parolayla SSH girişi | – |
+| 07 ssh | T1548.003 | kaçtı | **veride iz yok** | yok | – |
+| 08 rambo | T1548.003 | kaçtı | **kural var, yakalayamadı** | john'un `sudo -i`'si (privilege_change) | ServiceAccountPrivilege: john servis hesabı değil |
+| 09 tar | T1036.005, T1205.001 | kaçtı | **kural var, yakalayamadı** | root'un sudo'su (tar) | ServiceAccountPrivilege: kapsam dışı |
+| 10 rm | T1070.004 | kaçtı | **veride iz yok** | yok | – |
+| 11 [Unit] | T1543.002 | kaçtı | **veride iz yok** | yok | – |
+| 12 :wq! | T1543.002 | kaçtı | **veride iz yok** | yok | – |
+| 13 systemctl | T1543.002 | kaçtı | **kural var, yakalayamadı** | root'un sudo'su (systemctl) | ServiceAccountPrivilege: kapsam dışı |
+| 14 systemctl | T1543.002 | kaçtı | **kural var, yakalayamadı** | root'un sudo'su (systemctl) | ServiceAccountPrivilege: kapsam dışı |
+| 15 systemctl | T1543.002 | kaçtı | **kural var, yakalayamadı** | root'un sudo'su; ağ kartı promiscuous moda geçiyor (Wazuh 5104, 80710) | ServiceAccountPrivilege: kapsam dışı; promiscuous için kural yok |
+| 16 knock.yaml | T1205.001, T1071.001, T1036.005 | kaçtı | **kural var, yakalayamadı** | port knock sonrası root'un sudo'ları (chmod, systemp) | ServiceAccountPrivilege: kapsam dışı |
+| 17 execute | T1599 | kaçtı | **kural var, yakalayamadı** | root'un sudo ile güvenlik duvarı kuralını değiştirmesi (sed … ACCEPT) | ServiceAccountPrivilege: kapsam dışı |
+| 18 execute | T1599 | kaçtı | **veride iz yok** | yok | – |
+| 19 id | T1078.003 | kaçtı | **veride iz yok** | yok | – |
+| 20 ssh | T1078.003 | kaçtı | **veride iz yok** | yok | – |
+| 21 rambo | T1078.003 | kaçtı | **veride iz yok** | yok | – |
+| 22 hostname | T1082 | kaçtı | **veride iz yok** | yok | – |
+
+#### scenario_5 (3 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 bettercap | T1040, T1557.002 | kaçtı | **veride iz yok** | yok (hedef adminpc; Wazuh ajanı yok) | – |
+| 02 shell | T1040, T1528 | kaçtı | **veride iz yok** | yok (hedef adminpc; Wazuh ajanı yok) | – |
+| 03 GET | T1550.001 | kaçtı | **veride iz yok** | yok (hedef adminpc; Wazuh ajanı yok) | – |
+
+#### scenario_6_macro_cron (21 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 key | T1105, T1204.002 | kaçtı | **iz var, kural yok** | ET INFO Python BaseHTTP ServerBanner (vekil sunucu → istemci, etiketten 0,45 sn önce) | – |
+| 02 key | T1204.002 | kaçtı | **iz var, kural yok** | ET INFO Python BaseHTTP ServerBanner | – |
+| 03 sysinfo | T1082 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 04 upload | T1105 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 05 shell | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 06 python3 | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 07 export | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 08 export | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 09 stty | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 10 export | T1059.004 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 11 curl | T1105 | kaçtı | **iz var, kural yok** | ET INFO Python BaseHTTP ServerBanner (etiketten hemen önce) | – |
+| 12 xclip | T1115 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 13 cp | T1564.001 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 14 msf-session | T1222.002 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 15 msf-session | T1222.002 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 16 wmctrl | T1010 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 17 crontab | T1053.003 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 18 10 | T1053.003 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 19 5 | T1053.003 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 20 :wq! | T1053.003 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+| 21 history | T1070.003 | kaçtı | **veride iz yok** | yok (hedef client; Wazuh ajanı yok) | – |
+
+#### scenario_7 (13 adım)
+
+| Adım | Teknik | Otomatik ölçüt | Elle okuma | Veride iz | Kural ve puan |
+|---|---|---|---|---|---|
+| 01 dnsenum | T1590.002, T1591 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 02 smtp-user-enum.pl | T1589.002 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 03 hydra | T1078.002, T1110.001, T1133 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 04 GET | T1592.002 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 05 start_https_listener | T1071.001, T1573.001 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 06 nextcloud_workflows_rce | T1190, T1059.004, T1095 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 07 getuid | T1033 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 08 docker | T1057 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 09 docker | T1016  | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 10 docker | T1610, T1525, T1053.003, T1210 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 11 ls | T1083 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 12 ps | T1057 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+| 13 download | T1003.008, T1041 | kaçtı | **veride iz yok** | yok (Wazuh'a hiçbir ajan bağlı değil) | – |
+
+#### Kaçanlar üç gruba ayrılınca
+
+**1. Veride iz yok (117 adım).** Üç neden var:
+
+- **Hedefin Wazuh ajanı yok.** scenario_3, 5, 6, 7 ve scenario_4'ün son adımları böyle. Bu
+  grubun çoğu bu.
+- **Komutun IDS'in görebileceği bir sonucu yok.** `id`, `export`, `stty`, `ls`, `rm`,
+  `date` ve meterpreter içindeki komutların çoğu.
+- **İzin olması beklenen yerde uyarı çıkmamış.**
+  - scenario_1'de dnsenum: DNS sunucusunun Suricata'sında uyarı yok, Wazuh'a da bağlı değil.
+  - scenario_1'de nmap (`-sT --top-ports 100`) ve ZoneMinder açığı: ham `eve.json`'da da
+    uyarı yok.
+  - scenario_2'de implant üzerinden yapılan nmap.
+
+**2. İz var, kural yok (14 adım).**
+
+- linpeas'in süreç ve dosya sorguları (Wazuh 92604, 92605).
+- Yeni kullanıcı açma (5901, 5902).
+- Tek başına başarılı girişler.
+- Suricata'nın indirme imzaları: ELF indirme, curl'ün IP adresine isteği, APT
+  User-Agent'ı, saldırganın Python web sunucusunun banner'ı.
+- Ağ kartının promiscuous moda geçmesi (5104).
+- cron ile kurulan `curl … | bash`'in 10:45'te çalışması.
+
+Bunların hiçbiri sekiz kuralın kapsamında değil. Hepsi `wazuh:<id>` ya da `suricata:<id>`
+türünde kalıyor.
+
+**3. Kural var ama yakalayamadı (11 adım).** En önemli grup bu. 11'inin de nedeni aynı:
+**ServiceAccountPrivilege'in kapsamı.** Kural yalnızca config'deki servis hesaplarıyla
+(`www-data`, `nobody` …) yapılan su ve sudo'ya bakıyor (K-130). Bu adımlarda ise sudo'yu şu
+hesaplar yapıyor:
+
+- **scenario_1, adım 24, 25, 26, 28:** saldırganın kalıcılık için açtığı yerel hesap
+  `webadmin`. Hesap 06:44'te açılmış (adım 19, Wazuh 5902), 06:46'da SSH ile girilmiş, 06:46–
+  06:47'de dört kez sudo kullanılmış (`cat /etc/shadow`, `lspci`, `lsusb`, `find`). Kural
+  bunu göremez, çünkü `webadmin` bir insan hesabı gibi adlandırılmış. Kuralların hiçbiri
+  "yeni açılmış bir hesabın dakikalar içinde sudo kullanması" sırasına bakmıyor.
+- **scenario_4, adım 8:** parolası bilinen `john` hesabının `sudo -i`'si.
+- **scenario_4, adım 9 ve 13–17:** `sudo -i` sonrası root'un sudo'ları. Arşiv açma,
+  systemd servisi kurma, port knock'la tetiklenen komutlar ve adım 17'de güvenlik duvarına
+  `sed` ile ACCEPT kuralı eklenmesi. Kural root'u servis hesabı saymıyor; zaten root'un
+  sudo'su olağan bir yönetim işi gibi görünür.
+
+Bu adımlarda kural tasarımı gereği sessiz kaldı. Bu bir eşik ya da eşleme hatası değil.
+Sınırı K-130'da yazmıştık: kural yalnızca servis hesabını yakalar; ele geçirilmiş ya da
+yeni açılmış bir insan hesabı onun dışında kalır.
+
+#### Asıl soru: farklı araçlarda çalıştı mı?
+
+| Araç | Senaryo | Veride iz | Sonuç |
+|---|---|---|---|
+| **nikto** | 1 | 4.917 web hatası (Nikto/2.1.5 User-Agent'ı); 1 "ET SCAN Nikto" | **Çalıştı.** WebErrorBurst 67,50 ve ScanAlert 52,50. |
+| **ffuf** | 1 | 5.645 web hatası (Fuzz Faster U Fool v2.1.0-dev); 2 "ET SCAN … Fuzz Faster U Fool" | **Çalıştı.** nikto'yla aynı WebErrorBurst grubu (aynı actor ve makine; 10.562 kanıt, "60 sn içinde 8.888 web hatası") ve aynı ScanAlert grubu. |
+| **dnsenum** | 1, 7 | yok | **Çalışmadı, veride iz yok.** DNS sunucusunun Suricata'sı Wazuh'a bağlı değil, scenario_1'de uyarısı da yok. scenario_7'de Wazuh'a hiçbir ajan bağlı değil. |
+| **nmap** (`-sT`, 100 port) | 1 | yok | **Çalışmadı, veride iz yok.** Suricata bu taramaya ET SCAN vermemiş. |
+| **hydra, SSH** (kullanıcı/parola listesi) | 3 | Wazuh'ta 1 "ET SCAN Potential SSH Scan". Başarısız girişler yalnızca reposerver'ın kendi `auth.log`'unda: 5 sn'de 24 hata (`admin` 15, `root` 5, `john` 4), ardından `john` ile başarılı giriş | **ScanAlert yakaladı** (35,00, elle okumada; otomatik ölçüt 0,36 sn yüzünden kaçırdı). **Giriş kuralları yakalayamadı, veride iz yok:** reposerver'ın Wazuh ajanı yok, hiçbir başarısız giriş uyarıya dönüşmemiş. |
+| **hydra, IMAP** (tek kullanıcı, `-c 5`, 20 dk) | 7 | yok | **Çalışmadı, veride iz yok.** Posta sunucusu veride yok, Wazuh'a ajan bağlı değil, Suricata hydra süresince sessiz. |
+| **smtp-user-enum** | 7 | Wazuh'ta yok; ham `eve.json`'da 21 "Applayer Detect protocol only one direction" | Veride iz yok (analiz edilen veride). |
+
+**Cevap:**
+
+- **ScanAlert ve WebErrorBurst farklı araçlarda da çalıştı.** nikto ve ffuf'u, AIT-ADS'teki
+  WPScan ve dirb gibi yakaladılar. ScanAlert, hydra'nın SSH denemesini de Suricata'nın SSH
+  tarama imzasıyla gördü. Burada actor saldırgan, makine inetfw; ScanAlert yine sensörün
+  makinesine bağlanıyor.
+- **dnsenum'u hiçbir kural göremez:** bu veride DNS tarafından uyarı gelmiyor.
+- **Giriş kurallarının hydra'yı yakalayıp yakalamadığını bu veri söylemiyor.** İki
+  çalıştırmada da kuralın önüne tek bir başarısız giriş olayı gelmedi. scenario_3'te ham
+  logdaki örüntü (bir kullanıcı için 5 sn'de 15 hata, sonra başka bir kullanıcıyla 4 hata ve
+  başarılı giriş) eşiklerin çok üstünde. Ama bu ölçülmedi, yalnızca okundu.
+  - Tahminimdeki gerekçe de yanlıştı. "actor kullanıcı adına göre bölünür" demiştim. Ham
+    logda tek bir kullanıcı (`admin`) için 15 hata var, bölünme sonucu değiştirmezdi.
+
+#### Tahmin ve gerçek
+
+| Senaryo | Tahmin | Gerçek (elle) | Tuttu mu |
+|---|---|---|---|
+| scenario_1 | 2/28: nikto, ffuf; otomatik ölçüt linpeas'i de sayabilir | 2/28: nikto, ffuf; otomatik ölçüt linpeas'i saydı (3/28) | tuttu (uyarıları önceden görülmüştü) |
+| scenario_2 | 0/26 | 0/26 | tuttu |
+| scenario_3 | 0/32; hydra'yı actor bölünmesi yüzünden kaçırır; port 10022 yüzünden SSH tarama imzası çıkmaz | 1/32: hydra'yı ScanAlert yakaladı. Suricata NAT'tan sonraki 22. portu görüyor. Giriş kuralları kaçırdı, ama bölünme yüzünden değil, reposerver'ın ajanı olmadığı için | **tutmadı** (iki gerekçe de yanlış) |
+| scenario_4 | 0/22 | 0/22 | tuttu |
+| scenario_5 | 0/3 | 0/3 | tuttu |
+| scenario_6 | 0/21; Suricata komuta-kontrol için "ET POLICY" ya da "ET MALWARE" verebilir | 0/21; Suricata yalnızca "ET INFO Python BaseHTTP ServerBanner" verdi | tuttu |
+| scenario_7 | 1/13: hydra'yı FailedLoginBurst yakalar | 0/13: Wazuh'a hiçbir ajan bağlı değil | **tutmadı**. "Wazuh'un kurbanlarda ajanı var" varsayımım bu senaryoda yanlıştı |
+| Toplam | 3/145 | 3/145 (farklı bir üçlü) | sayı tuttu, içerik tutmadı |
+
+#### Ölçümün kendi sınırları
+
+- **Wazuh'un kapsamı:** yukarıdaki ajan tablosu. Ayrıca scenario_1'de Wazuh, Suricata'nın
+  1.595 uyarısının yalnızca 967'sini almış; ajan "Events may be lost" uyarısı vermiş.
+- **Saat farkı:** Suricata'nın zamanları etiketlerden 0,36–0,45 sn önde (scenario_3,
+  scenario_6). Akış sonunda yazılan uyarılar 10 dk gecikebiliyor (scenario_1). Otomatik
+  ölçüt bunları ayıramıyor, bu yüzden her "yakalandı" elle okundu.
+- **Uyarlamadaki bir eksik (benim hatam):** journald kopyası, süreç numarası atılınca
+  eşleşiyordu. Ama scenario_2 ve scenario_5'te journald günü sıfırla (`Oct 01`), auth.log
+  boşlukla (`Oct  1`) yazıyor. Bu iki senaryoda journald kopyaları atılmadı ve sudo ile oturum
+  olayları iki kez sayıldı.
+  - Bulguyu değiştirmedi: iki senaryoda da hiç grup yok. Kopyalar yalnızca sayıyı artırır;
+    sudo'ları yapan hesap `root`, servis hesabı değil; başarısız giriş ve web hatası yok.
+  - Ölçüm "bir kez" kuralına uymak için yeniden çalıştırılmadı. Düzeltme aşağıda öneri
+    olarak duruyor.
+- **Normal kullanıcı davranışı yok:** yanlış alarm oranı ölçülemez. scenario_1'deki tek
+  ScanAlert grubu ve tek WebErrorBurst grubu saldırganın; başka grup yok. Bu, "yanlış alarm
+  yok" demek değildir.
+
+#### Öneriler (yalnızca yazıldı, hiçbiri uygulanmadı)
+
+1. **Uyarlama:** journald eşleşmesinde günün sıfırla ya da boşlukla yazılmasını aynı
+   saymak. Bu biçim düzeltmesi; bir sonraki ölçümden önce yapılmalı.
+2. **Ölçüt:** adım başlangıcından önce küçük bir pay (örneğin 2 sn) tanımak. Suricata
+   uyarısında `flow.start`'ı kullanmak ya da gecikmeyi bilerek yazmak. Yöntem değişikliği
+   olduğu için önce karar gerekir.
+3. **Veri kaynağı:** Wazuh'a ulaşmayan Suricata uyarıları için `eve.json`'u doğrudan
+   okumak. scenario_7'de Nextcloud ve Docker adımlarının izi yalnızca orada. Yöntem
+   değişikliği, önce karar gerekir.
+4. **Kural fikirleri** (fikir listesine; K-63'teki gibi önce tasarım kararı):
+   - "Yeni açılan yerel hesap": Wazuh 5902, kurallarda hiç yok.
+   - "Yeni hesabın kısa sürede sudo kullanması": ServiceAccountPrivilege'in göremediği
+     kalıcılık örüntüsü.
+   - "Yürütülebilir dosya indirme": Suricata'nın ELF ve `curl`-IP imzaları.

@@ -1092,3 +1092,19 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   üretilmiş. Başka araçlarla yapılan bir saldırıda aynı sonucun çıkacağını göstermez.
   Ayrıca saldırısız günlerde hiç tarama ve servis hesabı hareketi olmadığı için yeni iki
   kuralın gereksiz alarm üretip üretmediği ölçülemedi.
+
+### Başka araçlarla yapılmış saldırılar: CAM-LDS (K-134) (29 Aralık 2026)
+
+- Bu kez başka bir veri setinde, başka araçlarla yapılmış yedi saldırı zincirine bakıldı.
+  Kurallar değiştirilmedi.
+- **İyi haber:** web taramasını ve tarama uyarılarını yakalayan iki kural, nikto ve ffuf
+  adlı iki farklı aracı da yakaladı. Tarama uyarısı kuralı, bir parola deneme aracının
+  (hydra) SSH denemesini de gördü.
+- **Asıl sınır:** saldırıların çoğu, izleme sisteminin (Wazuh) hiç görmediği makinelerde
+  oldu. Bir senaryoda izleme sistemine hiçbir makine bağlı değildi. Bu yüzden 145 adımın
+  117'sinde incelenecek bir iz yoktu. Parola denemelerinin giriş kurallarıyla
+  yakalanıp yakalanmadığı bu yüzden ölçülemedi.
+- **Öğrenilen:** bir kural (servis hesabıyla yetki değişikliği), saldırganın kendi açtığı
+  ya da parolasını ele geçirdiği bir insan hesabıyla yapılan sudo'ları göremedi. Bu bilinen
+  bir sınırdı; burada 11 adımda karşımıza çıktı.
+- Bu veride normal kullanıcı davranışı olmadığı için gereksiz alarm oranı ölçülemez.

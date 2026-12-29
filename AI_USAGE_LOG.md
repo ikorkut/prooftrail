@@ -893,3 +893,18 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Etiket biçimi | scenario_3_ssh_apt'te `include` kaydı zaman sırasının dışında. Adım okuma, hata vermek yerine kayıtları başlangıç zamanına göre sıralıyor (K-134'e ek, ölçümden önce); test eklendi. |
 | Tahmin | `docs/dis_veri.md`: 145 adımın 3'ü yakalanır (scenario_1'de nikto ve ffuf, scenario_7'de hydra). scenario_3'teki hydra, actor kullanıcı adına göre bölündüğü için büyük olasılıkla kaçar. scenario_1'in tahmini, uyarıları biçim incelemesinde görüldükten sonra yazıldı; belgede açıkça belirtildi. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 068 — 29 Aralık 2026 · 4. oturum, 7. parça: CAM-LDS sonuçları (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Yedi senaryoyu bir kez çalıştırmak; her adım için iz, yakalanma, kural ve puan; elle okuma; kaçanları üç gruba ayırmak; ScanAlert, WebErrorBurst ve giriş kuralları farklı araçlarda çalıştı mı. Kural ve eşik değişmeyecek. |
+| Ölçüm | Yedi senaryo tahmin commit'inden (`d6103f4`) sonra birer kez ölçüldü; çökme yok. Açılanlar: Wazuh günlük dosyaları ve `attackmate.json`. Elle okuma için uyarı dosyaları, kurbanların `auth.log`'u (scenario_3, scenario_7) ve inetfw'nin `eve.json`'u (scenario_1, 3, 7) ayrıca açılıp yalnızca okundu. |
+| Sonuç | 145 adım: elle okumada 3 yakalandı (scenario_1'de nikto ve ffuf: WebErrorBurst 67,50 ve ScanAlert 52,50; scenario_3'te hydra: ScanAlert 35,00). 117'sinde veride iz yok (çoğunda hedefin Wazuh ajanı yok; scenario_7'de hiç ajan bağlı değil). 14'ünde iz var ama kural yok. 11'inde kural var ama yakalayamadı; hepsinin nedeni ServiceAccountPrivilege'in kapsamı (insan hesabı ya da root ile sudo). Otomatik ölçüt de 3 dedi, ama linpeas'i yanlış saydı (ffuf'un akış sonu uyarısı) ve hydra'yı 0,36 sn'lik saat farkı yüzünden kaçırdı. |
+| Claude Code'un hatası | Uyarlamada journald kopyası, günün sıfırla yazılmasını (`Oct 01` / `Oct  1`) eşleştirmiyordu; scenario_2 ve 5'te kopyalar iki kez sayıldı. Bulgu değişmedi (iki senaryoda da grup yok). Ölçüm yeniden çalıştırılmadı; düzeltme öneri olarak yazıldı. Tahminde iki varsayım yanlıştı: Wazuh'un her kurbanda ajanı olduğu ve hydra'nın actor bölünmesiyle kaçacağı. |
+| Kod | Yok. Kural, eşik, risk formülü ve eşleme değişmedi. |
+| Belgeler | `docs/dis_veri.md` (sonuçlar, adım tabloları, öneriler), `docs/aciklamalar.md`. |
+| Temizlik | Açılan bütün dosyalar silindi; yalnızca md5'i doğrulanmış zip'ler `data/external/cam-lds/` altında duruyor (git'e girmiyor). |
+| Test | pytest (yavaş test hariç), ruff, mypy temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
