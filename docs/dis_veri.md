@@ -1654,3 +1654,26 @@ Keşif adımlarının scenario_1_pwnkit_localaccount ile aynı olduğunu varsay�
 - **Plandaki bir yanlış:** planda "aynı grupta 25, 26 ve 28 de kanıt olur" yazmıştım. Onaylanan
   kural yalnızca ilk değişikliği kanıt sayar; sonraki sudo'lar kanıt olmaz.
 - Tahmin tutmazsa olduğu gibi yazılacak; kural ve süre değişmeyecek.
+
+### Sonuç (29 Aralık 2026, tahmin commit'inden sonra; `53b5006`)
+
+İndirmeler md5 ile doğrulandı (sshkey'in ilk indirmesi yarıda kesildi, silinip yeniden
+indirildi). Ölçüm dondurulan betik ve ayarla; çıktılarda rule_set_version ve config_hash
+yukarıdakiyle aynı. Sonuç dosyaları `data/external/cam-lds/k139/` altında (git dışı;
+SHA-256 `local.json` `febdcf51f237eb2c…`, `sshkey.json` `d4f05b5b9733a6cf…`).
+
+| Çalıştırma | Satır | NewAccountPrivilege | Öbür kurallar | Tahmin |
+|---|---|---|---|---|
+| autostart_localaccount | 24.771 (1 `account_created`, 28 `privilege_change`) | **1 bulgu**: webadmin, videoserver, 81,00 yüksek; "Hesap açıldıktan 165 sn sonra ilk yetki değişikliği." Kanıt `sudo cat /etc/shadow` (18:58:45), bağlam useradd (18:56:00). Ölçüte göre adım 20–23 (id, curl, id, id) **kısmen**; adım 24 (`sudo cat /etc/shadow`) **kaçırıldı**; 25, 26, 28 kaçırıldı. | WebErrorBurst 67,50: 03 nikto ve 04 ffuf yakalandı. | Bulgu, hesap, puan, aradaki adımların kısmen olması ve sonraki sudo'lar **tuttu**; "ilk sudo adımı yakalandı" **tutmadı**. |
+| autostart_sshkey | 24.763 (`account_created` yok, 23 `privilege_change`) | **0 bulgu**. | WebErrorBurst 67,50: 03 nikto ve 04 ffuf yakalandı. | **Tuttu.** |
+
+**İlk sudo adımı neden kaçırıldı:** videoserver'ın auth.log satırları, saldırı makinesinin
+adım başlangıçlarından yaklaşık 1 sn önce yazılmış: sudo satırları 18:58:45, 18:59:00, 18:59:15,
+18:59:45; adımlar 18:58:46,03, 18:59:01,06, 18:59:16,11, 18:59:46,17. useradd de öyle: 18:56:00,
+`curl … | sh` adımı 18:56:01,05. Satırlarda saniyenin kesri yok ve iki makinenin saatleri tam
+aynı değil. Kanıt satırı (18:58:45) adım 23'ün bitişi (18:58:31) ile adım 24'ün başlangıcı
+arasındaki boşluğa düşüyor; dondurulan ölçüt bir adımı yalnızca kanıt anı adımın içindeyse
+"yakalandı" sayar. Kural doğru satırı buldu, ölçüt onu adıma bağlayamadı. Ölçüte pay eklemek
+sonucu güzelleştirmek olur ve diğer ölçümleri değiştirir; bu yüzden ölçüt ve kural değişmedi,
+sonuç olduğu gibi yazıldı. Aynı kayma scenario_1'in önceki ham günlük ölçümünü de etkilemiş
+olabilir; o ölçüm yeniden yorumlanmadı.

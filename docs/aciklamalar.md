@@ -1167,3 +1167,8 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   sonraki kullanım, başarısız sudo.
 - Ayar kimliği (`config_hash`) değişti, çünkü yeni bir ayar ve yeni bir eklenti eklendi.
   Eski sekiz kural aynı kaldığı için eski ölçümler geçerli; onlar eski kimlikle anılıyor.
+- Sınama sonucu (iki yeni çalıştırma, tahmin önceden commit edildi): hesabın açıldığı
+  çalıştırmada kural bir bulgu verdi (webadmin, 81,00); SSH anahtarının eklendiği çalıştırmada
+  bulgu yok. Tahminin bir kısmı tutmadı: ilk sudo adımı "yakalandı" sayılmadı. Sebep, hedef
+  makinenin saatinin saldırı makinesinden yaklaşık 1 saniye geride olması; sudo satırı iki adım
+  arasındaki boşluğa düşüyor. Ölçüt değiştirilmedi, sonuç olduğu gibi yazıldı.

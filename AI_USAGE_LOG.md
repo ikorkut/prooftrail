@@ -998,3 +998,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Test | T-69 fixture'ı ve birim testleri; ham dönüştürücü testi; ayar testleri. Fixture raporlarında yalnızca `rule_set_version` ve `config_hash` satırları değişti, bulgular ve puanlar aynı. |
 | Plandaki yanlış | Planda "25, 26 ve 28 de kanıt olur" yazılmıştı; kural yalnızca ilk değişikliği kanıt sayar. Tahminde düzeltildi. |
 | Bir test düştü, kök neden | `test_layers_and_csv_agree_for_every_fixture[T-69-csv]`: önem cümlesinde "saldırgan" vardı; rapor dilinin yasak kelimelerinden (`FORBIDDEN_WORDS`, kötü niyet iddiası yok). Hata yeni kuralın metnindeydi, test ve rapor kodu doğruydu; cümle "yetkisiz biçimde açılan bir hesap çoğu zaman dakikalar içinde kullanılır" diye değişti. Sonra 1.379 test ve ui_check (362 denetim) temiz. |
+
+## Kayıt 077 — 29 Aralık 2026 · 4. oturum, 15. parça: NewAccountPrivilege ölçümü (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi: "Testler temiz olunca kuralı ve tahmini commit et, sonra iki kapalı çalıştırmayı ölç." |
+| Yapılan | Tahmin `53b5006` ile commit edildikten sonra iki zip sırayla indirildi (md5 doğru; sshkey'in ilk indirmesi `curl: (18)` ile kesildi, silinip yeniden indirildi), `data/external` altında açıldı, dondurulan `measure_raw_logs.py` ile ölçüldü, açılan dosyalar silindi. |
+| Sonuç | localaccount: 1 NewAccountPrivilege bulgusu (webadmin, 81,00, 165 sn); adım 20–23 kısmen, ilk sudo adımı (24) kaçırıldı. sshkey: 0 bulgu. İkisinde de nikto ve ffuf WebErrorBurst ile yakalandı. Tahminin "ilk sudo adımı yakalandı" kısmı tutmadı. |
+| Kök neden | Hedef makinenin günlük satırları adım başlangıçlarından ~1 sn önce (saniye hassasiyeti, iki makinenin saati). Kanıt satırı iki adım arasındaki boşluğa düşüyor. Ölçüt ve kural değiştirilmedi; `docs/dis_veri.md` sonucu olduğu gibi yazıyor. |
+| Veri | Gerçek günlük ya da kişisel veri bir yapay zekâ hizmetine gönderilmedi; yerelde işlendi. Sonuç JSON'ları ve zip'ler `data/external` altında, git dışı. |
