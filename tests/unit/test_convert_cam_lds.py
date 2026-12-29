@@ -195,4 +195,4 @@ def test_journald_copy_with_zero_padded_day(tmp_path: Path) -> None:
     rows, summary = cam.converted(run_dir(tmp_path, records, []))
     # 1 October in both spellings is one line; 10 October has no twin and stays
     assert sorted(r.event_id for r in rows) == ["wz-1758.1", "wz-1758.3"]
-    assert summary["dropped"]["journald_copy"] == 1
+    assert summary["dropped"] == {"attacker_host": 0, "journald_copy": 1}
