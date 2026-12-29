@@ -66,6 +66,7 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
+from chromium_env import QUIET_FLAGS, SCRATCH, chromium_env
 from fastapi import FastAPI
 from starlette.responses import Response
 
@@ -122,6 +123,7 @@ def dump(chromium: str, profile: Path, url: str) -> str:
             "--no-sandbox",
             "--disable-gpu",
             f"--user-data-dir={profile}",
+            *QUIET_FLAGS,
             "--virtual-time-budget=6000",
             "--dump-dom",
             url,
@@ -130,6 +132,7 @@ def dump(chromium: str, profile: Path, url: str) -> str:
         text=True,
         timeout=90,
         check=True,
+        env=chromium_env(),  # TMPDIR not in /tmp (tmpfs)
     )
     return result.stdout
 
@@ -153,6 +156,7 @@ class Browser:
     """
 
     def __init__(self, chromium: str, profile: Path) -> None:
+        self._chromium, self._profile = chromium, profile
         to_chrome, self._send_fd = os.pipe()
         self._recv_fd, from_chrome = os.pipe()
         flags = [
@@ -161,6 +165,7 @@ class Browser:
             "--disable-gpu",
             f"--user-data-dir={profile}",
             "--remote-debugging-pipe",
+            *QUIET_FLAGS,
         ]
         self._process = subprocess.Popen(
             [
@@ -175,15 +180,16 @@ class Browser:
             pass_fds=(to_chrome, from_chrome),
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=chromium_env(),  # TMPDIR not in /tmp (tmpfs)
         )
         os.close(to_chrome)
         os.close(from_chrome)
         self._buffer = b""
         self._next = 0
-        target = self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
-        self._session = self.call("Target.attachToTarget", {"targetId": target, "flatten": True})[
-            "sessionId"
-        ]
+        self._target = self.call("Target.createTarget", {"url": "about:blank"})["targetId"]
+        self._session = self.call(
+            "Target.attachToTarget", {"targetId": self._target, "flatten": True}
+        )["sessionId"]
 
     def call(self, method: str, params: dict[str, object] | None = None, page: bool = False) -> Any:
         self._next += 1
@@ -240,11 +246,23 @@ class Browser:
             return None
         return time.monotonic() - start
 
+    def restart(self) -> None:
+        """A new browser process on the same profile, between sections: whatever the old one
+        held (shared memory, caches, renderer processes) is given back."""
+        self.close()
+        self.__init__(self._chromium, self._profile)  # type: ignore[misc]
+
     def screenshot(self, path: Path) -> None:
         data = self.call("Page.captureScreenshot", {"format": "png"}, page=True)["data"]
         path.write_bytes(base64.b64decode(data))
 
     def close(self) -> None:
+        """Close the tab, ask the browser to quit, then close the pipe and wait for it."""
+        try:
+            self.call("Target.closeTarget", {"targetId": self._target})
+            self.call("Browser.close")
+        except SystemExit, OSError:
+            pass  # already gone: the pipe is closed below and the process waited for
         os.close(self._send_fd)
         try:
             self._process.wait(10)
@@ -513,9 +531,8 @@ def main() -> int:
             failures.append(label)
 
     # Not in /tmp: on this machine it is memory (tmpfs); the Chromium profiles are ~150 MB.
-    scratch = ROOT / "data" / "external" / "tmp"
-    scratch.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="prooftrail-ui-check-", dir=scratch) as tmp:
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="prooftrail-ui-check-", dir=SCRATCH) as tmp:
         folder = Path(tmp)
         application = start_application(parse_config(config_text(folder / "prooftrail.db")))
         config = uvicorn_config(application)
@@ -734,6 +751,7 @@ def main() -> int:
                     )
                     if shots is not None and width == 1280:
                         browser.screenshot(shots / "ayarlar-1280x585.png")
+                browser.restart()  # a fresh browser per section (memory on a 4 GB machine)
                 # 7. other groups on the same asset (K-131): five rows, the rest counted, the note
                 near_job = upload(
                     "t66_same_asset.csv", (inputs / "t66_same_asset.csv").read_bytes()
@@ -836,6 +854,7 @@ def main() -> int:
                     "raw event types stay below the names",
                     all(t in ids for t in ("scan_detected", "web_error", "privilege_change")),
                 )
+                browser.restart()
                 # 6. the 10.000-evidence finding: bounded trail, opening times
                 big = upload("t63_ten_thousand_web_errors.csv", t63_csv())
                 browser.open(f"{BASE}/olay-grubu?job={big}&no=1", 1280, 585, TIMED_PAGES[0][2])
@@ -861,7 +880,9 @@ def main() -> int:
                     other = upload(timed.name, timed.read_bytes())
                     for name, seconds in opening_times(browser, other).items():
                         print(f"      time {timed.name} {name}: {seconds} s (median of 3)")
+                browser.restart()
                 invisible_characters(browser, check, shots)
+                browser.restart()
                 report_budget(browser, check, shots)
             finally:
                 browser.close()

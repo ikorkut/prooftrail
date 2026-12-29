@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
+from chromium_env import QUIET_FLAGS, SCRATCH, chromium_env
 from measure_ui import analysed_job, config_text
 
 from prooftrail.api.server import uvicorn_config
@@ -163,7 +164,8 @@ def main() -> None:
     chromium = shutil.which("chromium") or shutil.which("google-chrome")
     if chromium is None:
         raise SystemExit("chromium not found")
-    with tempfile.TemporaryDirectory(prefix="prooftrail-pages-") as tmp:
+    SCRATCH.mkdir(parents=True, exist_ok=True)  # not /tmp: tmpfs on this machine
+    with tempfile.TemporaryDirectory(prefix="prooftrail-pages-", dir=SCRATCH) as tmp:
         folder = keep or Path(tmp)
         folder.mkdir(parents=True, exist_ok=True)
         text = config_text(folder / "prooftrail.db").replace("port = 8000", f"port = {PORT}", 1)
@@ -183,10 +185,12 @@ def main() -> None:
                 f"--remote-debugging-port={DEVTOOLS}",
                 f"--user-data-dir={Path(tmp) / 'chromium'}",
                 "--window-size=1440,900",
+                *QUIET_FLAGS,
                 "about:blank",
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            env=chromium_env(),  # TMPDIR not in /tmp (tmpfs)
         )
         try:
             for _ in range(100):
