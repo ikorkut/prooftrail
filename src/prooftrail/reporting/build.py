@@ -18,6 +18,7 @@ from prooftrail.domain import (
     Event,
     ExcludedRow,
     FindingRelation,
+    ImportWarning,
     Incident,
     IncidentRisk,
     RelationType,
@@ -27,6 +28,8 @@ from prooftrail.domain import (
     SignalType,
     WarningCode,
     format_utc,
+    invisible_entries,
+    visible,
 )
 from prooftrail.reporting import text as t
 
@@ -185,7 +188,8 @@ class _View:
                     }
                 )
                 line = (
-                    f"{t.group(no)} · aktör {incident.actor} · varlık {incident.asset_id} · "
+                    f"{t.group(no)} · aktör {visible(incident.actor)} · "
+                    f"varlık {visible(incident.asset_id)} · "
                     f"{t.scored(risk.score, risk.level)}: {' '.join(shown)}"
                 )
                 if len(descriptions) > len(shown):
@@ -237,6 +241,13 @@ class _View:
             lines.append(
                 f"Tanınmayan {t.integer(codes[WarningCode.EXTRA_FIELD])} alan yok sayıldı."
             )
+        invisible = [
+            (w.field or "", w.count, w.first)
+            for w in self.data.warnings
+            if w.code is WarningCode.INVISIBLE_CHARACTER
+        ]
+        if invisible:
+            lines.append(t.invisible_line(invisible))  # K-137
         return lines
 
     def critical(self) -> list[Any]:
@@ -285,7 +296,8 @@ class _View:
             "score": str(risk.score),
             "level": str(risk.level),
             "heading": (
-                f"Incident {no} · aktör {incident.actor} · varlık {incident.asset_id} · "
+                f"Incident {no} · aktör {visible(incident.actor)} · "
+                f"varlık {visible(incident.asset_id)} · "
                 f"puan {t.scored(risk.score, risk.level)}"
             ),
             "observed": self.observed(no),
@@ -303,16 +315,19 @@ class _View:
         ]
         kinds = sorted(Counter((e.source, e.event_type, e.severity) for e in events).items())
         for (source, event_type, severity), count in kinds[:LIST_LIMIT]:
-            lines.append(f"{source} / {event_type} / severity {severity}: {t.integer(count)} olay.")
+            lines.append(
+                f"{visible(source)} / {visible(event_type)} / severity {severity}: "
+                f"{t.integer(count)} olay."
+            )
         if len(kinds) > LIST_LIMIT:
             lines.append(t.more(len(kinds) - LIST_LIMIT, "olay türü"))
         first, last = events[0], events[-1]
         if first is last:
-            lines.append(f"Tek olay {first.event_id} ({t.when(first.timestamp)}).")
+            lines.append(f"Tek olay {visible(first.event_id)} ({t.when(first.timestamp)}).")
         else:
             lines.append(
-                f"İlk olay {first.event_id} ({t.when(first.timestamp)}), "
-                f"son olay {last.event_id} ({t.when(last.timestamp)})."
+                f"İlk olay {visible(first.event_id)} ({t.when(first.timestamp)}), "
+                f"son olay {visible(last.event_id)} ({t.when(last.timestamp)})."
             )
         lines.append(t.FULL_LIST)
         return lines
@@ -408,7 +423,7 @@ class _View:
             },
             "counters": self.counters(),
             "converted_timestamp_count": data.converted_timestamp_count,
-            "warnings": [{"code": str(w.code), "field": w.field} for w in data.warnings],
+            "warnings": [_warning(w) for w in data.warnings],
             "invalid_rows": [
                 {"line": i.line, "event_id": i.event_id, "field": i.field, "code": str(i.code)}
                 for i in data.row_issues
@@ -424,6 +439,24 @@ class _View:
             "excluded_rows": [_excluded(r) for r in data.excluded_rows],
             "incidents": [self.verified_incident(no) for no in self.numbers],
             "relations": self.relations(),
+            **self.invisible_characters(),
+        }
+
+    def invisible_characters(self) -> Json:
+        """K-137: the full list, only when there is one (other reports stay byte for byte)."""
+        entries = invisible_entries(self.data.events)
+        if not entries:
+            return {}
+        return {
+            "invisible_characters": [
+                {
+                    "field": name,
+                    "event_id": event.event_id,
+                    "value": getattr(event, name),
+                    "visible": visible(getattr(event, name)),
+                }
+                for name, event in entries
+            ]
         }
 
     def relations(self) -> list[Json]:
@@ -508,6 +541,14 @@ class _View:
                 for w in finding.windows
             ],
         }
+
+
+def _warning(w: ImportWarning) -> Json:
+    """K-137: ``count`` and ``first`` (stored values) only for INVISIBLE_CHARACTER."""
+    values: Json = {"code": str(w.code), "field": w.field}
+    if w.code is WarningCode.INVISIBLE_CHARACTER:
+        values |= {"count": w.count, "first": list(w.first)}
+    return values
 
 
 def _excluded(row: ExcludedRow) -> Json:

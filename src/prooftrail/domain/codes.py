@@ -32,6 +32,7 @@ class WarningCode(StrEnum):
     EXTRA_FIELD = "EXTRA_FIELD"  # K-67
     NO_EVENTS = "NO_EVENTS"  # K-69
     ID_REUSED_DIFFERENT_CONTENT = "ID_REUSED_DIFFERENT_CONTENT"  # K-123, one per IdReuse
+    INVISIBLE_CHARACTER = "INVISIBLE_CHARACTER"  # K-137, one per field
 
 
 class RiskLevel(StrEnum):

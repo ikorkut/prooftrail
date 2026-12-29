@@ -36,12 +36,20 @@ from prooftrail.domain.imports import (
 )
 from prooftrail.domain.report import ComponentLevels, CsvTable, ReportFormat, ReportInput
 from prooftrail.domain.risk import ComponentEvidence, IncidentRisk, RiskResult
+from prooftrail.domain.visible import (
+    SHOWN_VALUES,
+    has_invisible,
+    invisible_entries,
+    invisible_warnings,
+    visible,
+)
 
 __all__ = [
     "EVENT_FIELDS",
     "JOB_TRANSITIONS",
     "MAX_SEVERITY",
     "MERGING_RELATIONS",
+    "SHOWN_VALUES",
     "TEXT_FIELDS",
     "ComponentEvidence",
     "ComponentLevels",
@@ -73,5 +81,9 @@ __all__ = [
     "WarningCode",
     "Window",
     "format_utc",
+    "has_invisible",
+    "invisible_entries",
+    "invisible_warnings",
     "seconds_between",
+    "visible",
 ]

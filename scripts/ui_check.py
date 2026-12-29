@@ -30,6 +30,11 @@ and the real application with its Guard) are started in this process.
    ``--time FILE`` measures the same three pages for another CSV (for example a converted
    AIT-ADS part), without any check.
 
+8. Invisible characters (K-137). ``web/js/visible.js`` gives the shared vectors'
+   results; a file with ``alice\\x00ops`` and ``LAB\\u200b`` shows them only in visible form
+   on Genel bakış, Olay grubu, Bulgular and Raporlar, with the information notice; an
+   ordinary backslash (``SIRKET\\idil``) is unchanged and brings no notice.
+
 7. Other groups on the same asset (K-131). T-66: in Olay grubu five rows, "2 grup daha", the
    not-proven note and gap texts, no page wider than the window at both sizes; a group with no
    neighbour has no section. The link beside the score note (K-132) names the count, keeps the
@@ -198,6 +203,14 @@ class Browser:
         )
         return result["result"].get("value")
 
+    def evaluate_promise(self, expression: str) -> Any:
+        result = self.call(
+            "Runtime.evaluate",
+            {"expression": expression, "returnByValue": True, "awaitPromise": True},
+            page=True,
+        )
+        return result["result"].get("value")
+
     def open(self, url: str, width: int, height: int, ready: str, poll: float = 0.1) -> bool:
         self.call(
             "Emulation.setDeviceMetricsOverride",
@@ -352,6 +365,82 @@ def t63_csv() -> bytes:
         for k in range(10_000)
     )
     return ("event_id,timestamp,source,asset_id,event_type,severity,actor\n" + rows).encode()
+
+
+INVISIBLE_ACTOR = "alice\x00ops"
+INVISIBLE_ASSET = "LAB\u200b"
+
+
+def invisible_characters(browser: Browser, check: Any, shots: Path | None) -> None:
+    """8. K-137: the shared vectors in the browser's visible.js; the values on the pages in
+    visible form, never as raw invisible characters; the information notice; an ordinary
+    backslash unchanged. With ``--shots`` Genel bakış and Olay grubu are saved at 1280x585."""
+    vectors = (ROOT / "tests" / "fixtures" / "visible_vectors.json").read_text(encoding="utf-8")
+    browser.open(f"{BASE}/ayarlar", 1280, 585, "document.querySelector('main')")
+    got = browser.evaluate_promise(
+        f"import('/static/js/visible.js').then(m => JSON.stringify({vectors}.cases"
+        ".map(c => [m.visible(c.in), c.out])))"
+    )
+    pairs = json.loads(got)
+    wrong = [p for p in pairs if p[0] != p[1]]
+    check(f"visible.js matches the {len(pairs)} shared vectors {wrong[:2]}", not wrong)
+    header = "event_id,timestamp,source,asset_id,event_type,severity,actor\n"
+    rows = "".join(
+        f"V{i},2026-01-02T10:0{i}:00Z,auth,{INVISIBLE_ASSET},login_failed,2,{INVISIBLE_ACTOR}\n"
+        for i in range(3)
+    )
+    job = upload("gorunmez.csv", (header + rows).encode())
+    raw = ("\x00", "\u200b")
+    for name, address, ready, expect in (
+        ("genel-bakis", "/", ".notices", "Bilgi: 2 değerde görünmez karakter var"),
+        (
+            "olay-grubu",
+            f"/olay-grubu?job={job}&no=1",
+            ".trail-events",
+            "alice\\x00ops / LAB\\u200b",
+        ),
+        ("bulgular", f"/bulgular?job={job}", ".finding-item", "3 başarısız giriş"),
+        ("raporlar", f"/raporlar?job={job}", ".report-downloads", "invisible_characters"),
+    ):
+        drawn = browser.open(BASE + address, 1280, 585, f"document.querySelector('{ready}')")
+        shown = browser.evaluate("document.body.innerText") or ""
+        check(f"invisible {name}: drawn, shows {expect}", drawn and expect in shown)
+        check(
+            f"invisible {name}: no raw invisible character in the text",
+            not any(c in shown for c in raw),
+        )
+        if name == "olay-grubu":
+            check(
+                "invisible olay-grubu: information notice",
+                "Bilgi: bu grubun aktör ve varlık adında" in shown,
+            )
+            check(
+                "invisible olay-grubu: no accusation",
+                "saldırı" not in shown.partition("Bilgi:")[2][:300],
+            )
+        if name == "raporlar":
+            check(
+                "invisible raporlar: report line in visible form", "aktör: alice\\x00ops" in shown
+            )
+        doc, body, view = json.loads(browser.evaluate(OVERFLOW))
+        check(f"invisible {name}: not wider than the window", max(doc, body) <= view)
+        if shots is not None and name in ("genel-bakis", "olay-grubu"):
+            browser.screenshot(shots / f"k137_{name}_1280x585.png")
+    plain = upload(
+        "ters_bolu.csv",
+        (
+            header + rows.replace(INVISIBLE_ACTOR, "SIRKET\\idil").replace(INVISIBLE_ASSET, "LAB")
+        ).encode(),
+    )
+    browser.open(
+        f"{BASE}/olay-grubu?job={plain}&no=1", 1280, 585, "document.querySelector('.trail-events')"
+    )
+    shown = browser.evaluate("document.body.innerText") or ""
+    check(
+        "ordinary backslash unchanged: SIRKET\\idil",
+        "SIRKET\\idil / LAB" in shown and "SIRKET\\\\idil" not in shown,
+    )
+    check("ordinary backslash: no invisible notice", "görünmez karakter" not in shown)
 
 
 def main() -> int:
@@ -716,6 +805,7 @@ def main() -> int:
                     other = upload(timed.name, timed.read_bytes())
                     for name, seconds in opening_times(browser, other).items():
                         print(f"      time {timed.name} {name}: {seconds} s (median of 3)")
+                invisible_characters(browser, check, shots)
             finally:
                 browser.close()
         finally:

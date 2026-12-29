@@ -9,7 +9,15 @@ what is stored (K-123, T-55): stored hashes only decide new versus reused.
 from collections import defaultdict
 from collections.abc import Mapping, Set
 
-from prooftrail.domain import Counters, Event, ExcludedRow, IdReuse, RowIssue, RowIssueCode
+from prooftrail.domain import (
+    Counters,
+    Event,
+    ExcludedRow,
+    IdReuse,
+    RowIssue,
+    RowIssueCode,
+    invisible_warnings,
+)
 from prooftrail.ingest.hashing import dataset_hash
 from prooftrail.ingest.models import IngestResult, ParsedFile, ValidRow
 
@@ -68,7 +76,8 @@ def classify(parsed: ParsedFile, stored_hashes: Mapping[str, Set[str]]) -> Inges
         new_events=tuple(sorted(new, key=lambda e: e.event_id)),
         reused_events=tuple(sorted(reused, key=lambda e: e.event_id)),
         row_issues=tuple(issues),
-        warnings=parsed.warnings,
+        # K-137: values with invisible characters, among the events the analysis reads
+        warnings=(*parsed.warnings, *invisible_warnings((*new, *reused))),
         converted_timestamp_count=parsed.converted_timestamp_count,
         content_hashes=hashes,
         dataset_hash=dataset_hash(hashes),

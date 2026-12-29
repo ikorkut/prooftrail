@@ -17,13 +17,15 @@ class ReportFormat(StrEnum):
 
 
 class CsvTable(StrEnum):
-    """The five CSV tables (K-116); the API's ``table`` parameter, default ``findings``."""
+    """The CSV tables (K-116; the sixth, K-137); the API's ``table`` parameter, default
+    ``findings``."""
 
     SUMMARY = "summary"
     FINDINGS = "findings"
     EVIDENCE = "evidence"
     RELATIONS = "relations"
     ISSUES = "issues"
+    INVISIBLE_CHARACTERS = "invisible_characters"  # K-137: empty when there are none
 
 
 @dataclass(frozen=True, slots=True)

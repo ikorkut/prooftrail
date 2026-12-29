@@ -954,3 +954,13 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Kod | `scripts/convert_raw_logs.py` (Dovecot), `scripts/measure_raw_logs.py` (`--extra`; varsayılan dosya listesi aynı), elle yazılmış örneklerle test. Kural, eşik ve risk formülü değişmedi. |
 | Sonuç | scenario_7: hydra yakalandı (FailedLoginBurst ve FailedThenSuccessfulLogin, 84,70, yüksek); smtp-user-enum'un VRFY retleri iz olarak görünüyor, kural yok. 4/145 ve tabloları değişmedi. |
 | Test | pytest (yavaş test hariç), ruff, mypy temiz. |
+
+## Kayıt 073 — 29 Aralık 2026 · 4. oturum, 12. parça: görünmez karakterler (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Bulgu, proje sahibinin yaptırdığı ChatGPT denetiminden (Kayıt 076'da ayrıntı). İstek ve kararlar proje sahibinin: satır reddedilmesin, aynen saklansın ve analize girsin; dataset_hash ve bulgular değişmesin; görünür biçim; ters bölü yalnızca görünmez karakter varsa çiftlensin; uyarı yalnızca bilgi versin; CSV'de ayrı tablo (karar 3-a). |
+| Önce doğrulanan | CSV ve JSON okuyucusu NUL, ESC, TAB, satır sonu, U+200B ve U+202E'yi kabul ediyor; SQLite değeri kısaltmadan geri veriyor; dataset_hash eski commit'teki kodla aynı. |
+| Kod (K-137) | `domain/visible.py`, `web/js/visible.js`, ortak vektörler; içe aktarmada uyarı (mevcut uyarı listesinde, şema değişmedi); rapor cümleleri, doğrulama listesi, altıncı CSV tablosu; arayüzde `append` görünür biçim, bilgi notu, Olay grubu notu. Görünmez karakteri olmayan raporlar bayt bayt aynı. |
+| Test | T-67: `tests/unit/test_visible.py`, `tests/integration/test_invisible_characters.py`; ui_check 8. bölüm (26 vektör tarayıcıda, dört sayfa, sıradan ters bölü). İki test yardımcısı yeni alanlara göre güncellendi; beklenen fixture'lar değişmedi; t04 için boş altıncı tablonun beklenen dosyası eklendi. |

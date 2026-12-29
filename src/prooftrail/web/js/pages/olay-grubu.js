@@ -15,7 +15,7 @@ import {
   utcTime,
   value,
 } from "../format.js";
-import { groupNotice } from "../notices.js";
+import { groupInvisible, groupNotice } from "../notices.js";
 import { errorState, load, shell } from "../shell.js";
 import { t } from "../sozluk.js";
 
@@ -236,7 +236,8 @@ function draw(main, detail, settings) {
   );
 
   // K-123 (karar 3-A): bu grubun aktörü ve varlığıyla eşleşen, analize girmemiş satırlar.
-  append(main, [meta, head, groupNotice(detail.excluded), trailSection, layers, sameAsset(detail)]);
+  // K-137: aktör ya da varlık adında görünmez karakter varsa bilgi.
+  append(main, [meta, head, groupNotice(detail.excluded), groupInvisible(incident.actor, incident.asset_id), trailSection, layers, sameAsset(detail)]);
 
   function pick(key) {
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", options[i][0] === key ? "true" : "false"));

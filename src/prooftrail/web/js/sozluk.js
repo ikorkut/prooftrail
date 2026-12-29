@@ -321,6 +321,21 @@ const tr = {
     shortReuse: "{n} kimlik başka içerikle",
     latest: "Son analiz, {file}",
     fullList: "Tam liste raporun doğrulama bölümünde.",
+    // K-137: yalnızca bilgi; kötü niyet iddia etmez.
+    invisible: "Bilgi: {n} değerde görünmez karakter var ({fields}). Değerler dosyadaki gibi saklandı ve analize girdi; burada görünür biçimde yazıldı (\\x00, \\u200b gibi). Bu karakterler bazı dillerde ve sistemlerde olağandır; tek başına bir sorun göstermez.",
+    invisibleField: "{field}: {values}",
+    groupInvisible: "Bilgi: bu grubun {which} görünmez karakter var; burada görünür biçimde yazıldı ({value}). Bu karakterler bazı dillerde ve sistemlerde olağandır; tek başına bir sorun göstermez.",
+    groupActor: "aktör adında",
+    groupAsset: "varlık adında",
+    groupBoth: "aktör ve varlık adında",
+    shortInvisible: "{n} değerde görünmez karakter",
+    field: {
+      event_id: "olay kimliği",
+      source: "kaynak",
+      asset_id: "varlık",
+      event_type: "olay türü",
+      actor: "aktör",
+    },
   },
   groups: {
     ofJob: "{file} analizinin olay grupları.",
@@ -394,6 +409,7 @@ const tr = {
     findings: "Bulgu başına bir satır",
     evidence: "Bulguların dayandığı olaylar",
     relationsTable: "Bulgular arasındaki bağlar",
+    invisibleTable: "Görünmez karakterli değerler",
     issues: "Sorunlu satırlar",
   },
   settings: {

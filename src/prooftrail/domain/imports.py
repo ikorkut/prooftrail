@@ -71,6 +71,10 @@ class ExcludedRow:
 class ImportWarning:
     code: WarningCode
     field: str | None = None
+    # K-137 (INVISIBLE_CHARACTER only): distinct values with an invisible character in the
+    # field, and the first of them in (timestamp, event_id) order, as stored (not visible form)
+    count: int = 0
+    first: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

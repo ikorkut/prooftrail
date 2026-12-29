@@ -1,6 +1,9 @@
 // DOM yardımcıları: yalnız createElement, textContent ve izinli öznitelikler (TASARIM §6).
 // Güvenilmez metin (dosya adı, aktör, varlık, olay türü, kimlik) hiçbir zaman HTML olarak
-// yorumlanmaz: innerHTML ve benzerleri bu projede kullanılmaz.
+// yorumlanmaz: innerHTML ve benzerleri bu projede kullanılmaz. Metin, text node olurken
+// görünür biçime çevrilir (K-137): görünmez karakteri olmayan metin hiç değişmez.
+
+import { visible } from "./visible.js";
 
 const ALLOWED_ATTRIBUTES = new Set([
   "id",
@@ -65,7 +68,7 @@ function sameOrigin(value) {
 export function append(node, children) {
   for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;
-    node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    node.append(child instanceof Node ? child : document.createTextNode(visible(child)));
   }
   return node;
 }

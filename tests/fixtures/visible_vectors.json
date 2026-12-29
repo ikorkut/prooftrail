@@ -1,0 +1,109 @@
+{
+ "_comment": "K-137: shared vectors for prooftrail.domain.visible and web/js/visible.js",
+ "cases": [
+  {
+   "in": "alice",
+   "out": "alice"
+  },
+  {
+   "in": "SIRKET\\idil",
+   "out": "SIRKET\\idil"
+  },
+  {
+   "in": "C:\\Users\\a b",
+   "out": "C:\\Users\\a b"
+  },
+  {
+   "in": "\u015fehir \u0130dil",
+   "out": "\u015fehir \u0130dil"
+  },
+  {
+   "in": "alice\u0000ops",
+   "out": "alice\\x00ops"
+  },
+  {
+   "in": "bob\u001b[31m",
+   "out": "bob\\x1b[31m"
+  },
+  {
+   "in": "a\tb",
+   "out": "a\\x09b"
+  },
+  {
+   "in": "e\nf",
+   "out": "e\\x0af"
+  },
+  {
+   "in": "g\r\nh",
+   "out": "g\\x0d\\x0ah"
+  },
+  {
+   "in": "x\u007fy",
+   "out": "x\\x7fy"
+  },
+  {
+   "in": "p\u0085q",
+   "out": "p\\u0085q"
+  },
+  {
+   "in": "ca\u200brol",
+   "out": "ca\\u200brol"
+  },
+  {
+   "in": "a\u200cb\u200dc",
+   "out": "a\\u200cb\\u200dc"
+  },
+  {
+   "in": "\ufeffbom",
+   "out": "\\ufeffbom"
+  },
+  {
+   "in": "da\u202eve",
+   "out": "da\\u202eve"
+  },
+  {
+   "in": "\u2066iso\u2069",
+   "out": "\\u2066iso\\u2069"
+  },
+  {
+   "in": "l\u200em\u200f",
+   "out": "l\\u200em\\u200f"
+  },
+  {
+   "in": "line\u2028sep\u2029par",
+   "out": "line\\u2028sep\\u2029par"
+  },
+  {
+   "in": "tag\udb40\udc41x",
+   "out": "tag\\U000e0041x"
+  },
+  {
+   "in": "SIRKET\\idil\u0000",
+   "out": "SIRKET\\\\idil\\x00"
+  },
+  {
+   "in": "\\x00 literal",
+   "out": "\\x00 literal"
+  },
+  {
+   "in": "a\u00a0b",
+   "out": "a\u00a0b"
+  },
+  {
+   "in": "soft\u00adhyphen",
+   "out": "soft\\u00adhyphen"
+  },
+  {
+   "in": "\u0627\u0644\u0639\u0631\u0628\u064a\u0629\u200f",
+   "out": "\u0627\u0644\u0639\u0631\u0628\u064a\u0629\\u200f"
+  },
+  {
+   "in": "\ud83d\udc4d\ud83c\udffd",
+   "out": "\ud83d\udc4d\ud83c\udffd"
+  },
+  {
+   "in": "e\u0301",
+   "out": "e\u0301"
+  }
+ ]
+}

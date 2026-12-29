@@ -15,6 +15,8 @@ const TABLES = [
   ["evidence", "reports.evidence", true],
   ["relations", "reports.relationsTable", true],
   ["issues", "reports.issues", true],
+  // K-137: yalnızca görünmez karakterli değer varsa gösterilir.
+  ["invisible_characters", "reports.invisibleTable", true, true],
 ];
 
 export function render(root, params) {
@@ -242,7 +244,7 @@ function downloads(jobId, csvRows) {
     h(
       "div",
       { class: "report-tables" },
-      TABLES.map(([table, note, counted]) =>
+      TABLES.filter(([table, , , onlyIfRows]) => !onlyIfRows || (csvRows[table] ?? 0) > 0).map(([table, note, counted]) =>
         h(
           "a",
           { class: "report-table", href: reportUrl(jobId, "csv", table), download: "" },

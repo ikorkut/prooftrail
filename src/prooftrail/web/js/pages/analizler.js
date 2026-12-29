@@ -8,6 +8,7 @@ import { noticeBlock, noticeItems } from "../notices.js";
 import { statusLabel } from "../rows.js";
 import { emptySystem, errorState, load, pageHead, shell } from "../shell.js";
 import { errorText, t } from "../sozluk.js";
+import { visible } from "../visible.js";
 
 const PAGE = 50;
 const BOX_LIMIT = 60;
@@ -255,7 +256,8 @@ async function loadIssues(job, node, more, offset) {
     }
     blocks.push(issue.field ? `${issue.field.padEnd(10)} ${issue.code}` : issue.code);
   }
-  node.textContent = (node.textContent ? node.textContent + "\n" : "") + blocks.join("\n");
+  // Kimlikler görünür biçimde (K-137); satırlar arasındaki satır sonu bizim.
+  node.textContent = (node.textContent ? node.textContent + "\n" : "") + blocks.map(visible).join("\n");
   replace(more);
   if (page.next_offset !== null) {
     append(more, [

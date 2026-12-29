@@ -39,6 +39,8 @@ def as_dicts(items: tuple[Any, ...]) -> list[dict[str, Any]]:
         d = {k: (str(v) if hasattr(v, "value") else v) for k, v in asdict(item).items()}
         if "field" in d and d["field"] is None and "line" not in d:
             del d["field"]  # warnings without a field (NO_EVENTS)
+        if d.get("count") == 0 and d.get("first") == ():
+            del d["count"], d["first"]  # K-137: only INVISIBLE_CHARACTER warnings carry them
         out.append(d)
     return out
 

@@ -75,8 +75,11 @@ def test_csv_report_through_the_service(tmp_path: Path) -> None:
         core.close()
     assert default == tables[CsvTable.FINDINGS]  # K-116: findings by default
     assert default.startswith(b"\xef\xbb\xbfjob_id,incident_no,finding_no,")
-    for data in tables.values():
+    for table, data in tables.items():
         lines = data.decode("utf-8-sig").splitlines()[1:]
+        if table is CsvTable.INVISIBLE_CHARACTERS:
+            assert lines == []  # K-137: the guide has no invisible character
+            continue
         assert lines and all(line.startswith(f"{job_id},") for line in lines)
 
 

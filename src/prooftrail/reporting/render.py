@@ -1,4 +1,4 @@
-"""JSON output and the five CSV tables of a built report (K-49, K-112, K-116).
+"""JSON output and the CSV tables of a built report (K-49, K-112, K-116, K-137).
 
 The CSV tables are written from the same report object as the JSON, so both carry the same
 values. Every table starts with ``job_id``; tables join on ``job_id``, ``incident_no``,
@@ -38,6 +38,7 @@ COLUMNS: dict[CsvTable, tuple[str, ...]] = {
         "relation_type", "merges", "gap_seconds", "shared_event_id",
     ),
     CsvTable.ISSUES: ("job_id", "kind", "line", "event_id", "field", "code", "severity"),
+    CsvTable.INVISIBLE_CHARACTERS: ("job_id", "field", "event_id", "value", "visible"),
 }  # fmt: skip
 
 type Row = dict[str, object]
@@ -199,10 +200,16 @@ def _issues(report: dict[str, Any]) -> Iterator[Row]:
         yield {"kind": "id_reuse", **reuse, "code": str(WarningCode.ID_REUSED_DIFFERENT_CONTENT)}
 
 
+def _invisible(report: dict[str, Any]) -> Iterator[Row]:
+    """K-137: every value with an invisible character, stored and in visible form."""
+    yield from report["verification"].get("invisible_characters", [])
+
+
 _TABLES = {
     CsvTable.SUMMARY: _summary,
     CsvTable.FINDINGS: _findings,
     CsvTable.EVIDENCE: _evidence,
     CsvTable.RELATIONS: _relations,
     CsvTable.ISSUES: _issues,
+    CsvTable.INVISIBLE_CHARACTERS: _invisible,
 }

@@ -127,6 +127,10 @@ def notices_json(n: BatchNotices) -> dict[str, Any]:
             "count": n.critical_count,
             "first": [excluded_json(r) for r in n.critical_first],
         },
+        # K-137: stored values; the interface shows them in visible form
+        "invisible": [
+            {"field": w.field, "count": w.count, "first": list(w.first)} for w in n.invisible
+        ],
     }
 
 

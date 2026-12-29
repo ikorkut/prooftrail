@@ -1123,3 +1123,17 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
 - **Hâlâ görülemeyen:** posta sunucusuna yapılan parola denemesi. İzi posta sunucusunun
   kendi günlüğünde; bu dönüştürücü o biçimi henüz okumuyor.
 - Sonuç olarak iki yol birbirini tamamlıyor: biri makinelerin içini, öteki ağı görüyor.
+
+### Görünmez karakterler (K-137) (29 Aralık 2026)
+
+- Bir dosyadaki ad ya da kimlik, ekranda görünmeyen karakterler içerebilir. Örnek: "alice"
+  ile "ops" arasında bir boş karakter (NUL), sıfır genişlikli bir boşluk ya da yazının
+  yönünü çeviren bir işaret. Bunlar bugüne kadar uyarısız kabul ediliyordu; ekranda
+  "aliceops" gibi görünüyordu.
+- Satır yine reddedilmiyor. Reddedilseydi, bir olay böyle bir karakterle analizden
+  kaçırılabilirdi. Değer olduğu gibi saklanıyor ve analize giriyor; puanlar değişmiyor.
+- Değişen yalnızca gösterim. Ekranda ve raporda değer `alice\x00ops` gibi görünür
+  biçimde yazılıyor ve bir bilgi notu çıkıyor.
+- Not suçlamıyor: bu karakterler bazı dillerde ve sistemlerde olağan, yani tek başına bir
+  sorun göstermez.
+- Görünmez karakteri olmayan değerler hiç değişmiyor. `SIRKET\idil` olduğu gibi kalıyor.

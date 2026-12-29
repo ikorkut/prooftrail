@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Context, Decimal
 
-from prooftrail.domain import RelationType, RiskLevel
+from prooftrail.domain import RelationType, RiskLevel, visible
 
 LEVEL_TEXT = {RiskLevel.LOW: "düşük", RiskLevel.MEDIUM: "orta", RiskLevel.HIGH: "yüksek"}
 TEXT_FRACTION_DIGITS = 4  # longer fractions are shown as "≈ 0,6464" (exact value: verification)
@@ -82,8 +82,8 @@ def when(moment: datetime) -> str:
 
 def id_list(event_ids: Sequence[str]) -> str:
     if len(event_ids) <= TEXT_ID_LIMIT:
-        return ", ".join(event_ids)
-    shown = ", ".join(event_ids[:TEXT_ID_LIMIT])
+        return ", ".join(map(visible, event_ids))
+    shown = ", ".join(map(visible, event_ids[:TEXT_ID_LIMIT]))
     return f"{integer(len(event_ids))} olay; ilk {TEXT_ID_LIMIT}: {shown}"
 
 
@@ -128,6 +128,7 @@ def proximity_sentence(other_incident: int, gap_seconds: Decimal) -> str:
 
 
 def _ids(event_ids: Sequence[str], total: int) -> str:
+    """Ids in visible form (K-137); items of ``attention_many`` are already visible."""
     shown = ", ".join(event_ids)
     rest = total - len(event_ids)
     return f"{shown} ve {integer(rest)} tane daha" if rest > 0 else shown
@@ -141,7 +142,7 @@ def _lines(lines: Sequence[int]) -> str:
 
 def id_reuse_one(event_id: str) -> str:
     return (
-        f"{event_id} bu dosyada başka bir içerikle geldi; aynı kimlikle kayıtlı eski olay "
+        f"{visible(event_id)} bu dosyada başka bir içerikle geldi; aynı kimlikle kayıtlı eski olay "
         "değişmedi, bu analizde dosyadaki kullanıldı."
     )
 
@@ -149,38 +150,64 @@ def id_reuse_one(event_id: str) -> str:
 def id_reuse_many(count: int, first: Sequence[str]) -> str:
     return (
         f"{integer(count)} olay kimliği daha önce başka içerikle kaydedilmiş: "
-        f"{_ids(first, count)}. Kayıtlı olaylar değişmedi; bu analizde dosyadakiler kullanıldı. "
-        "Tam liste doğrulama bölümünde."
+        f"{_ids([visible(i) for i in first], count)}. Kayıtlı olaylar değişmedi; bu analizde "
+        "dosyadakiler kullanıldı. Tam liste doğrulama bölümünde."
     )
 
 
 def conflict_one(event_id: str, lines: Sequence[int]) -> str:
     return (
-        f"{event_id} bu dosyada farklı içeriklerle geçiyor ({_lines(lines)}); hangisinin doğru "
-        "olduğu bilinmediği için analize girmedi."
+        f"{visible(event_id)} bu dosyada farklı içeriklerle geçiyor ({_lines(lines)}); "
+        "hangisinin doğru olduğu bilinmediği için analize girmedi."
     )
 
 
 def conflict_many(count: int, first: Sequence[str]) -> str:
     return (
         f"{integer(count)} olay kimliği bu dosyada farklı içeriklerle geçiyor: "
-        f"{_ids(first, count)}. Hangisinin doğru olduğu bilinmediği için bu satırlar analize "
-        "girmedi. Tam liste doğrulama bölümünde."
+        f"{_ids([visible(i) for i in first], count)}. Hangisinin doğru olduğu bilinmediği için "
+        "bu satırlar analize girmedi. Tam liste doğrulama bölümünde."
     )
 
 
 def attention_one(event_id: str | None, line: int, conflict: bool) -> str:
-    who = f"{event_id}, {integer(line)}. satır" if event_id else f"{integer(line)}. satır"
+    who = f"{visible(event_id)}, {integer(line)}. satır" if event_id else f"{integer(line)}. satır"
     why = "çakışma yüzünden" if conflict else "başka bir alanı geçersiz olduğu için"
     return f"Dikkat: severity 4 bir satır ({who}) {why} analize girmedi; sonuç bu olayı içermiyor."
 
 
 def attention_many(count: int, first: Sequence[tuple[str | None, int]]) -> str:
     items = [
-        f"{event_id} ({integer(line)}. satır)" if event_id else f"{integer(line)}. satır"
+        f"{visible(event_id)} ({integer(line)}. satır)" if event_id else f"{integer(line)}. satır"
         for event_id, line in first
     ]
     return (
         f"Dikkat: severity 4 olan {integer(count)} satır analize girmedi (çakışma ya da geçersiz "
         f"alan): {_ids(items, count)}. Sonuç bu olayları içermiyor. Tam liste doğrulama bölümünde."
+    )
+
+
+# --- K-137: invisible characters ----------------------------------------------------------------
+
+FIELD_NAMES = {
+    "event_id": "olay kimliği",
+    "source": "kaynak",
+    "asset_id": "varlık",
+    "event_type": "olay türü",
+    "actor": "aktör",
+}
+
+
+def invisible_line(parts: Sequence[tuple[str, int, Sequence[str]]]) -> str:
+    """(field, distinct values, first values as stored). Information, not an accusation."""
+    total = sum(count for _, count, _ in parts)
+    fields = "; ".join(
+        f"{FIELD_NAMES.get(name, name)}: {_ids([visible(v) for v in first], count)}"
+        for name, count, first in parts
+    )
+    return (
+        f"Bilgi: {integer(total)} değerde görünmez karakter var ({fields}). Değerler dosyadaki "
+        "gibi saklandı ve analize girdi; bu raporda görünür biçimde yazıldı (\\x00, \\u200b "
+        "gibi). Bu karakterler bazı dillerde ve sistemlerde olağandır; tek başına bir sorun "
+        "göstermez."
     )

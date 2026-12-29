@@ -184,6 +184,7 @@ class BatchNotices:
     conflict_first: tuple[tuple[str, tuple[int, ...]], ...] = ()  # (event_id, lines)
     critical_count: int = 0  # severity 4 rows left out (conflict or invalid)
     critical_first: tuple[ExcludedRow, ...] = ()
+    invisible: tuple[ImportWarning, ...] = ()  # K-137: one per field, count and first values
 
 
 @dataclass(frozen=True, slots=True)
@@ -470,9 +471,7 @@ class Database:
                     RowIssue(i["line"], i["event_id"], i["field"], RowIssueCode(i["code"]))
                     for i in row.row_issues
                 ),
-                warnings=tuple(
-                    ImportWarning(WarningCode(w["code"]), w["field"]) for w in row.warnings
-                ),
+                warnings=tuple(_warning(w) for w in row.warnings),
                 converted_timestamp_count=row.converted_timestamp_count,
                 id_reuses=tuple(IdReuse(r["line"], r["event_id"]) for r in row.id_reuses),
                 excluded_rows=tuple(_excluded_row(r) for r in row.excluded_rows),
@@ -732,7 +731,9 @@ _NOTICES = text(
     "(SELECT COUNT(*) FROM json_each(b.excluded_rows) "
     "  WHERE json_extract(value, '$.severity') = :critical), "
     "(SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(b.excluded_rows) "
-    "  WHERE json_extract(value, '$.severity') = :critical ORDER BY key LIMIT :n)) "
+    "  WHERE json_extract(value, '$.severity') = :critical ORDER BY key LIMIT :n)), "
+    "(SELECT json_group_array(json(value)) FROM (SELECT value FROM json_each(b.warnings) "
+    "  WHERE json_extract(value, '$.code') = :invisible ORDER BY key)) "
     "FROM import_batch b WHERE b.id IN :ids"
 ).bindparams(bindparam("ids", expanding=True))
 NOTICE_FIRST = 5
@@ -744,6 +745,7 @@ def _notices(session: Session, batch_ids: Sequence[int]) -> dict[int, BatchNotic
         "n": NOTICE_FIRST,
         "conflict": RowIssueCode.ID_CONFLICT.value,
         "critical": MAX_SEVERITY,
+        "invisible": WarningCode.INVISIBLE_CHARACTER.value,
     }
     out: dict[int, BatchNotices] = {}
     for (
@@ -754,6 +756,7 @@ def _notices(session: Session, batch_ids: Sequence[int]) -> dict[int, BatchNotic
         conflict_first,
         critical,
         critical_first,
+        invisible,
     ) in session.execute(_NOTICES, params):
         out[batch_id] = BatchNotices(
             reuses,
@@ -762,8 +765,23 @@ def _notices(session: Session, batch_ids: Sequence[int]) -> dict[int, BatchNotic
             tuple((event_id, tuple(lines)) for event_id, lines in json.loads(conflict_first)),
             critical,
             tuple(_excluded_row(r) for r in json.loads(critical_first)),
+            tuple(_warning(w) for w in json.loads(invisible)),
         )
     return out
+
+
+def _warning(w: Mapping[str, Any]) -> ImportWarning:
+    """K-137: ``count`` and ``first`` exist only for INVISIBLE_CHARACTER (older rows: none)."""
+    return ImportWarning(
+        WarningCode(w["code"]), w["field"], w.get("count", 0), tuple(w.get("first", ()))
+    )
+
+
+def _warning_values(w: ImportWarning) -> dict[str, Any]:
+    values: dict[str, Any] = {"code": w.code.value, "field": w.field}
+    if w.code is WarningCode.INVISIBLE_CHARACTER:
+        values |= {"count": w.count, "first": list(w.first)}
+    return values
 
 
 def _excluded_row(r: Mapping[str, Any]) -> ExcludedRow:
@@ -796,7 +814,7 @@ def _batch_values(record: ImportRecord) -> dict[str, Any]:
         "warning_count": len(record.warnings),
         "converted_timestamp_count": record.converted_timestamp_count,
         "row_issues": issues,
-        "warnings": [{"code": w.code.value, "field": w.field} for w in record.warnings],
+        "warnings": [_warning_values(w) for w in record.warnings],
         "id_reuses": [{"line": r.line, "event_id": r.event_id} for r in record.id_reuses],
         "excluded_rows": [
             {

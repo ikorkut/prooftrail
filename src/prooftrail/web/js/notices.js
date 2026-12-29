@@ -4,6 +4,7 @@
 import { h } from "./dom.js";
 import { integer } from "./format.js";
 import { t } from "./sozluk.js";
+import { hasInvisible, visible } from "./visible.js";
 
 const CONFLICT = "ID_CONFLICT";
 const CRITICAL = 4;
@@ -63,8 +64,18 @@ export function noticeItems(notices) {
   } else if (reuses.count > 1) {
     items.push({ attention: false, text: t("notice.reuseMany", { n: integer(reuses.count), ids: idList(reuses.first, reuses.count) }) });
   }
+  // K-137: görünmez karakter yalnızca bilgi (Dikkat değil). Değerler cümleye girmeden görünür
+  // biçime çevrilir; böylece cümledeki "\x00" örneği değişmez.
+  const invisible = notices.invisible ?? [];
+  if (invisible.length) {
+    const n = invisible.reduce((sum, w) => sum + w.count, 0);
+    const fields = invisible
+      .map((w) => t("notice.invisibleField", { field: t(`notice.field.${w.field}`, {}, w.field), values: idList(w.first.map(visible), w.count) }))
+      .join("; ");
+    items.push({ attention: false, text: t("notice.invisible", { n: integer(n), fields }) });
+  }
   // Kesilen bir liste varsa tam listenin yeri söylenir.
-  const cut = [critical, conflicts, reuses].some((part) => part.count > part.first.length);
+  const cut = [critical, conflicts, reuses, ...invisible.map((w) => ({ count: w.count, first: w.first }))].some((part) => part.count > part.first.length);
   if (cut && items.length) items.push({ attention: false, foot: true, text: t("notice.fullList") });
   return items;
 }
@@ -94,11 +105,23 @@ export function groupNotice(excluded) {
   return noticeBlock([{ attention, text: t(key, { n: integer(excluded.total), rows }) }]);
 }
 
+/** Olay grubu (K-137): aktör ya da varlık adında görünmez karakter varsa bilgi; yoksa null. */
+export function groupInvisible(actor, asset) {
+  const inActor = hasInvisible(actor);
+  const inAsset = hasInvisible(asset);
+  if (!inActor && !inAsset) return null;
+  const which = t(inActor && inAsset ? "notice.groupBoth" : inActor ? "notice.groupActor" : "notice.groupAsset");
+  const value = [inActor ? visible(actor) : null, inAsset ? visible(asset) : null].filter(Boolean).join(" / ");
+  return noticeBlock([{ attention: false, text: t("notice.groupInvisible", { which, value }) }]);
+}
+
 /** Kısa biçim (Genel bakış ve Analizler tabloları): "Dikkat: 1 kritik satır girmedi". */
 export function shortNotices(notices) {
   if (!notices) return [];
   const parts = [];
   if (notices.critical.count) parts.push({ attention: true, text: t("notice.shortCritical", { n: integer(notices.critical.count) }) });
   if (notices.id_reuses.count) parts.push({ attention: false, text: t("notice.shortReuse", { n: integer(notices.id_reuses.count) }) });
+  const invisible = (notices.invisible ?? []).reduce((sum, w) => sum + w.count, 0);
+  if (invisible) parts.push({ attention: false, text: t("notice.shortInvisible", { n: integer(invisible) }) });
   return parts;
 }

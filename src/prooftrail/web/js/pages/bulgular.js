@@ -249,5 +249,6 @@ function relationText(no, relations) {
   if (relations.total > relations.items.length) {
     lines.push(t("findings.moreRelations", { n: integer(relations.total - relations.items.length) }));
   }
-  return lines.join("\n");
+  // Satırlar ayrı text node; aradaki satır sonu bizim, değerlerdeki görünmez karakter görünür (K-137).
+  return lines.flatMap((line, i) => (i ? [document.createTextNode("\n"), line] : [line]));
 }
