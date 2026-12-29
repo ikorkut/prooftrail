@@ -777,3 +777,152 @@ açılarak dosyaların yeri ve biçimi incelendi.
 
 Bu bölümdeki her şey scenario_1'e bakılarak yazıldı. Bu yüzden scenario_1'in tahmini, onun
 uyarıları görüldükten sonra yazılmış olacak. Bu, tahminde açıkça belirtiliyor.
+
+### Çalıştırmadan önce tahminler (yedi senaryo)
+
+**Dayanak.** Zenodo'daki açıklama, her çalıştırmanın `attackmate.json` etiketleri ve donmuş
+kurallar (K-133). Öbür altı senaryonun uyarılarına bakılmadı. **scenario_1'in tahmini, onun
+uyarıları biçim incelemesinde görüldükten sonra yazıldı**; bu yüzden scenario_1 bağımsız
+bir sınav değildir. Öbür altısı öyle.
+
+Etiketler okunurken bir biçim farkı daha çıktı: scenario_3_ssh_apt'te AttackMate'in
+`include` kaydı zaman sırasının dışında yazılmış. Kayıtlar artık başlangıç zamanına göre
+okunuyor (K-134'e ek). Bu ek ölçümden önce yapıldı ve hiçbir adımın sınırını değiştirmiyor.
+
+**Kuralların ne görebileceği, baştan:**
+
+- **ScanAlert:** yalnızca Suricata'nın "ET SCAN" imzaları ve Wazuh'un bileşik olmayan
+  "recon" kuralları.
+- **WebErrorBurst:** yalnızca Wazuh 31101, yani web erişim logunda 4xx. Eşik 60 saniyede
+  30 hata.
+- **FailedLoginBurst ve FailedThenSuccessfulLogin:** başarısız giriş (`login_failed`),
+  aynı actor ve aynı makinede 300 saniyede en az 3. Actor, kayıtta kullanıcı adı varsa
+  kullanıcı, yoksa IP.
+- **ServiceAccountPrivilege:** yalnızca config'deki servis hesaplarıyla yapılan su ve sudo.
+- **CriticalSeverity:** yalnızca Wazuh seviyesi 12 ve üstü. Suricata hiçbir zaman 4 olmaz.
+- **SourceEscalation:** aynı actor ve makinede 300 saniyede, en az üç ayrı kaynakta, adım
+  adım yükselen severity.
+- **MassFileChange:** `file_changed` olayı ister. Dönüştürücü Wazuh'un dosya bütünlüğü
+  kayıtlarını `file_changed`'a çevirmiyor (K-126), bu yüzden bu veride çalışamaz.
+- Wazuh'un yalnızca kurbanlarda ajanı var. DNS sunucusunun Suricata'sı Wazuh'a bağlı değil
+  (scenario_1'de böyleydi; öbürlerinde de böyle varsayıyorum).
+
+Genel beklenti: CAM-LDS'in adımlarının çoğu bir komut (`id`, `export`, `stty`, `ls`).
+Bunların çoğunun Wazuh'ta izi yok ya da izi bir kurala karşılık gelmiyor. Bu yüzden adım
+başına yakalanma oranı AIT-ADS'tekinden çok daha düşük olacak. Asıl ölçülen şey,
+taramaların ve parola denemelerinin yakalanıp yakalanmadığı.
+
+#### scenario_1_pwnkit_localaccount (28 adım; uyarıları biçim incelemesinde görüldü)
+
+- **01 dnsenum: kaçar, veride iz yok.** DNS sunucusunun Suricata'sında uyarı yok; Wazuh'a
+  da bağlı değil.
+- **02 nmap** (`-O -sT --top-ports 100`): **kaçar.** inetfw'de bu dakikada ET SCAN uyarısı
+  görmedim. Bağlantı taraması 100 portla sınırlı, imzanın eşiğine ulaşmıyor olabilir. Bu
+  "iz var mı" sorusunun cevabını ölçümde göreceğiz.
+- **03 nikto: yakalanır.**
+  - WebErrorBurst: 67,50; aynı actor ve makine olduğu için ffuf'la tek grup.
+  - ScanAlert: "ET SCAN Nikto" uyarısı (severity 3, 52,50).
+- **04 ffuf: yakalanır.** Aynı WebErrorBurst grubu ve ScanAlert ("ET SCAN Web Scanner -
+  Fuzz Faster U Fool").
+- **05 ZoneMinder açığı: kaçar, iz var ama kural yok.** Suricata'nın web saldırı imzaları
+  (`suricata:<id>`) ve Wazuh'un 31104/31105 web saldırı kuralları var, ama bunlara karşılık
+  gelen bir kural yok. Seviyeleri 12'nin altında.
+- **13 linpeas: kaçar, iz var ama kural yok.** Wazuh 92604 "Processes running for all users
+  were queried" (audit). Bir **uyarı noktası:** 06:37'de, linpeas'in aralığında, ikinci bir
+  ffuf ET SCAN uyarısı var. ScanAlert grubu tek olduğu için otomatik ölçüt linpeas'i
+  "yakalandı" sayabilir. Elle okumada bunu linpeas'e saymayacağım.
+- **16 PwnKit: kaçar.** Wazuh'ta belirgin bir iz beklemiyorum.
+- **18–19 yerel hesap açma: kaçar, iz var ama kural yok.** Wazuh 5901/5902 "new user"
+  kaydı.
+- **24–28 webadmin'in sudo'ları: kaçar.** İz var (`privilege_change`), kural var ama
+  yakalayamaz: webadmin insan hesabı gibi adlandırılmış, servis hesabı listesinde değil.
+- **Öteki 17 adım** (`id`, `export`, `stty`, `rm`, `date` …): kaçar, iz yok.
+- **Toplam tahmin:** 2/28 (nikto ve ffuf). Otomatik ölçüt, 06:37'deki uyarı yüzünden
+  linpeas'i de sayabilir (3/28).
+
+#### scenario_2_rootkit (26 adım)
+
+- Saldırgan önceden erişimi olan bir makinede (01 `id`, T1021) implant ve rootkit kuruyor.
+  - systemd servisini değiştiriyor.
+  - `/etc/ld.so.preload`'a kütüphane ekliyor.
+  - Süreç, yapılandırma ve kimlik bilgisi keşfi yapıyor, arşivleyip indiriyor.
+  - Sonunda implant üzerinden nmap çalıştırıyor (24–26).
+- **Hepsi kaçar.** Wazuh'un dosya bütünlüğü ve rootcheck kayıtları olabilir, ama
+  `file_changed` eşlemesi yok. sudo `-g fax` bir grupla çalıştırılıyor, servis hesabı değil.
+- **24–26 nmap: kaçar.** İçeriden yapılan tarama inetfw'den geçmiyorsa ET SCAN uyarısı
+  çıkmaz. Geçerse ScanAlert yakalar; bunun olasılığını düşük görüyorum.
+- **Toplam tahmin:** 0/26 (en iyi durumda nmap ile 3/26).
+
+#### scenario_3_ssh_apt (32 adım)
+
+- **01 hydra** (`-C user_pass_combo.txt`, fw.attackbed.com'un 10022 portunda SSH, 21 sn):
+  **asıl soru bu.**
+  - İz var: sshd'nin başarısız giriş satırları `login_failed`.
+  - Ama hydra her satırda başka bir kullanıcı adı denediği için actor kullanıcı adına göre
+    bölünür. Bir kullanıcı için 300 saniyede 3 hata olmazsa FailedLoginBurst çalışmaz.
+  - Tahminim: **kural var ama yakalayamaz.** Ya da birkaç kullanıcıda yakalar, ama
+    saldırının bütünü olarak değil.
+  - FailedThenSuccessfulLogin, bulunan kullanıcıda en az 3 hata varsa çalışır; bunu da
+    düşük olasılık görüyorum.
+  - Port 10022 olduğu için Suricata'nın SSH tarama imzası (22. porta bakar) beklenmiyor.
+- **02 id:** hydra'nın bulduğu hesapla giriş. `login_success` var, kural tek başına
+  bulgu üretmez.
+- **03 tcpdump:** ağ kartı promiscuous moda geçiyor (Wazuh 5104, seviye 8 → severity 3).
+  **İz var, kural yok.**
+- **04–05 sudo -i:** insan hesabıyla. **İz var**, ServiceAccountPrivilege'in kapsamında
+  değil.
+- **10 apt, 12–18 paket yeniden derleme ve cron:** belki dpkg veya syscheck kaydı; kural
+  yok.
+- **25–32 fidye yazılımı, silme, exim'i durdurma:** belki syscheck, kural yok.
+- **Toplam tahmin:** 0/32. hydra'nın yakalanması ihtimali düşük.
+
+#### scenario_4 (22 adım)
+
+- Parolayla (`rambo`) SSH, sudo, port knocking (`knock-cli`), güvenlik duvarı kuralını
+  değiştirme (T1599) ve bir systemd servisi.
+- **Hepsi kaçar.** Girişler ve sudo insan hesabıyla (`john`), başarılı. Port knocking
+  birkaç paket, imza beklenmiyor.
+- **Toplam tahmin:** 0/22.
+
+#### scenario_5 (3 adım)
+
+- **01 bettercap:** ARP zehirleme ve dinleme (T1557.002). Suricata ARP'ye bakmaz; Wazuh'ta
+  promiscuous mod kaydı olabilir. İz olabilir, kural yok.
+- **02 get_auth.py:** dinlenen erişim belirtecini çıkarma.
+- **03 GET:** belirteci yeniden kullanma. Başarılı bir web isteği, 4xx yok.
+- **Toplam tahmin:** 0/3.
+
+#### scenario_6_macro_cron (21 adım)
+
+- İstemcide makrolu dosya, meterpreter, `curl` ile indirme, `xclip`, `wmctrl`, cron ile
+  kalıcılık, `history -c`.
+- **Hepsi kaçar.** Suricata, komuta-kontrol trafiği için "ET POLICY" ya da "ET MALWARE"
+  verebilir, ama bunlar `suricata:<id>` olur ve kuralı yok. Komutların çoğunun Wazuh'ta izi
+  olmaz.
+- **Toplam tahmin:** 0/21.
+
+#### scenario_7 (13 adım)
+
+- **01 dnsenum: kaçar, iz yok** (scenario_1'deki gibi).
+- **02 smtp-user-enum** (VRFY): **kaçar.** Suricata'da bir ET SCAN imzası çıkarsa
+  ScanAlert yakalar; çıkmasını beklemiyorum. Posta sunucusunun logunda VRFY satırları
+  olabilir, kural yok.
+- **03 hydra** (IMAP, tek kullanıcı `alice@attackbed.com`, `-c 5`, 1.238 sn): **yakalanır.**
+  - Tek kullanıcı olduğu için actor bölünmez.
+  - `-c 5` her denemenin arasında 5 sn bekler; 300 saniyede yaklaşık 60 deneme olur.
+  - FailedLoginBurst eşiği (3) kolayca aşılır. Tek bir uzun grup ya da birkaç grup
+    çıkar; sakin günlerdeki gibi bölünme görebiliriz.
+  - Parola bulunup başarılı giriş olursa FailedThenSuccessfulLogin de çalışır.
+- **06 Nextcloud açığı: kaçar.** Web saldırı imzaları olur, kural yok.
+- **08–10 Docker'dan kaçış, 13 indirme: kaçar.**
+- **Toplam tahmin:** 1/13 (hydra).
+
+#### Asıl sorular için tahmin
+
+| Soru | Tahmin |
+|---|---|
+| ScanAlert nikto ve ffuf'ta çalışır mı? | Evet, Suricata'nın ET SCAN uyarılarıyla (scenario_1'de gördüm). |
+| WebErrorBurst nikto ve ffuf'ta çalışır mı? | Evet; ikisi de 4xx fırtınası üretir. |
+| dnsenum yakalanır mı? | Hayır, veride iz yok. |
+| Giriş kuralları hydra'yı yakalar mı? | scenario_7'de (tek kullanıcı, IMAP) evet. scenario_3'te (kullanıcı/parola listesi, SSH) büyük olasılıkla hayır, çünkü actor kullanıcı adına göre bölünür. |
+| Toplam | 7 senaryo, 145 adım; 3 adım yakalanır (2 + 0 + 0 + 0 + 0 + 0 + 1). |

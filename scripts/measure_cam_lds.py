@@ -17,8 +17,10 @@ techniques in ``parameters.metadata``. A step has no end time in the file, so:
 * if nothing follows, 60 seconds.
 
 Only records with techniques are steps; the others (``cd /tmp``, ``shell``, ``exit`` …)
-only end the step before them. For every step the output also counts the converted events
-inside it per event type and asset, the "trace in the data" before any rule.
+only end the step before them. Records are read in start order: AttackMate writes an
+``include`` record after the commands it holds (scenario_3_ssh_apt). For every step the
+output also counts the converted events inside it per event type and asset, the "trace in
+the data" before any rule.
 
 Usage::
 
@@ -79,9 +81,10 @@ def _tool(record: dict[str, Any]) -> str:
 
 
 def steps_of(records: list[dict[str, Any]]) -> list[Step]:
+    # an ``include`` record is written after the commands it holds, with its own start time:
+    # records are put in start order (file order among equal times) before steps are read
+    records = sorted(records, key=_start)
     starts = [_start(r) for r in records]
-    if starts != sorted(starts):
-        raise SystemExit("attackmate.json is not in time order")
     steps: list[Step] = []
     for i, record in enumerate(records):
         metadata = (record.get("parameters") or {}).get("metadata") or {}

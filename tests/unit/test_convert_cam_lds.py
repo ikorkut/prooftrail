@@ -155,3 +155,20 @@ def test_last_sleeps_end_the_last_step() -> None:
         ]
     )
     assert only.end.strftime("%M:%S") == "48:10"
+
+
+def test_records_are_read_in_start_order() -> None:
+    # AttackMate writes an "include" record after the commands it holds
+    steps = m.steps_of(
+        [
+            step("2025-12-12T10:45:39", "msf-session", "shell", "T1059"),
+            step("2025-12-12T10:47:01", "msf-session", "export PS1", "T1059"),
+            step("2025-12-12T10:45:24", "include", "include commands"),
+            step("2025-12-12T10:47:18", "msf-session", "curl x", "T1486"),
+        ]
+    )
+    assert [(s.name, s.end.strftime("%M:%S")) for s in steps] == [
+        ("01 shell", "47:01"),
+        ("02 export", "47:18"),
+        ("03 curl", "48:18"),
+    ]

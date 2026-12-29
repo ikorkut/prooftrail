@@ -882,3 +882,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Bilerek yapılmayan | scenario_1 üzerinde ölçüm çalıştırılmadı; ölçüm yalnızca tahminlerden sonra, yedi senaryoda bir kez. |
 | Test | ruff, mypy, ilgili testler temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 067 — 29 Aralık 2026 · 4. oturum, 7. parça: CAM-LDS tahminleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Her senaryo için, ölçümden önce: hangi adımı hangi kural yakalar, hangisi kaçar, neden. Öbür altı senaryonun uyarılarına bakmadan, yalnızca Zenodo'daki açıklama ve etiketlerle. |
+| İndirme | Altı zip tek tek indirildi, md5'leri Zenodo'daki değerle doğrulandı. Her birinden yalnızca `attacker/logs/attackmate.json` açıldı. |
+| Etiket biçimi | scenario_3_ssh_apt'te `include` kaydı zaman sırasının dışında. Adım okuma, hata vermek yerine kayıtları başlangıç zamanına göre sıralıyor (K-134'e ek, ölçümden önce); test eklendi. |
+| Tahmin | `docs/dis_veri.md`: 145 adımın 3'ü yakalanır (scenario_1'de nikto ve ffuf, scenario_7'de hydra). scenario_3'teki hydra, actor kullanıcı adına göre bölündüğü için büyük olasılıkla kaçar. scenario_1'in tahmini, uyarıları biçim incelemesinde görüldükten sonra yazıldı; belgede açıkça belirtildi. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
