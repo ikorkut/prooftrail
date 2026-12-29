@@ -313,7 +313,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "web_error_window_seconds": 60,
         "service_accounts": list(SERVICE_ACCOUNTS),
     }
-    assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10}
+    assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10, "max_report_mb": 512}
     assert [p["name"] for p in body["plugins"]] == [
         "CriticalSeverity",
         "FailedLoginBurst",
@@ -327,7 +327,8 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
     assert body["risk"] == {"model_version": "1.0.0", "medium_from": "40", "high_from": "70"}
     assert len(body["config_hash"]) == 64
     text = json.dumps(body)
-    for secret in ("host", "port", "sqlite", "prooftrail.db", "prooftrail.plugins"):
+    # "port" as a key: max_report_mb (K-138) contains the letters
+    for secret in ("host", '"port"', "127.0.0.1", "sqlite", "prooftrail.db", "prooftrail.plugins"):
         assert secret not in text
 
 

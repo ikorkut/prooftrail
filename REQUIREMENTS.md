@@ -218,6 +218,8 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
   new_events/reused_events alanlarında farklıdır (K-55).
 - **FR-24** JSON ve CSV biçimleri vardır. *(3. oturumda değişti, K-41, K-116)* CSV beş tablodur:
   summary, findings, evidence, relations, issues; API'de `?format=csv&table=…`, varsayılan findings.
+  *(4. oturum, K-137)* Altıncı tablo `invisible_characters`: görünmez karakterli değerler
+  (yalnızca böyle bir değer varsa satır taşır; arayüz bağlantıyı yalnız o zaman gösterir).
   *Önceki metin: "CSV tek dosyadır ve `record_type` sütunu taşır: summary / incident / finding /
   relation / invalid_row / conflict (K-41, v0.4)."*
   `=`, `+`, `-`, `@`, `\t`, `\r` ile başlayan metin hücrelerinin başına `'` eklenir (K-49).
@@ -337,6 +339,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-65 | LAB-01'de `privilege_change` (severity 1): P01 www-data, P02 jhall; P03 www-data `login_success`; P04 `WWW-DATA` `privilege_change` | 1 incident, 1 bulgu (ServiceAccountPrivilege, NONE, contributing yalnızca P01): insan hesabı, başka tür ve büyük harfli ad bulgu değil. S 0,25 → 17,50, düşük. Mevcut bütün fixture beklentileri değişmez (K-130) |
 | T-66 | LAB-01'de 11 severity 4 olay, her biri ayrı grup: u1 10:00 (temel), u9 10:00, u5–u8 10:30–10:33, u2 09:20, u3 ertesi gün 10:00 (tam 24 sa), u4 ertesi gün 10:00:01, u1 11:00; u1 LAB-02'de 10:00 | Temel grupta 7 komşu: gösterilen u9 (aynı zaman aralığında), u5, u6, u7, u8 (30–33 dk sonra), "2 grup daha" (u2 ve tam 24 saatteki u3). u4 (24 sa 1 sn), u1'in kendi öteki grubu ve LAB-02 listelenmez. LAB-02'deki grupta bölüm yok. Puanlar 70,00, 11 grup; rapor değişmez. 1280x585 ve 390x844'te taşmaz (K-131) |
 | T-67 | (a) LAB\u200b'de `alice\x00ops` için 3 login_failed ve 1 login_success (CSV ve JSON; ayrıca ESC, TAB, satır sonu, U+202E); (b) aynı dosya `aliceops` ve `LAB` ile; (c) `SIRKET\idil` | (a) Satırlar geçerli, değer aynen saklanır ve analize girer; dataset_hash K-137'den önceki kodla aynı (sabit değer); puan ve bulgular (b) ile aynı. Analizin uyarılarında, raporun kayıt satırlarında ve Olay grubu'nda bilgi (Dikkat değil, kötü niyet iddiası yok); değerler görünür biçimde (`alice\x00ops`, `LAB\u200b`); doğrulamada `invisible_characters` tam listesi ve altıncı CSV tablosu. (b) ve mevcut fixture'ların raporları bayt bayt aynı, yeni anahtar yok. (c) Değer hiç değişmeden görünür, uyarı yok. Python ve tarayıcıdaki görünür biçim aynı ortak vektörlerle sınanır (K-137) |
+| T-68 | (a) 40 aktör/varlık çifti × 24 severity 4 `file_changed` (5.760 okunan satır, tahmin 15 MB), sınır 14 MB; (b) aynı dosya, sınır 15 MB; (c) aynı sunucuda 4 çiftlik dosya | (a) JSON rapor, `summary`/`findings`/`issues` CSV, `/findings` ve rapor önizlemesi 409 `REPORT_TOO_LARGE`; mesajda tahmin ve sınır, CSV'nin de aynı sınıra takıldığı, olay grupları ve bulgular sayfalarının çalıştığı yazar; olay grupları, olay grubu, bulgu listesi, bulgu, sorunlu satırlar, analiz ve ayarlar 200. (b) ve (c) rapor 200. Rapor baytları K-138 öncesiyle aynı (fixture bayt testleri; `render_json` ve `render_csv` eski metin yoluyla aynı bayt). Rapor önizlemesi de K-119 rapor kapısında. Arayüzde (ui_check 9. bölüm) Raporlar API'nin mesajını gösterir, yeniden dene düğmesi yok, seçici ve diğer sayfalar çalışır (K-138) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum
@@ -404,7 +407,11 @@ T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3.
   (3 ölçümün ortancası, rapor bayt bayt aynı; `docs/olcumler.md`). (b) yeniden ölçülmedi.
 - `/findings` ve rapor sayfalanmaz: 10 MB sınırıyla bağlı. (a) verisinde `/findings` 7,0-7,5 sn ve
   24,18 MiB, süreç belleği en çok 371 MiB (3. oturum). En kötü durum verisi (b) çok daha büyük
-  (rapor yaklaşık 93 MiB); bilinen sınırdır (K-57, K-119).
+  (rapor yaklaşık 93 MiB); bilinen sınırdır (K-57, K-119). *4. oturum, 12. parça:* rapor kurulmadan
+  önce belleği tahmin edilir; `[server] max_report_mb` (512) aşılırsa JSON, CSV tabloları,
+  `/findings` ve önizleme 409 `REPORT_TOO_LARGE` alır, sayfa sayfa okuyan sayfalar çalışır.
+  Rapor baytları değişmeden bellek tepesi düşürüldü (1.500 grupta 305 → 222 MiB;
+  `docs/olcumler.md`, K-138).
 - Docker'da (a) verisi bütün kısıtlarla çalıştı: cgroup bellek tepesi 570 MiB (sınır 2 GiB), en çok
   13 süreç/iş parçacığı (sınır 200). Bu ölçüm sırasında makinenin swap alanı doluydu. Analiz 59,7
   sn, JSON rapor 20,0 sn sürdü; aynı koşulda hostta da 53,8 sn ve 17,7 sn. Yavaşlık konteynerden

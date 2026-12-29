@@ -67,6 +67,11 @@ const tr = {
       title: "Bu analiz başarısız oldu.",
       text: "Sonuç kaydedilmedi. Nedeni Analizler sayfasında yazıyor.",
     },
+    // K-138: metin sunucunun mesajıdır (tahmin ve sınır sayılarıyla); bu yalnızca yedeği.
+    REPORT_TOO_LARGE: {
+      title: "Rapor üretilmedi.",
+      text: "CSV tabloları da aynı veriyi okuduğu için aynı sınıra takılır. Olay grupları ve bulgular sayfaları bu analiz için çalışır.",
+    },
     QUEUE_FULL: {
       title: "Sırada bekleyen analiz sınırı doldu.",
       text: "Sıradaki analizler bitince dosyayı yeniden yükle.",
@@ -445,6 +450,8 @@ const tr = {
     megabytes: "{n} MB",
     queue: "Bekleyen analiz sınırı",
     queueNote: "Sırada durabilecek analiz sayısı",
+    report: "Rapor sınırı",
+    reportNote: "Bir raporun kullanabileceği tahmini bellek",
     plugins: "Eklentiler",
     enabled: "Etkin, {version}",
     levels: "Risk seviyeleri",

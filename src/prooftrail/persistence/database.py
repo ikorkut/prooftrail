@@ -24,11 +24,13 @@ from typing import Any
 
 from sqlalchemy import (
     Engine,
+    Row,
     Table,
     and_,
     bindparam,
     create_engine,
     event,
+    func,
     insert,
     or_,
     select,
@@ -559,18 +561,37 @@ class Database:
                 session, job_id, JobStatus.RUNNING, JobStatus.COMPLETED, finished_at=_now(now)
             )
 
+    def report_rows(self, job_id: str) -> int:
+        """K-138: the rows a report reads: the analysis's events, findings, evidence rows and
+        relations. Counted, not loaded (each count uses a key or index of its table, but the
+        relations count reads the relation table, as ``load_analysis`` does)."""
+        with self.engine.connect() as conn:
+            counts = [
+                conn.scalar(select(func.count()).select_from(model).where(column == job_id))
+                for model, column in (
+                    (AnalysisJobEventRow, AnalysisJobEventRow.job_id),
+                    (FindingRow, FindingRow.job_id),
+                    (FindingEvidenceRow, FindingEvidenceRow.job_id),
+                    (FindingRelationRow, FindingRelationRow.job_id),
+                )
+            ]
+        return sum(int(n or 0) for n in counts)
+
     def load_analysis(self, job_id: str) -> StoredAnalysis:
+        """K-138: rows are read as plain column rows, not ORM objects. The values (and their
+        column types) are the same; the identity map of tens of thousands of objects is not
+        built (1,500 groups: 255 MiB to 149 MiB at the peak of this read, olcumler.md)."""
         with self._transaction() as session:
             job = session.get(AnalysisJobRow, job_id)
             if job is None:
                 raise JobNotFoundError(job_id)
-            incidents = session.scalars(
-                select(IncidentRow)
+            incidents = session.execute(
+                select(*IncidentRow.__table__.columns)
                 .where(IncidentRow.job_id == job_id)
                 .order_by(IncidentRow.incident_no)
             ).all()
-            findings = session.scalars(
-                select(FindingRow)
+            findings = session.execute(
+                select(*FindingRow.__table__.columns)
                 .where(FindingRow.job_id == job_id)
                 .order_by(FindingRow.finding_no)
             ).all()
@@ -590,13 +611,15 @@ class Database:
                 .where(FindingRow.job_id == job_id)
             ):
                 evidence[finding_id][role].append((position, event_id))
-            relations = session.scalars(
-                select(FindingRelationRow).where(FindingRelationRow.job_id == job_id)
+            relations = session.execute(
+                select(*FindingRelationRow.__table__.columns).where(
+                    FindingRelationRow.job_id == job_id
+                )
             ).all()
             breakdown = {
                 (row.incident_id, row.component): row
-                for row in session.scalars(
-                    select(RiskBreakdownRow)
+                for row in session.execute(
+                    select(*RiskBreakdownRow.__table__.columns)
                     .join(IncidentRow, IncidentRow.id == RiskBreakdownRow.incident_id)
                     .where(IncidentRow.job_id == job_id)
                 )
@@ -936,8 +959,12 @@ def _breakdown_values(incident_id: int, risk: IncidentRisk) -> Iterator[dict[str
         }
 
 
+# K-138: the helpers below read column rows (``Row``) with the names of the ORM attributes.
+type _Columns = Row[Any]
+
+
 def _finding(
-    row: FindingRow, incident: IncidentRow, evidence: dict[str, list[tuple[int, str]]]
+    row: _Columns, incident: _Columns, evidence: dict[str, list[tuple[int, str]]]
 ) -> Finding:
     return Finding(
         plugin_name=row.plugin_name,
@@ -967,7 +994,7 @@ def _parse_ts(text: str) -> datetime:
     return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=UTC)
 
 
-def _relation(row: FindingRelationRow, number_by_id: Mapping[int, int]) -> FindingRelation:
+def _relation(row: _Columns, number_by_id: Mapping[int, int]) -> FindingRelation:
     return FindingRelation(
         finding_a=number_by_id[row.finding_a_id],
         finding_b=number_by_id[row.finding_b_id],
@@ -978,9 +1005,7 @@ def _relation(row: FindingRelationRow, number_by_id: Mapping[int, int]) -> Findi
     )
 
 
-def _incident_risk(
-    row: IncidentRow, breakdown: Mapping[tuple[int, str], RiskBreakdownRow]
-) -> IncidentRisk:
+def _incident_risk(row: _Columns, breakdown: Mapping[tuple[int, str], _Columns]) -> IncidentRisk:
     def component(name: str) -> ComponentEvidence:
         item = breakdown[(row.id, name)]
         return ComponentEvidence(

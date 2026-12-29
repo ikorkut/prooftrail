@@ -91,11 +91,13 @@ export function loading(container, text = t("common.loading")) {
 export function errorState(failure, { retry = null, action = null } = {}) {
   const code = failure && failure.code ? failure.code : "other";
   const text = errorText("error", code);
+  // K-138: rapor sınırı aşıldığında API'nin mesajı (sayılarla) olduğu gibi gösterilir.
+  const body = code === "REPORT_TOO_LARGE" && failure.serverMessage ? failure.serverMessage : text.text;
   return h(
     "section",
     { class: "state state-error", role: "alert" },
     h("h2", {}, text.title),
-    h("p", {}, text.text),
+    h("p", {}, body),
     code !== "other" ? h("p", { class: "state-code" }, code) : null,
     retry ? h("button", { class: "btn", type: "button", on: { click: retry } }, t("common.retry")) : null,
     action,

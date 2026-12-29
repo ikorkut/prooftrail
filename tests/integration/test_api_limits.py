@@ -509,12 +509,15 @@ def test_report_and_precheck_run_one_at_a_time_and_health_answers(
 
     monkeypatch.setattr(service, "report", tracked("report", real_report))
     monkeypatch.setattr(service, "findings", tracked("report", service.findings))
+    browse = service.browse  # K-138: the preview builds the full report under the same gate
+    monkeypatch.setattr(browse, "report_preview", tracked("report", browse.report_preview))
     monkeypatch.setattr(service, "create_job", tracked("precheck", real_create))
     with httpx.Client(base_url=url, timeout=30) as client:
         calls = [
             lambda: client.get(f"{API}/analyses/{job_id}/report?format=json"),
             lambda: client.get(f"{API}/analyses/{job_id}/report?format=csv"),
             lambda: client.get(f"{API}/analyses/{job_id}/findings"),
+            lambda: client.get(f"{API}/analyses/{job_id}/report-preview"),
             lambda: client.post(f"{API}/analyses", files={"file": ("a.csv", HEADER + ROW)}),
             lambda: client.post(f"{API}/analyses", files={"file": ("b.csv", HEADER + ROW)}),
         ]
@@ -529,7 +532,7 @@ def test_report_and_precheck_run_one_at_a_time_and_health_answers(
         release_work.set()
         worker.join(60)
     assert peak == {"report": 1, "precheck": 1}
-    assert [r.status_code for r in results] == [200, 200, 200, 202, 202]
+    assert [r.status_code for r in results] == [200, 200, 200, 200, 202, 202]
 
 
 def test_live_headers_and_logging_of_an_unexpected_error(

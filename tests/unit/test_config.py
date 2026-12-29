@@ -22,6 +22,7 @@ def test_repository_config_loads() -> None:
     assert settings.analysis.failed_login_threshold == 3
     assert settings.server.host == "127.0.0.1"
     assert settings.server.max_queued_jobs == 10
+    assert settings.server.max_report_mb == 512  # K-138
     assert settings.database.path == Path("data/prooftrail.db")
     assert re.fullmatch(r"[0-9a-f]{64}", settings.config_hash)
 
@@ -36,6 +37,8 @@ def test_config_hash_ignores_plugin_order_and_server() -> None:
     assert other_port.config_hash == base.config_hash
     other_queue = parse_config(with_line("max_queued_jobs = 10", "max_queued_jobs = 3"))
     assert other_queue.config_hash == base.config_hash  # K-103: not result-affecting
+    other_report = parse_config(with_line("max_report_mb = 512", "max_report_mb = 64"))
+    assert other_report.config_hash == base.config_hash  # K-138: not result-affecting
 
 
 def test_config_hash_follows_analysis_settings() -> None:
@@ -111,6 +114,10 @@ BAD = {
     "queued_bool": ("max_queued_jobs = 10", "max_queued_jobs = true"),
     "queued_float": ("max_queued_jobs = 10", "max_queued_jobs = 10.0"),
     "queued_missing": ("max_queued_jobs = 10", ""),
+    "report_0": ("max_report_mb = 512", "max_report_mb = 0"),
+    "report_bool": ("max_report_mb = 512", "max_report_mb = true"),
+    "report_float": ("max_report_mb = 512", "max_report_mb = 512.0"),
+    "report_missing": ("max_report_mb = 512", ""),
     "host_empty": ('host = "127.0.0.1"', 'host = " "'),
     "url_memory": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///:memory:"'),
     "url_empty_path": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///"'),

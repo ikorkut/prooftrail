@@ -1,5 +1,6 @@
 // Raporlar: üç katmanlı rapor önizlemesi (karar 2: küçük önizleme ucu, sunucuda sınırlı önbellek,
-// ağır iş sınırına dahil), tam JSON ve beş CSV bağlantısı. Metinler raporun kendi cümleleridir.
+// ağır iş sınırına dahil), tam JSON ve CSV bağlantıları (beş tablo; altıncısı, K-137, yalnızca satırı
+// varsa). Metinler raporun kendi cümleleridir. Rapor sınırı aşılırsa API'nin mesajı (K-138).
 
 import { getJson, reportUrl } from "../api.js";
 import { append, h, replace } from "../dom.js";
@@ -49,7 +50,9 @@ async function show(area, job) {
   try {
     preview = await getJson(`/analyses/${encodeURIComponent(job.job_id)}/report-preview`);
   } catch (failure) {
-    replace(area, errorState(failure, { retry: () => show(area, job) }));
+    // K-138: sınır aşıldıysa yeniden denemek aynı sonucu verir; düğme gösterilmez.
+    const retry = failure.code === "REPORT_TOO_LARGE" ? null : () => show(area, job);
+    replace(area, errorState(failure, { retry }));
     return;
   }
   const file = preview.verification.source_file.filename;

@@ -203,3 +203,38 @@ en düşük / ortanca / en yüksek değeri, saniye. "Tek başına": eklenti, iç
   156.502 satıra düştü ve T-34'ün verisiyle aynı değildi. Kesir yalnızca iki kaynaklı veride
   kaldı; (a) artık `measure_core.py`'nin (a)'sıyla bayt bayt aynı. İlk ölçümün sonuçları
   (aynı hedefler tutmuştu) kayıtta: AI_USAGE_LOG Kayıt 050.
+
+## 4. oturum, 12. parça: rapor belleği ve sınırı (K-138) (29 Aralık 2026)
+
+Betik: `scripts/measure_report_memory.py`. Veritabanı ayrı ve geçici (`data/external/tmp`); her
+rapor ayrı süreçte üretildi, aynı anda tek iş çalıştı. Bekçi boş bellek 1 GiB'ın altına inerse
+süreci durduracaktı; boş bellek hiç 2.367 MiB'ın altına inmedi. Python 3.14.7, 4 GB'lık makine.
+Veri: N aktör/varlık çifti, her birinde 1 sn arayla 24 severity 4 `file_changed` (çift başına
+25 bulgu, 48 kanıt satırı, 47 ilişki). Bellek RSS ölçüldü: raporun okunup kurulup yazıldığı
+aşamaların en yüksek değeri, sürecin rapordan önceki RSS'inin (yaklaşık 57 MiB) üstünde.
+"Önce": K-137 commit'i (`cab59c7`). "Sonra": K-138 (sütun satırları ve doğrudan bayt yazımı).
+
+| Çift | Okunan satır | Yükleme | JSON rapor | JSON tepesi, önce → sonra | findings.csv tepesi, önce → sonra | Rapor önizlemesi tepesi, önce → sonra | K-138 tahmini | Analizin kendi tepesi |
+|---|---|---|---|---|---|---|---|---|
+| 100 | 14.400 | 0,15 MB | 2,67 MB | 28,1 → 19,0 MiB | 24,7 → 16,5 MiB | 21,2 → 15,8 MiB | 24 MiB | 71 MiB |
+| 300 | 43.200 | 0,45 MB | 8,01 MB | 67,1 → 47,4 MiB | 57,8 → 41,8 MiB | 55,2 → 39,7 MiB | 55 MiB | 90 MiB |
+| 750 | 108.000 | 1,12 MB | 20,10 MB | 154,5 → 111,8 MiB | 132,9 → 97,7 MiB | 132,7 → 92,6 MiB | 125 MiB | 135 MiB |
+| 1.500 | 216.000 | 2,23 MB | 40,28 MB | 304,8 → 221,5 MiB | 263,3 → 192,5 MiB | 263,3 → 182,6 MiB | 241 MiB | 210 MiB |
+| 3.000 (doğrulama) | 432.000 | 4,46 MB | 80,68 MB | ölçülmedi → 439,1 MiB | ölçülmedi → 380,8 MiB | ölçülmedi → 362,9 MiB | 473 MiB | 361 MiB |
+| T-34 verisi (a) | 349.523 | 10,49 MB | 25,36 MB | ölçülmedi → 188,0 MiB | ölçülmedi → 176,5 MiB | — | 384 MiB | 333 MiB |
+
+- Denetimin bildirdiği sayılar doğrulandı: 1.500 çift, 37.500 bulgu, JSON rapor 40,28 MB (denetim
+  40,7 MB dedi). Bellek denetimin tahmininden (yaklaşık 460 MiB) düşük çıktı: önce 305 MiB.
+- Önce: en büyük pay `load_analysis` idi (1.500 çiftte 255 MiB): ORM nesneleri ve kimlik
+  haritası. Sütun satırlarıyla 149 MiB. Sonra en büyük pay JSON'un yazılmasıydı (115 MiB:
+  metin, bayt ve `+ b"\n"` kopyası). Doğrudan bayt yazımıyla 39 MiB, yani çıktının boyu kadar.
+- Rapor baytları değişmedi: 100 ve 1.500 çiftte JSON, altı CSV tablosu, `/findings` ve önizleme
+  SHA-256 ile önce ve sonra aynı. Fixture raporlarının bayt testleri de aynı.
+- Tek CSV tablosu JSON'un %82-87'si kadar bellek istiyor (1.500 ve 3.000 çiftte; `summary` ve
+  `issues` tabloları da). CSV de aynı satırları okuyup raporu kuruyor; bu yüzden sınır aşılınca
+  CSV önerilmiyor.
+- Bellek doğrusal: 3.000 çift, 1.500'ün 1,98 katı. Tahmin (8 MiB + satır × 1,1 KiB) her ölçümün
+  üstünde. T-34 verisinde ölçülenin iki katı; bu veri biçiminde olay başına maliyet düşük.
+- Sınır 512 MB. Bu veri biçiminde yaklaşık 3.250 çifte (4,8 MB yükleme) kadar rapor üretilir.
+  T-34 verisi (a) sınırın altında kalır. Her satırı kritik olan 10 MB veri (b) sınırı aşar;
+  3. oturumda bunun raporu için 1,6 GB ölçülmüştü.

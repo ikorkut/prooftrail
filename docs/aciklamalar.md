@@ -1137,3 +1137,19 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
 - Not suçlamıyor: bu karakterler bazı dillerde ve sistemlerde olağan, yani tek başına bir
   sorun göstermez.
 - Görünmez karakteri olmayan değerler hiç değişmiyor. `SIRKET\idil` olduğu gibi kalıyor.
+
+### Rapor bellek sınırı (K-138) (29 Aralık 2026)
+
+- Rapor her istendiğinde veritabanından yeniden kurulur. Çok bulgulu bir analizde bu iş çok
+  bellek ister. 1.500 grupta, her grupta 24 kritik olay ve 37.500 bulgu varken JSON rapor 40 MB
+  tuttu ve 305 MiB bellek kullandı.
+- Önce bellek azaltıldı, rapor tek bayt değişmedi. Veritabanı satırları daha hafif biçimde
+  okunuyor ve rapor doğrudan bayt olarak yazılıyor. Aynı rapor 222 MiB kullanıyor.
+- Sonra bir sınır kondu: rapor kurulmadan önce kaç satır okuyacağı sayılır ve bellek tahmin
+  edilir. Tahmin `max_report_mb`'yi (512) aşarsa rapor kurulmaz; makine donmaz.
+- Mesaj neden boş vaat vermiyor: CSV tablosu da aynı veriyi okuyor ve JSON'un %82-87'si kadar
+  bellek istiyor. Bu yüzden mesaj "CSV'yi deneyin" demiyor. Olay grupları ve bulgular
+  sayfaları veriyi sayfa sayfa okuduğu için bu analizde de çalışıyor; mesaj bunu söylüyor.
+- 512 nereden geliyor: ölçüm sırasında 4 GB'lık makinede en az 2,3 GB boş bellek vardı. 1 GB
+  pay ve aynı anda çalışabilecek bir analiz için yer bırakıldı. Belleği daha çok olan bir
+  makinede bu değer büyütülebilir.

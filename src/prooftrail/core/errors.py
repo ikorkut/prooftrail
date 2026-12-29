@@ -49,6 +49,27 @@ class JobFailedError(Exception):
         self.error_code = error_code
 
 
+class ReportTooLargeError(Exception):
+    """K-138: the report (JSON, any CSV table, findings, preview) would need more memory than
+    ``[server] max_report_mb``; nothing was built (409 REPORT_TOO_LARGE)."""
+
+    def __init__(self, estimate_mb: int, budget_mb: int) -> None:
+        super().__init__(f"{estimate_mb} > {budget_mb}")
+        self.estimate_mb = estimate_mb
+        self.budget_mb = budget_mb
+        self.message = (
+            f"Bu analizin raporu bu sunucunun rapor sınırını aşıyor: tahmini {_mb(estimate_mb)} MB "
+            f"bellek gerekiyor, sınır {_mb(budget_mb)} MB (config.toml, [server] max_report_mb). "
+            "CSV tabloları da aynı veriyi okuduğu için aynı sınıra takılır. Olay grupları ve "
+            "bulgular sayfaları bu analiz için çalışır. Raporu almak için makinenin belleği "
+            "yetiyorsa sınırı artırın ya da dosyayı parçalara bölüp ayrı ayrı analiz edin."
+        )
+
+
+def _mb(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
 class UnknownCursorError(Exception):
     """``before`` in the job listing is not a job (API: 422 VALIDATION_ERROR)."""
 

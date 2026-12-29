@@ -41,6 +41,7 @@ export function render(root) {
               ["serviceAccounts", t("settings.accountsValue", { n: integer(s.analysis.service_accounts.length) })],
               ["upload", t("settings.megabytes", { n: integer(s.limits.max_upload_mb) })],
               ["queue", integer(s.limits.max_queued_jobs)],
+              ["report", t("settings.megabytes", { n: integer(s.limits.max_report_mb) })],
             ]),
           ),
           h(

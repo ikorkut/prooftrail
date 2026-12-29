@@ -29,7 +29,7 @@ from prooftrail.core.errors import (
     UnknownCursorError,
 )
 from prooftrail.core.pipeline import Pipeline, Upload
-from prooftrail.core.report import render_findings, render_report, report_input
+from prooftrail.core.report import check_budget, render_findings, render_report, report_input
 from prooftrail.domain import CsvTable, FileFormat, JobErrorCode, JobStatus, ReportFormat
 from prooftrail.ingest import precheck
 from prooftrail.logging_setup import error_location, get_logger, log_event
@@ -179,7 +179,13 @@ class JobService:
 
     def findings(self, job_id: str) -> bytes:
         """§8 findings of a completed job as compact JSON; 409 cases as require_completed."""
-        return render_findings(report_input(self._db, self.require_completed(job_id)))
+        record = self.require_completed(job_id)
+        self.check_report_budget(job_id)
+        return render_findings(report_input(self._db, record))
+
+    def check_report_budget(self, job_id: str) -> None:
+        """K-138: 409 REPORT_TOO_LARGE before anything is read (the job must be completed)."""
+        check_budget(self._db, job_id, self._settings.server.max_report_mb)
 
     def require_completed(self, job_id: str) -> JobRecord:
         """For findings and report: 409 JOB_NOT_FINISHED / JOB_FAILED otherwise (K-40)."""
@@ -194,8 +200,9 @@ class JobService:
         self, job_id: str, report_format: ReportFormat, table: CsvTable = CsvTable.FINDINGS
     ) -> bytes:
         """The three-layer JSON report or one CSV table (K-109, K-110, K-116); 409 as above."""
-        data = report_input(self._db, self.require_completed(job_id))
-        return render_report(data, report_format, table)
+        record = self.require_completed(job_id)
+        self.check_report_budget(job_id)
+        return render_report(report_input(self._db, record), report_format, table)
 
     def _effective(self, record: JobRecord) -> JobRecord:
         with self._lock:

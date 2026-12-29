@@ -45,18 +45,41 @@ type Row = dict[str, object]
 
 
 def render_json(report: dict[str, Any]) -> bytes:
-    return json.dumps(report, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
+    """K-138: written as UTF-8 into one byte buffer, not built as text and encoded (the text and
+    its copies were the peak of a large report); the bytes are those of ``json.dumps``."""
+    buffer = io.BytesIO()
+    with _utf8(buffer) as out:
+        json.dump(report, out, ensure_ascii=False, separators=(",", ":"))
+        out.write("\n")
+    return buffer.getvalue()
 
 
 def render_csv(report: dict[str, Any], table: CsvTable = CsvTable.FINDINGS) -> bytes:
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\r\n")
-    columns = COLUMNS[table]
-    writer.writerow(columns)
-    job_id = report["job"]["job_id"]
-    for row in _TABLES[table](report):
-        writer.writerow([cell(job_id if c == "job_id" else row.get(c)) for c in columns])
-    return ("\ufeff" + buffer.getvalue()).encode("utf-8")  # BOM: Excel reads UTF-8 (K-112)
+    buffer = io.BytesIO(b"\xef\xbb\xbf")  # BOM: Excel reads UTF-8 (K-112)
+    buffer.seek(0, io.SEEK_END)
+    with _utf8(buffer) as out:  # K-138: bytes as they are written, as for the JSON
+        writer = csv.writer(out, lineterminator="\r\n")
+        columns = COLUMNS[table]
+        writer.writerow(columns)
+        job_id = report["job"]["job_id"]
+        for row in _TABLES[table](report):
+            writer.writerow([cell(job_id if c == "job_id" else row.get(c)) for c in columns])
+    return buffer.getvalue()
+
+
+class _utf8:
+    """A text stream writing UTF-8 into ``buffer`` (no newline translation); the buffer stays
+    open, so its bytes can be taken after the stream is flushed."""
+
+    def __init__(self, buffer: io.BytesIO) -> None:
+        self._out = io.TextIOWrapper(buffer, encoding="utf-8", newline="", write_through=True)
+
+    def __enter__(self) -> io.TextIOWrapper:
+        return self._out
+
+    def __exit__(self, *_: object) -> None:
+        self._out.flush()
+        self._out.detach()
 
 
 def table_rows(report: dict[str, Any], table: CsvTable) -> Iterator[Row]:

@@ -6,6 +6,7 @@ host = "127.0.0.1"       # In Docker 0.0.0.0; the port is published only on 127.
 port = 8000
 max_upload_mb = 10       # K-37
 max_queued_jobs = 10     # K-103: queued jobs (each holds an upload of up to max_upload_mb)
+max_report_mb = 512      # K-138: estimated memory of one report; measured on a 4 GB machine
 
 [database]
 url = "sqlite:///./data/prooftrail.db"   # lock: ./data/prooftrail.lock, temp dir: ./data/tmp/ (K-53, K-62)

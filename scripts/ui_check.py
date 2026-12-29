@@ -35,6 +35,10 @@ and the real application with its Guard) are started in this process.
    on Genel bakış, Olay grubu, Bulgular and Raporlar, with the information notice; an
    ordinary backslash (``SIRKET\\idil``) is unchanged and brings no notice.
 
+9. Report budget (K-138). The check runs with ``max_report_mb = 64``; a 600-group file
+   exceeds it: Raporlar shows the API's message and no retry button, the other pages of the
+   same analysis open.
+
 7. Other groups on the same asset (K-131). T-66: in Olay grubu five rows, "2 grup daha", the
    not-proven note and gap texts, no page wider than the window at both sizes; a group with no
    neighbour has no section. The link beside the score note (K-132) names the count, keeps the
@@ -104,7 +108,10 @@ EVENT = "<b>login_failed</b>"
 def config_text(db_path: Path) -> str:
     text = (ROOT / "config.toml").read_text(encoding="utf-8")
     text = text.replace('"sqlite:///./data/prooftrail.db"', f'"sqlite:///{db_path}"', 1)
-    return text.replace("port = 8000", f"port = {PORT}", 1)
+    text = text.replace("port = 8000", f"port = {PORT}", 1)
+    # K-138: a small report budget, so that section 9 can exceed it with a 600-group file;
+    # every other file of this check stays far below it (t63: about 30 MB estimated).
+    return text.replace("max_report_mb = 512", f"max_report_mb = {REPORT_BUDGET_MB}", 1)
 
 
 def dump(chromium: str, profile: Path, url: str) -> str:
@@ -367,6 +374,52 @@ def t63_csv() -> bytes:
     return ("event_id,timestamp,source,asset_id,event_type,severity,actor\n" + rows).encode()
 
 
+REPORT_BUDGET_MB = 64
+BUDGET_PAIRS = 600  # 600 x 144 rows read: 101 MB estimated (8 + 93, K-138)
+
+
+def report_budget(browser: Browser, check: Any, shots: Path | None) -> None:
+    """9. K-138: above the report budget Raporlar shows the API's message (no retry button,
+    no broken page); Olay grubu and Bulgular of the same analysis still open."""
+    header = "event_id,timestamp,source,asset_id,event_type,severity,actor\n"
+    rows = "".join(
+        f"B{p:03d}-{i:02d},2026-01-03T10:00:{i:02d}Z,file,A{p:03d},file_changed,4,u{p:03d}\n"
+        for p in range(BUDGET_PAIRS)
+        for i in range(24)
+    )
+    job = upload("rapor_siniri.csv", (header + rows).encode())
+    drawn = browser.open(
+        f"{BASE}/raporlar?job={job}", 1280, 585, "document.querySelector('.state-error')"
+    )
+    shown = browser.evaluate("document.body.innerText") or ""
+    check("budget raporlar: error drawn", drawn)
+    check(
+        "budget raporlar: the API's message with the numbers",
+        "tahmini 101 MB bellek gerekiyor, sınır 64 MB" in shown
+        and "CSV tabloları da aynı veriyi okuduğu için" in shown,
+    )
+    check("budget raporlar: code shown", "REPORT_TOO_LARGE" in shown)
+    retry = browser.evaluate("!!document.querySelector('.state-error button')")
+    check("budget raporlar: no retry button", not retry)
+    check(
+        "budget raporlar: the job picker stays",
+        bool(browser.evaluate("!!document.querySelector('#picker-select')")),
+    )
+    found = sorted({m.group(0) for m in LEAKS.finditer(shown)})
+    check(f"budget raporlar: no null/undefined/NaN/[object {found}", not found)
+    doc, body, view = json.loads(browser.evaluate(OVERFLOW))
+    check("budget raporlar: not wider than the window", max(doc, body) <= view)
+    if shots is not None:
+        browser.screenshot(shots / "k138_raporlar_1280x585.png")
+    for name, address, ready in (
+        ("olay-grubu", f"/olay-grubu?job={job}&no=1", ".trail-events"),
+        ("bulgular", f"/bulgular?job={job}", ".finding-item"),
+        ("genel-bakis", "/", ".incident-list"),
+    ):
+        ok = browser.open(BASE + address, 1280, 585, f"document.querySelector('{ready}')")
+        check(f"budget {name}: still drawn", ok)
+
+
 INVISIBLE_ACTOR = "alice\x00ops"
 INVISIBLE_ASSET = "LAB\u200b"
 
@@ -459,7 +512,10 @@ def main() -> int:
         if not ok:
             failures.append(label)
 
-    with tempfile.TemporaryDirectory(prefix="prooftrail-ui-check-") as tmp:
+    # Not in /tmp: on this machine it is memory (tmpfs); the Chromium profiles are ~150 MB.
+    scratch = ROOT / "data" / "external" / "tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="prooftrail-ui-check-", dir=scratch) as tmp:
         folder = Path(tmp)
         application = start_application(parse_config(config_text(folder / "prooftrail.db")))
         config = uvicorn_config(application)
@@ -806,6 +862,7 @@ def main() -> int:
                     for name, seconds in opening_times(browser, other).items():
                         print(f"      time {timed.name} {name}: {seconds} s (median of 3)")
                 invisible_characters(browser, check, shots)
+                report_budget(browser, check, shots)
             finally:
                 browser.close()
         finally:

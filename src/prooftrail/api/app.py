@@ -40,6 +40,7 @@ from prooftrail.core import (
     JobView,
     Page,
     ReportFormat,
+    ReportTooLargeError,
     ServiceError,
     UnknownCursorError,
     format_utc,
@@ -55,6 +56,7 @@ PAGE_DEFAULT, PAGE_MAX = 20, 100  # pages of the web interface's reads (K-121)
 EVIDENCE_DEFAULT, EVIDENCE_MAX = 50, 200
 OFFSET_MAX = 10**9
 CSV_TYPE = "text/csv; charset=utf-8"
+REPORT_ERRORS = (JobNotFoundError, JobNotFinishedError, JobFailedError, ReportTooLargeError)
 
 _log = get_logger("api")
 
@@ -155,6 +157,8 @@ def job_error(exc: Exception, path_id: str) -> ApiError:
     if isinstance(exc, JobFailedError):
         code = exc.error_code or "UNKNOWN"
         return ApiError(409, ApiCode.JOB_FAILED, f"Analiz başarısız oldu ({code}).", job_id)
+    if isinstance(exc, ReportTooLargeError):  # K-138: only numbers in the message
+        return ApiError(409, ApiCode.REPORT_TOO_LARGE, exc.message, job_id)
     raise exc
 
 
@@ -309,7 +313,7 @@ def create_app(application: Application) -> FastAPI:
         async with report_gate:
             try:
                 body = await run_in_threadpool(service.findings, job_id)
-            except (JobNotFoundError, JobNotFinishedError, JobFailedError) as exc:
+            except REPORT_ERRORS as exc:
                 raise job_error(exc, job_id) from None
         return Response(body, media_type=JSON_TYPE)
 
@@ -319,7 +323,7 @@ def create_app(application: Application) -> FastAPI:
         async with report_gate:
             try:
                 body = await run_in_threadpool(service.report, job_id, fmt, table)
-            except (JobNotFoundError, JobNotFinishedError, JobFailedError) as exc:
+            except REPORT_ERRORS as exc:
                 raise job_error(exc, job_id) from None
         if fmt is ReportFormat.JSON:
             return Response(body, media_type=JSON_TYPE)
@@ -332,7 +336,7 @@ def create_app(application: Application) -> FastAPI:
     browse = service.browse
     Limit = Annotated[int, Query(ge=1, le=PAGE_MAX)]
     Offset = Annotated[int, Query(ge=0, le=OFFSET_MAX)]
-    JOB_ERRORS = (JobNotFoundError, JobNotFinishedError, JobFailedError, ItemNotFoundError)
+    JOB_ERRORS = (*REPORT_ERRORS, ItemNotFoundError)
 
     @app.get(f"{API}/incidents")
     def list_incidents(

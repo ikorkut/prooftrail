@@ -99,6 +99,7 @@ class BrowseService:
             "limits": {
                 "max_upload_mb": server.max_upload_mb,
                 "max_queued_jobs": server.max_queued_jobs,
+                "max_report_mb": server.max_report_mb,  # K-138
             },
             "plugins": [{"name": name, "version": version} for name, version in self._plugins],
             "risk": {
@@ -117,6 +118,7 @@ class BrowseService:
             if cached is not None:
                 self._previews.move_to_end(job_id)
                 return cached
+        self._jobs.check_report_budget(job_id)  # K-138: the preview builds the full report
         body = render_json(build_preview(build_report(report_input(self._db, record))))
         with self._lock:
             self._previews[job_id] = body

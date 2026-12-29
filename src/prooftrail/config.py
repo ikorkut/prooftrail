@@ -32,6 +32,7 @@ class ServerSettings:
     port: int
     max_upload_mb: int
     max_queued_jobs: int  # K-103: jobs waiting for the worker; not in config_hash
+    max_report_mb: int  # K-138: memory a report may need (estimated); not in config_hash
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,7 +72,7 @@ class Settings:
 
 
 _SCHEMA: dict[str, frozenset[str]] = {
-    "server": frozenset({"host", "port", "max_upload_mb", "max_queued_jobs"}),
+    "server": frozenset({"host", "port", "max_upload_mb", "max_queued_jobs", "max_report_mb"}),
     "database": frozenset({"url"}),
     "analysis": frozenset(
         {
@@ -112,6 +113,7 @@ def parse_config(text: str) -> Settings:
         port=_integer(data, "server", "port", low=1, high=65535),
         max_upload_mb=_integer(data, "server", "max_upload_mb", low=1),
         max_queued_jobs=_integer(data, "server", "max_queued_jobs", low=1),
+        max_report_mb=_integer(data, "server", "max_report_mb", low=1),
     )
     url = _text(data, "database", "url")
     database = DatabaseSettings(url=url, path=_database_path(url))
