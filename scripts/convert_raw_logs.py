@@ -7,7 +7,10 @@ Reads plain log files line by line (``.gz`` too) and writes the lines it knows a
   * sshd ``Failed password`` / ``Failed keyboard-interactive/pam`` -> ``login_failed``;
   * sshd ``Accepted <method> for <user>`` -> ``login_success``;
   * a successful sudo or su, read with the K-130 forms of ``convert_ait_ads.py`` ->
-    ``privilege_change`` (actor: the account that changed).
+    ``privilege_change`` (actor: the account that changed);
+  * useradd ``new user: name=<U>,`` -> ``account_created`` (actor: the new account U; who
+    created it is not in the line; K-139). useradd's other lines (``new group``) are known but
+    not events.
 
 * **mail** (Dovecot, any syslog file such as ``mail.log``; K-136): ``imap-login`` or
   ``pop3-login`` ``Login: user=<U>`` -> ``login_success``; ``Disconnected`` or ``Aborted
@@ -20,7 +23,10 @@ Reads plain log files line by line (``.gz`` too) and writes the lines it knows a
 Severity is fixed before any run (K-135) and equals what the Wazuh conversion (K-126)
 gives the same line: login_failed 2 (Wazuh 5760, level 5), login_success 1 (5715, level 3),
 privilege_change 1 (5402 / 5304, level 3), web_error 2 (31101, level 5); Dovecot's
-login_failed 2 (9705, level 5) and login_success 1 (9701, level 3). One event is
+login_failed 2 (9705, level 5) and login_success 1 (9701, level 3); account_created 3
+(5902 "New user added to the system", level 8, checked on CAM-LDS scenario_1's own Wazuh
+alerts; K-139). Only this converter writes ``account_created``: ``convert_ait_ads.py`` is
+frozen (K-133), and AIT-ADS's alerts hold no 5901-5909 at all. One event is
 written per attempt: the other lines of the same attempt (``Invalid user``, PAM's
 ``authentication failure``, session opened/closed) are known but not events.
 
@@ -59,7 +65,14 @@ sys.path.insert(0, str(ROOT))
 from scripts.convert_ait_ads import privilege_actor  # noqa: E402  (K-130 forms, unchanged)
 
 HEADER = ("event_id", "timestamp", "source", "asset_id", "event_type", "severity", "actor")
-SEVERITY = {"login_failed": 2, "login_success": 1, "privilege_change": 1, "web_error": 2}
+SEVERITY = {
+    "login_failed": 2,
+    "login_success": 1,
+    "privilege_change": 1,
+    "web_error": 2,
+    "account_created": 3,  # K-139
+}
+USERADD = re.compile(r"^new user: name=(?P<user>[^,\s]+),")
 MONTHS = {
     m: i
     for i, m in enumerate(
@@ -224,6 +237,8 @@ def read_line(line: str, clock: Clock) -> tuple[datetime, str, str, str] | str |
         found = auth_event(message)
     elif program in ("sudo", "su") and (acting := privilege_actor(line)) is not None:
         found = ("privilege_change", acting)
+    elif program == "useradd" and (created := USERADD.match(message)):
+        found = ("account_created", created.group("user"))
     if found is None:
         return program
     if "ts" in syslog.groupdict():

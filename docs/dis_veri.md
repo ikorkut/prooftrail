@@ -1617,3 +1617,40 @@ değişmedi; kural ve eşik de değişmedi.
 - **Sonuç:** posta logu okununca hydra iki senaryoda da giriş kurallarıyla yakalanıyor.
   Bu, biçim veri görüldükten sonra eklendiği için bir kanıt değil, bir gösterimdir.
   Sınaması, bu biçimi görmemiş bir posta logudur.
+
+## NewAccountPrivilege sınaması: scenario_1'in açılmamış iki çalıştırması (K-139) (29 Aralık 2026)
+
+### Dondurulan ayar (ölçümden önce)
+
+- **Kural:** `NewAccountPrivilege@1.0.0` (ARCHITECTURE §6.13): açılıştan sonraki ilk başarılı
+  yetki değişikliği, aynı hesap ve makinede, 3600 sn içinde. SEQUENCE; elle puan 81,00.
+- **rule_set_version:** CriticalSeverity@1.2.0, FailedLoginBurst@1.2.0,
+  FailedThenSuccessfulLogin@1.2.0, MassFileChange@1.0.0, NewAccountPrivilege@1.0.0,
+  ScanAlert@1.0.0, ServiceAccountPrivilege@1.1.0, SourceEscalation@1.0.0, WebErrorBurst@1.0.0.
+- **config_hash:** `476f4eaa903a730e9db46c8e250fd84a85dced64ab6dda5d3defb05b1fa9a89d`
+  (önceki `42074609…`; yeni anahtar ve yeni eklenti yüzünden, K-139).
+- **Yöntem:** K-135'in ham günlük ölçümü, değişmeden: `scripts/measure_raw_logs.py`,
+  varsayılan dosya listesi, `--extra` yok. Yalnızca dönüştürücü artık `useradd: new user`
+  satırını `account_created` (severity 3) olarak yazıyor. Dondurulan dosyaların SHA-256'ları
+  (ölçümden önce):
+  - `scripts/convert_raw_logs.py`: `e32cb6ed3c5a6c9c…`
+  - `scripts/measure_raw_logs.py`: `55185235a9447bb4…`
+  - `src/prooftrail/plugins/new_account_privilege.py`: `a9ca4de2cacb5ee3…`
+  - `config.toml`: `09286193c4bf7e48…`
+- **Çalıştırmalar:** `scenario_1_autostart_localaccount.zip` (md5 `95ba3c1f…`) ve
+  `scenario_1_autostart_sshkey.zip` (md5 `5953fe50…`), CAM-LDS v2 kaydından. İkisi de
+  bu tahmin commit edilene kadar indirilmedi, açılmadı.
+
+### Tahmin (ölçümden önce, iki çalıştırma da görülmeden)
+
+Adlarından: yetki yükseltme yöntemi `autostart`, kalıcılık `localaccount` ya da `sshkey`.
+Keşif adımlarının scenario_1_pwnkit_localaccount ile aynı olduğunu varsayıyorum.
+
+| Çalıştırma | NewAccountPrivilege | Öbür kurallar |
+|---|---|---|
+| autostart_localaccount | **1 bulgu**: açılan hesap (webadmin bekliyorum), videoserver, 81,00 yüksek; açılış ile ilk sudo arası birkaç dakika (1 saatin içinde). İlk sudo adımı **yakalandı**; useradd adımı ve aradaki adımlar (SSH girişi, id) **kısmen** (grubun zaman aralığında, kanıt değil). Sonraki sudo adımları **yakalanmaz**: kanıt yalnızca ilk değişiklik. | nikto ve ffuf WebErrorBurst ile yakalanır (67,50), scenario_1'deki gibi. autostart yükseltmesinin izine kural yok. |
+| autostart_sshkey | **0 bulgu**: hesap açılmıyor, SSH anahtarı ekleniyor. Başka bir `account_created` görülürse ardından o hesabın yetki değişikliği beklemiyorum. | nikto ve ffuf WebErrorBurst ile yakalanır (67,50). Anahtarla girişler görünür ama kural yok. |
+
+- **Plandaki bir yanlış:** planda "aynı grupta 25, 26 ve 28 de kanıt olur" yazmıştım. Onaylanan
+  kural yalnızca ilk değişikliği kanıt sayar; sonraki sudo'lar kanıt olmaz.
+- Tahmin tutmazsa olduğu gibi yazılacak; kural ve süre değişmeyecek.

@@ -84,6 +84,7 @@ def test_t29_level_bounds() -> None:
         ("t62", {"WebErrorBurst": "67.50"}),
         ("t64", {"ScanAlert": "52.50"}),
         ("t65", {"ServiceAccountPrivilege": "17.50"}),
+        ("t69", {"NewAccountPrivilege": "81.00"}),
     ],
 )
 def test_new_plugins_standalone_scores(test: str, scores: dict[str, str]) -> None:

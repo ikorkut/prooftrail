@@ -48,6 +48,7 @@ SESSION_2 = (
     + ["T-62"]  # 4. oturum, K-128: WebErrorBurst
     + ["T-64"]  # 4. oturum, K-129: ScanAlert
     + ["T-65"]  # 4. oturum, K-130: ServiceAccountPrivilege
+    + ["T-69"]  # 4. oturum, K-139: NewAccountPrivilege
 )
 
 

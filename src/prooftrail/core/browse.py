@@ -95,6 +95,7 @@ class BrowseService:
                 "web_error_threshold": analysis.web_error_threshold,
                 "web_error_window_seconds": analysis.web_error_window_seconds,
                 "service_accounts": list(analysis.service_accounts),
+                "new_account_window_seconds": analysis.new_account_window_seconds,  # K-139
             },
             "limits": {
                 "max_upload_mb": server.max_upload_mb,

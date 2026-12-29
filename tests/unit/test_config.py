@@ -44,6 +44,9 @@ def test_config_hash_ignores_plugin_order_and_server() -> None:
 def test_config_hash_follows_analysis_settings() -> None:
     changed = parse_config(with_line("\nwindow_seconds = 300", "\nwindow_seconds = 301"))
     assert changed.config_hash != parse_config(VALID).config_hash
+    window = "new_account_window_seconds = 3600"
+    changed = parse_config(with_line(window, "new_account_window_seconds = 3601"))  # K-139
+    assert changed.config_hash != parse_config(VALID).config_hash
 
 
 def test_correlation_window_is_hashed_and_independent() -> None:
@@ -118,6 +121,9 @@ BAD = {
     "report_bool": ("max_report_mb = 512", "max_report_mb = true"),
     "report_float": ("max_report_mb = 512", "max_report_mb = 512.0"),
     "report_missing": ("max_report_mb = 512", ""),
+    "new_account_0": ("new_account_window_seconds = 3600", "new_account_window_seconds = 0"),
+    "new_account_bool": ("new_account_window_seconds = 3600", "new_account_window_seconds = true"),
+    "new_account_missing": ("new_account_window_seconds = 3600", ""),
     "host_empty": ('host = "127.0.0.1"', 'host = " "'),
     "url_memory": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///:memory:"'),
     "url_empty_path": ('"sqlite:///./data/prooftrail.db"', '"sqlite:///"'),

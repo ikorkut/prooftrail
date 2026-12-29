@@ -312,6 +312,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "web_error_threshold": 30,
         "web_error_window_seconds": 60,
         "service_accounts": list(SERVICE_ACCOUNTS),
+        "new_account_window_seconds": 3600,
     }
     assert body["limits"] == {"max_upload_mb": 10, "max_queued_jobs": 10, "max_report_mb": 512}
     assert [p["name"] for p in body["plugins"]] == [
@@ -319,6 +320,7 @@ def test_settings_show_only_safe_fields(api: Api) -> None:
         "FailedLoginBurst",
         "FailedThenSuccessfulLogin",
         "MassFileChange",
+        "NewAccountPrivilege",
         "ScanAlert",
         "ServiceAccountPrivilege",
         "SourceEscalation",

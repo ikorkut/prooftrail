@@ -30,6 +30,9 @@ service_accounts = [
   "apache", "nginx", "httpd", "mysql", "postgres", "redis", "tomcat", "postfix",
   "dovecot", "bind", "named", "ftp",
 ]
+# NewAccountPrivilege (K-139): an account's first successful privilege change at most this
+# many seconds after the account was created on the same asset (end included).
+new_account_window_seconds = 3600
 
 [plugins]
 enabled = [
@@ -41,4 +44,5 @@ enabled = [
   "prooftrail.plugins.web_error_burst:WebErrorBurst",
   "prooftrail.plugins.scan_alert:ScanAlert",
   "prooftrail.plugins.service_account_privilege:ServiceAccountPrivilege",
+  "prooftrail.plugins.new_account_privilege:NewAccountPrivilege",
 ]

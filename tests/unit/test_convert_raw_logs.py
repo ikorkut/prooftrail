@@ -175,3 +175,27 @@ def test_dovecot_lines(tmp_path: Path) -> None:
     assert file["mail_failed_attempts"] == 7
     assert file["not_events"] == {"dovecot": 3, "postfix/smtpd": 1}
     assert file["not_understood"] == 0
+
+
+USERADD = """\
+Sep 22 06:44:01 vs useradd[16933]: new group: name=webadmin, GID=1003
+Sep 22 06:44:01 vs useradd[16933]: new user: name=webadmin, UID=1003, GID=1003, home=/home/webadmin, shell=/bin/bash, from=/dev/pts/1
+Sep 22 06:44:02 vs useradd[16934]: failed adding user 'x', exit code: 9
+Sep 22 06:44:03 vs usermod[17000]: add 'webadmin' to group 'sudo'
+Sep 22 06:46:39 vs sudo: webadmin : TTY=pts/2 ; PWD=/home/webadmin ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+"""  # noqa: E501
+
+
+def test_useradd_new_user_is_account_created(tmp_path: Path) -> None:
+    """K-139: only ``new user: name=U,``; the actor is the new account, severity 3 (5902)."""
+    clock = raw.Clock(UTC, date(2025, 9, 29))
+    rows, summary = raw.convert([("vs", write(tmp_path, "auth.log", USERADD))], clock)
+    got = [(r.timestamp.isoformat(), r.event_type, r.severity, r.actor) for r in rows]
+    assert got == [
+        ("2025-09-22T06:44:01+00:00", "account_created", 3, "webadmin"),
+        ("2025-09-22T06:46:39+00:00", "privilege_change", 1, "webadmin"),
+    ]
+    file = summary["files"]["vs:auth.log"]  # type: ignore[index]
+    assert file["written"] == {"account_created": 1, "privilege_change": 1}
+    assert file["not_events"] == {"useradd": 2, "usermod": 1}
+    assert raw.SEVERITY["account_created"] == 3

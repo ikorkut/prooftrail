@@ -17,9 +17,9 @@ and the real application with its Guard) are started in this process.
    in the group, in Analizler and in the report preview, and the id reuse notice.
 
 4. "Olay gruplarını aç" only when the analysis has a group.
-5. New plugins (K-124, K-125, K-128…K-130). T-58…T-62, T-64 and T-65 are analysed; Genel bakış,
-   Olay grubu and Bulgular
-   show their scores and descriptions. The pages are also laid out in a real browser window
+5. New plugins (K-124, K-125, K-128…K-130, K-139). T-58…T-62, T-64, T-65 and T-69 are
+   analysed; Genel bakış, Olay grubu and Bulgular show their scores and descriptions. The
+   pages are also laid out in a real browser window
    (Chromium driven through ``--remote-debugging-pipe``, standard library only) at 1280x585
    and 390x844: the 20-event trail must not make the page wider than the window. With
    ``--shots DIR`` the 1280x585 views are saved there as PNG.
@@ -655,6 +655,12 @@ def main() -> int:
                     "17,50",
                     "Servis hesabıyla 1 yetki değişikliği.",
                 ),
+                (
+                    "t69",
+                    "t69_new_account_privilege.csv",
+                    "81,00",
+                    "Hesap açıldıktan 158 sn sonra ilk yetki değişikliği.",
+                ),
             )
             browser = Browser(chromium, folder / "chromium-cdp")
             try:
@@ -668,7 +674,7 @@ def main() -> int:
                             "genel-bakis",
                             "/",
                             "document.querySelector('.incident-list')",
-                            file if test in ("t62", "t63", "t64", "t65") else score,
+                            file if test in ("t62", "t63", "t64", "t65", "t69") else score,
                         ),
                         (
                             "olay-grubu",

@@ -55,6 +55,7 @@ class AnalysisSettings:
     web_error_window_seconds: int  # WebErrorBurst (K-128)
     web_error_threshold: int
     service_accounts: tuple[str, ...]  # ServiceAccountPrivilege (K-130), as written
+    new_account_window_seconds: int  # NewAccountPrivilege (K-139)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +87,7 @@ _SCHEMA: dict[str, frozenset[str]] = {
             "web_error_window_seconds",
             "web_error_threshold",
             "service_accounts",
+            "new_account_window_seconds",
         }
     ),
     "plugins": frozenset({"enabled"}),
@@ -133,6 +135,7 @@ def parse_config(text: str) -> Settings:
         web_error_window_seconds=_integer(data, "analysis", "web_error_window_seconds", low=1),
         web_error_threshold=_integer(data, "analysis", "web_error_threshold", low=MIN_THRESHOLD),
         service_accounts=_accounts(data["analysis"]["service_accounts"]),
+        new_account_window_seconds=_integer(data, "analysis", "new_account_window_seconds", low=1),
     )
     plugins = PluginSettings(enabled=_plugin_paths(data["plugins"]["enabled"]))
     return Settings(server, database, analysis, plugins, config_hash(analysis, plugins))
@@ -151,6 +154,7 @@ def config_hash(analysis: AnalysisSettings, plugins: PluginSettings) -> str:
             "failed_login_threshold": analysis.failed_login_threshold,
             "file_change_threshold": analysis.file_change_threshold,
             "file_change_window_seconds": analysis.file_change_window_seconds,
+            "new_account_window_seconds": analysis.new_account_window_seconds,
             "web_error_threshold": analysis.web_error_threshold,
             "service_accounts": sorted(analysis.service_accounts),
             "web_error_window_seconds": analysis.web_error_window_seconds,

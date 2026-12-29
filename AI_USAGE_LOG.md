@@ -986,3 +986,15 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Doğrulanan | `/usr/bin/chromium` Debian betiği `/etc/chromium.d/dev-shm` ile, /dev/shm 3,8 GB'tan küçükse `--disable-dev-shm-usage` ekliyor; paylaşılan bellek `$TMPDIR`'e, yoksa /tmp'ye gidiyor. Şüphe doğru. |
 | Kod | `scripts/chromium_env.py`: Chromium başına `data/external/tmp` altında kısa bir TMPDIR (Unix soket yolu 107 bayt sınırı denetleniyor; ilk denemede uzun yol Chromium'u `Socket path too long` ile düşürdü) ve `--disable-component-update`, `--disable-background-networking`, `--disable-sync`, `--disable-default-apps`, `--disable-extensions`, `--no-first-run`. `ui_check.py`: `--dump-dom` çağrıları ve CDP tarayıcısı bu ortamla; kapanışta sekme kapatılıp `Browser.close`; 5., 7., 6., 8. ve 9. bölümlerin her biri yeni tarayıcıyla. `measure_pages.py`: aynı ortam, geçici klasör `data/external/tmp`'de (sekmeleri zaten kapatıyordu). |
 | Ölçüm (ui_check, aynı makine, VS Code açık; 0,5 sn'de bir örnek, boş bellek 1 GiB'ın altına inerse durdurma) | Önce: 8,6 dk'da /tmp tepesi 1.675 MB, boş bellek 999 MB'a indi ve çalıştırma durduruldu (318 denetimde, 7. bölüm). Sonra: 9,7 dk, bütün denetimler geçti (362), /tmp tepesi 1 MB, en düşük boş bellek 2.245 MB. Denetimler: 335'i önceki tam çalıştırmayla satır satır aynı, 27'si T-69'un (ayrı commit). |
+
+## Kayıt 076 — 29 Aralık 2026 · 4. oturum, 14. parça: NewAccountPrivilege, dondurma ve tahmin (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Fikir planda Claude'un önerisiydi; kararlar proje sahibinin: yeni anahtar `new_account_window_seconds = 3600` (1-a), SEQUENCE 81,00 (2-a); 81,00'ın yeni çalışan hesabında da çıktığı metinlerde açıkça yazılsın; yalnızca başarılı yetki değişikliği; açılış yetkiden sonraysa ya da makine farklıysa bulgu yok; iki açılmamış çalıştırmayla sınama, tahmin önce commit. |
+| Önce doğrulanan | Wazuh 5902 seviyesi CAM-LDS scenario_1'in kendi uyarılarında 8 (→ severity 3). `privilege_change` başarısız sudo ve su'dan hiç yazılmıyor (mevcut test). |
+| Kod (K-139) | `plugins/new_account_privilege.py`, `config.py` yeni anahtar, iki `config.toml`, ham dönüştürücüde `useradd` eşlemesi, Ayarlar satırı, olay türü adı. Claude'un kendi seçimi, belgede yazılı: aynı an sayılmaz (FailedThenSuccessfulLogin'deki gibi, sıra bilinmiyor); iki açılış bir değişiklikten önceyse sonraki bağlam. |
+| Test | T-69 fixture'ı ve birim testleri; ham dönüştürücü testi; ayar testleri. Fixture raporlarında yalnızca `rule_set_version` ve `config_hash` satırları değişti, bulgular ve puanlar aynı. |
+| Plandaki yanlış | Planda "25, 26 ve 28 de kanıt olur" yazılmıştı; kural yalnızca ilk değişikliği kanıt sayar. Tahminde düzeltildi. |
+| Bir test düştü, kök neden | `test_layers_and_csv_agree_for_every_fixture[T-69-csv]`: önem cümlesinde "saldırgan" vardı; rapor dilinin yasak kelimelerinden (`FORBIDDEN_WORDS`, kötü niyet iddiası yok). Hata yeni kuralın metnindeydi, test ve rapor kodu doğruydu; cümle "yetkisiz biçimde açılan bir hesap çoğu zaman dakikalar içinde kullanılır" diye değişti. Sonra 1.379 test ve ui_check (362 denetim) temiz. |

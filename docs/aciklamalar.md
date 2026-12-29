@@ -1153,3 +1153,17 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
 - 512 nereden geliyor: ölçüm sırasında 4 GB'lık makinede en az 2,3 GB boş bellek vardı. 1 GB
   pay ve aynı anda çalışabilecek bir analiz için yer bırakıldı. Belleği daha çok olan bir
   makinede bu değer büyütülebilir.
+
+### Yeni hesabın yetki kullanması (K-139) (29 Aralık 2026)
+
+- Yeni kural NewAccountPrivilege şunu arar: bir hesap açılıyor ve aynı makinede bir saat
+  içinde ilk kez yönetici yetkisi kullanıyor (sudo ya da su).
+- Neden: kendine hesap açan bir saldırgan onu dakikalar içinde kullanır. CAM-LDS'in
+  scenario_1'inde webadmin hesabı açıldıktan 2 dk 38 sn sonra sudo kullandı.
+- Neden yanlış alarm verebilir: yeni bir çalışana hesap açılıp hemen sudo verilmesi ya da
+  bir kurulum betiği de aynı sırayı üretir ve aynı puanı alır (81,00, yüksek). Kural niyeti
+  değil sırayı görür; bulgunun metni bunu söylüyor.
+- Ne sayılmaz: hesap açılmadan önceki yetki kullanımı, başka makinedeki kullanım, bir saatten
+  sonraki kullanım, başarısız sudo.
+- Ayar kimliği (`config_hash`) değişti, çünkü yeni bir ayar ve yeni bir eklenti eklendi.
+  Eski sekiz kural aynı kaldığı için eski ölçümler geçerli; onlar eski kimlikle anılıyor.

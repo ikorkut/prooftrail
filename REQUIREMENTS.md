@@ -170,6 +170,10 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 - **FR-37** **Aynı makinede başka gruplar (K-131):** Olay grubu sayfası aynı analizde, aynı
   varlıkta, 24 saat öncesi ve sonrası içindeki farklı aktörlü grupları gösterir (en çok 5 satır,
   fazlası sayıyla) ve bunun bir ilişki kanıtı olmadığını yazar. Puan, grup ve rapor değişmez.
+- **FR-38** **NewAccountPrivilege (K-139):** Bir `account_created` olayından sonra, aynı hesap ve
+  aynı makinede `new_account_window_seconds` (3600) içindeki ilk başarılı `privilege_change`
+  için SEQUENCE bulgusu üretir (81,00, yüksek). Aynı puanın yeni bir çalışana açılıp sudo verilen
+  hesapta ve kurulum betiklerinde de çıkacağını raporda söyler.
 - **FR-12** Eşik (3) ve pencere (300 sn) ayardan değiştirilebilir. Korelasyonun süre sınırı (300 sn) ayrı bir ayardır:
   `correlation_window_seconds` (K-84).
 - **FR-13** Bir eklenti hata verirse iş `failed` olur, hata kodu `PLUGIN_ERROR` ve eklentinin
@@ -255,7 +259,7 @@ Geçerli benzersiz olay sayısı = `new_events + reused_events`.
 | Python / OOP | Python 3.14 (K-20, 2. oturumda değişti), tipli domain katmanı, API'den ayrı servisler (K-19, K-20) | mypy, import sınır testi (T-36) |
 | REST API | FastAPI, §5.6 uçları, sabit hata gövdesi (K-40) | T-16 |
 | Veritabanı | SQLite + SQLAlchemy 2.x, kalıcı geçmiş ve tekrar kontrolü | T-02, T-11 |
-| Eklenti mimarisi | 8 eklenti (4. oturumda MassFileChange, SourceEscalation, WebErrorBurst, ScanAlert ve ServiceAccountPrivilege eklendi, K-124, K-125, K-128…K-130), Protocol arayüzü, TOML ile yükleme (K-39) | T-28, T-58…T-65 |
+| Eklenti mimarisi | 9 eklenti (4. oturumda MassFileChange, SourceEscalation, WebErrorBurst, ScanAlert, ServiceAccountPrivilege ve NewAccountPrivilege eklendi, K-124, K-125, K-128…K-130, K-139), Protocol arayüzü, TOML ile yükleme (K-39) | T-28, T-58…T-65, T-69 |
 | JSON / CSV | İki biçimden içe aktarım, hatalı satır raporu | T-01, T-12 |
 | Asenkron çalışma | Süreç içi işçi + iş durumu (K-21) | T-15, T-16 |
 | Hata yönetimi / log | Hata kodları, merkezi loglama (K-18, K-40) | T-12, T-14 |
@@ -340,6 +344,7 @@ Girdiler ve beklenen sonuçlar `tests/fixtures/` altındadır (K-46, K-64).
 | T-66 | LAB-01'de 11 severity 4 olay, her biri ayrı grup: u1 10:00 (temel), u9 10:00, u5–u8 10:30–10:33, u2 09:20, u3 ertesi gün 10:00 (tam 24 sa), u4 ertesi gün 10:00:01, u1 11:00; u1 LAB-02'de 10:00 | Temel grupta 7 komşu: gösterilen u9 (aynı zaman aralığında), u5, u6, u7, u8 (30–33 dk sonra), "2 grup daha" (u2 ve tam 24 saatteki u3). u4 (24 sa 1 sn), u1'in kendi öteki grubu ve LAB-02 listelenmez. LAB-02'deki grupta bölüm yok. Puanlar 70,00, 11 grup; rapor değişmez. 1280x585 ve 390x844'te taşmaz (K-131) |
 | T-67 | (a) LAB\u200b'de `alice\x00ops` için 3 login_failed ve 1 login_success (CSV ve JSON; ayrıca ESC, TAB, satır sonu, U+202E); (b) aynı dosya `aliceops` ve `LAB` ile; (c) `SIRKET\idil` | (a) Satırlar geçerli, değer aynen saklanır ve analize girer; dataset_hash K-137'den önceki kodla aynı (sabit değer); puan ve bulgular (b) ile aynı. Analizin uyarılarında, raporun kayıt satırlarında ve Olay grubu'nda bilgi (Dikkat değil, kötü niyet iddiası yok); değerler görünür biçimde (`alice\x00ops`, `LAB\u200b`); doğrulamada `invisible_characters` tam listesi ve altıncı CSV tablosu. (b) ve mevcut fixture'ların raporları bayt bayt aynı, yeni anahtar yok. (c) Değer hiç değişmeden görünür, uyarı yok. Python ve tarayıcıdaki görünür biçim aynı ortak vektörlerle sınanır (K-137) |
 | T-68 | (a) 40 aktör/varlık çifti × 24 severity 4 `file_changed` (5.760 okunan satır, tahmin 15 MB), sınır 14 MB; (b) aynı dosya, sınır 15 MB; (c) aynı sunucuda 4 çiftlik dosya | (a) JSON rapor, `summary`/`findings`/`issues` CSV, `/findings` ve rapor önizlemesi 409 `REPORT_TOO_LARGE`; mesajda tahmin ve sınır, CSV'nin de aynı sınıra takıldığı, olay grupları ve bulgular sayfalarının çalıştığı yazar; olay grupları, olay grubu, bulgu listesi, bulgu, sorunlu satırlar, analiz ve ayarlar 200. (b) ve (c) rapor 200. Rapor baytları K-138 öncesiyle aynı (fixture bayt testleri; `render_json` ve `render_csv` eski metin yoluyla aynı bayt). Rapor önizlemesi de K-119 rapor kapısında. Arayüzde (ui_check 9. bölüm) Raporlar API'nin mesajını gösterir, yeniden dene düğmesi yok, seçici ve diğer sayfalar çalışır (K-138) |
+| T-69 | LAB-01: N01 `webadmin` `account_created` (severity 3) 10:00:00, N02 ve N03 `webadmin` `privilege_change` 10:02:38 ve 10:05:00; `late`: değişiklik 10:10, açılış 10:11; `other`: açılış LAB-01'de, değişiklik LAB-02'de; `same`: açılış ve değişiklik aynı anda; `slow`: değişiklik açılıştan 3601 sn sonra | 1 incident, 1 bulgu (NewAccountPrivilege, SEQUENCE, contributing yalnızca N02, context N01), 81,00 yüksek (S = 0,75, Q = 1). late, other, same ve slow bulgu değil. Birim testlerde: 3600 sn sınırı dahil, 3600,5 değil; başka olay türleri sayılmaz; iki açılış bir değişiklikten önce gelirse sonraki bağlam; yeni çalışan adıyla da 81,00 (K-139) |
 
 Oturum hedefleri: T-01…T-13, T-17…T-26, T-29, T-33, T-36, T-38…T-46, T-50…T-52 → 2. oturum;
 T-14…T-16, T-27, T-28, T-30…T-32, T-34, T-35, T-37, T-47…T-49, T-53 → 3. oturum

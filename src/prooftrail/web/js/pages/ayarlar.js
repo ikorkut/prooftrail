@@ -39,6 +39,7 @@ export function render(root) {
               ["webErrorThreshold", t("settings.webErrorsValue", { n: integer(s.analysis.web_error_threshold) })],
               ["webErrorWindow", t("settings.seconds", { n: integer(s.analysis.web_error_window_seconds) })],
               ["serviceAccounts", t("settings.accountsValue", { n: integer(s.analysis.service_accounts.length) })],
+              ["newAccountWindow", t("settings.seconds", { n: integer(s.analysis.new_account_window_seconds) })],
               ["upload", t("settings.megabytes", { n: integer(s.limits.max_upload_mb) })],
               ["queue", integer(s.limits.max_queued_jobs)],
               ["report", t("settings.megabytes", { n: integer(s.limits.max_report_mb) })],

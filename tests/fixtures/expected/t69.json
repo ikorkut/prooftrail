@@ -1,0 +1,59 @@
+{
+  "test": "T-69",
+  "title": "Yeni hesabın ilk yetki değişikliği: açılıştan 158 sn sonra bulgu (81.00); açılıştan önceki, aynı andaki, başka makinedeki ve 3600 sn'den sonraki değişiklik bulgu değil",
+  "decisions": [
+    "K-139",
+    "K-30"
+  ],
+  "cases": [
+    {
+      "name": "csv",
+      "uploads": [
+        {
+          "file": "inputs/t69_new_account_privilege.csv",
+          "status": "completed",
+          "counters": {
+            "new_events": 11,
+            "reused_events": 0,
+            "duplicate_rows": 0,
+            "invalid_rows": 0,
+            "conflict_rows": 0
+          },
+          "analysis": {
+            "findings": [
+              {
+                "label": "A",
+                "plugin": "NewAccountPrivilege",
+                "signal": {
+                  "type": "sequence",
+                  "n": null
+                },
+                "contributing": [
+                  "N02"
+                ],
+                "context": [
+                  "N01"
+                ]
+              }
+            ],
+            "relations": [],
+            "incidents": [
+              {
+                "findings": [
+                  "A"
+                ],
+                "score": "81.00"
+              }
+            ]
+          }
+        }
+      ],
+      "provenance": {
+        "uploads.0.counters": "derived",
+        "uploads.0.analysis.findings": "derived",
+        "uploads.0.analysis.relations": "derived",
+        "uploads.0.analysis.incidents": "doc"
+      }
+    }
+  ]
+}

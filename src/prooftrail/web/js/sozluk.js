@@ -153,6 +153,7 @@ const tr = {
     web_error: "Web hatası",
     scan_detected: "Tarama uyarısı",
     privilege_change: "Yetki değişti",
+    account_created: "Hesap açıldı",
   },
   upload: {
     back: "Genel bakışa dön",
@@ -444,6 +445,8 @@ const tr = {
     serviceAccounts: "Servis hesapları",
     serviceAccountsNote: "Bu hesaplarla yapılan yetki değişikliği bulgu olur; liste config.toml'da",
     accountsValue: "{n} hesap",
+    newAccountWindow: "Yeni hesap süresi",
+    newAccountWindowNote: "Açılan hesabın bu süre içindeki ilk yetki değişikliği bulgu olur",
     seconds: "{n} sn",
     upload: "Dosya sınırı",
     uploadNote: "Yüklenebilecek en büyük dosya",
