@@ -868,3 +868,17 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Kod | Yok. Hiçbir kural, eşik, dönüşüm ya da ölçüm kodu değişmedi. |
 | Test | pytest (yavaş test hariç), ruff, mypy, ui_check sırayla çalıştırıldı. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 066 — 29 Aralık 2026 · 4. oturum, 7. parça: CAM-LDS v2 biçim incelemesi ve uyarlama (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Farklı araçlarla yapılmış saldırılarda deneme (CAM-LDS v2). Önce yalnızca scenario_1 ile biçimi tanımak; yalnızca biçim farkı için uyarlama, eşleme anlamı değişmeden. Kurallar, eşikler ve risk formülü K-133'teki gibi donmuş. |
+| İndirme | Zenodo kaydı ve dosya listesi (md5'ler) API'den alındı. scenario_1_pwnkit_localaccount indirildi; ilk denemede Zenodo 504 verdi (160 baytlık hata sayfası, md5 tutmadı), ikinci denemede md5 doğrulandı. İstekte kişisel bilgi gönderilmedi. |
+| Biçim | ARCHITECTURE.md K-134'teki yedi fark. Ayrıca Wazuh'un Suricata uyarılarının bir kısmını almadığı (1.595'ten 967) ve corpdns'in Suricata'sının Wazuh'a bağlı olmadığı görüldü; yöntem değişmesin diye Suricata yine Wazuh'tan okunuyor, sınır olarak yazıldı. |
+| Kod | `scripts/convert_cam_lds.py` (uyarlama; AIT-ADS dönüştürücüsü değişmedi), `scripts/measure_cam_lds.py` (adım okuma ve K-133 ölçümü). |
+| Testler | `test_convert_cam_lds.py` (5 test, elle yazılmış kayıtlar): yedi farkın her biri, journald'da bire bir eşleşme, uid ekinin yalnızca tam biçimde atılması, adım sınırları. |
+| Bilerek yapılmayan | scenario_1 üzerinde ölçüm çalıştırılmadı; ölçüm yalnızca tahminlerden sonra, yedi senaryoda bir kez. |
+| Test | ruff, mypy, ilgili testler temiz. |
+| Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |

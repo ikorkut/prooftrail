@@ -692,3 +692,88 @@ actor+makine çiftinde görüldü. Tahminim beş geliştirme senaryosunun aralı
   yakalandığının sayımıdır.
 
 Sıradaki geliştirmeler ROADMAP.md §7'de.
+
+## CAM-LDS v2: farklı araçlarla yapılmış saldırılar (K-134)
+
+AIT-ADS'teki sekiz senaryonun hepsi aynı saldırı betiğiydi. Bu bölüm, kurallar donmuşken
+(K-133) başka araçlarla yapılmış saldırılarda ne olduğunu ölçer.
+
+### Kaynak, lisans ve atıf
+
+- **Veri:** Cyber Attack Manifestations - Log Data Set (CAM-LDS), Zenodo kaydı 18861762,
+  yayın 4 Mart 2026, lisans CC BY 4.0. Yazarlar: Max Landauer, Wolfgang Hotwagner, Thorina
+  Boenke, Florian Skopik, Markus Wurzenberger (AIT Austrian Institute of Technology).
+- **Atıf (zorunlu):** M. Landauer, W. Hotwagner, T. Boenke, F. Skopik, M. Wurzenberger. 2026.
+  CAM-LDS: Cyber Attack Manifestations for Automatic Interpretation of System Logs and
+  Security Alerts. International Journal of Information Security, 25(5).
+  doi:10.1007/s10207-026-01318-x
+- Veri yalnızca `data/external/cam-lds/` altında durur ve git'e girmez. Her çalıştırma ayrı
+  indirildi ve md5'i Zenodo'daki değerle doğrulandı. Zip'lerden yalnızca Wazuh uyarıları ve
+  etiket dosyası açıldı, iş bitince silindi.
+- **Normal kullanıcı davranışı yok.** Kayıt bunu açıkça söylüyor: çalıştırma sırasındaki
+  loglar ya saldırının sonucu ya da sistemin boştaki etkinliği. Bu yüzden **yanlış alarm
+  oranı bu veriyle ölçülemez.** Burada yalnızca "yakalandı mı" sorusu var.
+
+### Seçilen çalıştırmalar
+
+Her saldırı zincirinden bir çalıştırma:
+
+| Senaryo | Çalıştırma | Zenodo'daki açıklama (özet) |
+|---|---|---|
+| 1. Video sunucusu | scenario_1_pwnkit_localaccount | dnsenum, nmap, nikto, ffuf, linpeas taramaları; ZoneMinder açığı (CVE-2023-26035); PwnKit (CVE-2021-4034) ile yetki yükseltme; yerel hesap açarak kalıcılık |
+| 2. Linux zararlısı | scenario_2_rootkit | implant ve rootkit ile komuta-kontrol; süreç, yapılandırma, kimlik bilgisi keşfi; arşivle dışarı aktarma; nmap |
+| 3. Yanal hareket | scenario_3_ssh_apt | hydra ile parola deneme; tcpdump ile kimlik bilgisi dinleme; depo toplama; paket yeniden derleme ile yanal hareket; fidye yazılımı, silme |
+| 4. Ağ saldırısı | scenario_4 | port knocking, sudo önbelleği, güvenlik duvarı kurallarını değiştirme |
+| 5. Ağ dinleme | scenario_5 | bettercap ile dinleme, ele geçirilen erişim belirtecini yeniden kullanma |
+| 6. İstemciye saldırı | scenario_6_macro_cron | zararlı dosya ile komuta-kontrol, cron ile dışarı aktarma, tuş kaydı ve pano |
+| 7. Docker | scenario_7 | dnsenum, smtp-user-enum; hydra; Nextcloud açığı; konteynerden kaçış; kimlik bilgisi dışarı aktarma |
+
+### Biçim: yalnızca scenario_1 ile tanındı
+
+Öbür altı senaryonun uyarılarına bakılmadan önce, yalnızca scenario_1_pwnkit_localaccount
+açılarak dosyaların yeri ve biçimi incelendi.
+
+- **Dosyalar:**
+  - Uyarılar: `wazuh/logs/alerts/YYYY/Mon/ossec-alerts-DD.json`. `alerts.json` son günün
+    birebir kopyası, o yüzden okunmuyor.
+  - Etiketler: `attacker/logs/attackmate.json`.
+  - Wazuh ajanı yalnızca kurbanlarda var (bu çalıştırmada videoserver ve inetfw). Saldırgan
+    makinesinin logları Wazuh'a gitmiyor; uyarlama yine de `attacker` ajanını atıyor.
+- **Suricata:** inetfw'deki Suricata'nın uyarıları Wazuh kaydının içinde, AIT-ADS'teki gibi.
+  - `fast.log` kopyası önceki gibi atılıyor.
+  - **Sınır:** inetfw'nin kendi `eve.json`'unda 1.595 uyarı var, Wazuh'a bunların 967'si
+    ulaşmış. Eksikler belirli bir imzada değil; Wazuh ajanı da 13 kez "Agent event queue is
+    full. Events may be lost." uyarısı vermiş.
+  - Yöntem değişmesin diye Suricata yine Wazuh kaydından okunuyor.
+  - corpdns'in Suricata'sı Wazuh'a bağlı değil; bu çalıştırmada orada hiç uyarı da yok.
+- **Dönüştürücü değişmeden okuyamadı.** Yedi biçim farkı çıktı. Hepsi
+  `scripts/convert_cam_lds.py`'de, AIT-ADS dönüştürücüsüne dokunmadan karşılandı
+  (ARCHITECTURE.md K-134):
+  1. **Zaman alanı:** `timestamp`, AIT-ADS'te `@timestamp`.
+  2. **Eksik adres:** ajan durum ve SCA kayıtlarında `agent.ip` yok. Aynı ajanın öbür
+     kayıtlarındaki adres kullanılıyor; Wazuh yöneticisinde ajanın adı.
+  3. **Apache yolu:** Apache logu `/var/www/default/log/` altında. Dönüştürücü yalnızca
+     `/var/log/apache2/`'yi `web` sayıyordu. Web hataları zaten kural numarasıyla
+     `web_error` oluyor; bu fark yalnızca `source` alanını (SourceEscalation) etkiler.
+  4. **journald kopyaları:** aynı auth satırı hem `/var/log/auth.log`'dan hem
+     `journald`'dan geliyor, tek fark süreç numarası (`sudo[17000]:` / `sudo:`). Atılmasa
+     sudo ve giriş olayları iki kez sayılırdı. scenario_1'de 86 journald kaydının 82'si bu
+     yolla kopya çıktı; kalan 4'ü yalnızca journald'da olan ağ kartı satırları.
+  5. **Günlük dosyalar:** `alerts.json` yerine günlük `ossec-alerts-DD.json` dosyaları
+     okunuyor.
+  6. **Saldırgan ajanı:** `attacker` adlı ajanın kayıtları atılıyor (scenario_1'de 0 kayıt).
+  7. **Hesap adındaki uid eki:** yeni PAM satırında hesap `webadmin(uid=1003)` olarak
+     geliyor. Ek atılmasa aynı hesap iki actor olurdu.
+- **Etiketler:**
+  - Her komutun yalnızca başlangıç zamanı var, saat dilimi yazılmamış.
+  - UTC olduğu scenario_1'de doğrulandı: Nikto 06:26:06'da, ffuf 06:27:05'te başlıyor;
+    web hataları 06:26 ve 06:27 dakikalarında.
+  - Bitiş zamanı yok. Bir adım, kendinden sonraki `sleep` olmayan ilk kayda kadar sürüyor.
+    Örneğin linpeas komutu hemen dönüyor ve 600 saniyelik bekleme boyunca çalışıyor.
+- **İlgisiz giriş:** `aecid` hesabıyla 172.17.100.201'den yapılan girişler (06:52, 07:15)
+  saldırı adımlarının dışında; logları toplayan sistemin izi gibi görünüyor.
+- **Ölçüm:** `scripts/measure_cam_lds.py`, `measure_ait_ads.py`'nin penceresini, analizini
+  ve otomatik ölçütünü kullanıyor. Sakin gün yok.
+
+Bu bölümdeki her şey scenario_1'e bakılarak yazıldı. Bu yüzden scenario_1'in tahmini, onun
+uyarıları görüldükten sonra yazılmış olacak. Bu, tahminde açıkça belirtiliyor.
