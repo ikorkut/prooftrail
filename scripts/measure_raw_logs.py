@@ -13,7 +13,9 @@ attacker's own logs never enter the analysis):
   ``logs/access.log*`` (the web root's log folder, ``/var/www/default/log/`` in K-134).
 
 The asset is the host folder's name. Squid's and Puppet Server's access logs, the journal,
-Docker's container logs and mail logs are not read: they are not the formats K-135 supports.
+Docker's container logs and mail logs are not read by default. ``--extra ASSET:PATH`` (a path
+inside the run) adds a file; it was added with K-136, after the first run, for a mail log that
+is not in a standard place (scenario_7's ``docker/configs/nextcloud/log/mail.log``).
 
 **Time.** CAM-LDS's syslog lines carry no year and no offset. The offset is UTC (checked on
 scenario_1: ``sudo cat /etc/shadow`` is labelled 06:46:38.96 and logged 06:46:39), and a
@@ -22,7 +24,7 @@ logs were collected after the run; a line from a week later would still be place
 
 Usage::
 
-    python scripts/measure_raw_logs.py --run RUN_DIR --out result.json
+    python scripts/measure_raw_logs.py --run RUN_DIR --out result.json [--extra ASSET:PATH]
 """
 
 import argparse
@@ -31,6 +33,7 @@ import resource
 import sys
 import time
 from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, timedelta
 from pathlib import Path
 from typing import Any
@@ -68,12 +71,12 @@ def as_rows(rows: list[raw.Row]) -> list[ait.Row]:
     ]
 
 
-def measure(run: Path) -> dict[str, Any]:
+def measure(run: Path, extra: Sequence[tuple[str, Path]] = ()) -> dict[str, Any]:
     started = time.monotonic()
     steps = cam_measure.read_steps(run)
     if not steps:
         raise SystemExit(f"no labelled steps in {run}")
-    inputs = inputs_of(run)
+    inputs = inputs_of(run) + [(asset, run / path) for asset, path in extra]
     clock = raw.Clock(UTC, max(s.start for s in steps).date() + COLLECTED_WITHIN)
     converted, summary = raw.convert(inputs, clock)
     rows = as_rows(converted)
@@ -131,8 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--extra", type=raw._input, action="append", default=[])
     args = parser.parse_args(argv)
-    result = measure(args.run)
+    result = measure(args.run, args.extra)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print(args.run.name, result["rows"], "rows", result["seconds"], "s", result["max_rss_mb"], "MB")
     return 0

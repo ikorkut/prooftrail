@@ -943,3 +943,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Temizlik | Açılan bütün dosyalar silindi; zip'ler `data/external/cam-lds/` altında (git'e girmiyor). |
 | Test | pytest (yavaş test hariç), ruff, mypy temiz. |
 | Commit | Proje sahibinin izniyle sormadan; push proje sahibinde. |
+
+## Kayıt 072 — 29 Aralık 2026 · 4. oturum, 11. parça: Dovecot girişleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| İstek | Proje sahibi: ham dönüştürücüye genel Dovecot giriş satırları; "N attempts"in nasıl sayılacağı önce belirlensin, olay uydurulmasın; yalnızca scenario_7 yeniden çalışsın ve sonuç "veri görüldükten sonra eklenen biçim" diye ayrı yazılsın. |
+| Karar (K-136) | Bir satır bir `login_failed`; N, özetteki `mail_failed_attempts`'e eklenir (K-127'nin PAM'siz özet anlamı). Dovecot'un PAM satırı olay değil. Kaynak `mail`; severity 9705 → 2, 9701 → 1 (AIT-ADS'te doğrulandı). |
+| Kod | `scripts/convert_raw_logs.py` (Dovecot), `scripts/measure_raw_logs.py` (`--extra`; varsayılan dosya listesi aynı), elle yazılmış örneklerle test. Kural, eşik ve risk formülü değişmedi. |
+| Sonuç | scenario_7: hydra yakalandı (FailedLoginBurst ve FailedThenSuccessfulLogin, 84,70, yüksek); smtp-user-enum'un VRFY retleri iz olarak görünüyor, kural yok. 4/145 ve tabloları değişmedi. |
+| Test | pytest (yavaş test hariç), ruff, mypy temiz. |

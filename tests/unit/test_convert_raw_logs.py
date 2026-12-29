@@ -65,6 +65,7 @@ def test_auth_lines(tmp_path: Path) -> None:
         "not_events": {"sshd": 4, "sudo": 1, "su": 1},
         "not_understood": 1,
         "empty": 1,
+        "mail_failed_attempts": 0,
     }
 
 
@@ -132,3 +133,45 @@ def test_measure_reads_victims_only(tmp_path: Path) -> None:
         "videoserver:videoserver/logs/access.log.1",
         "web01:web01/logs/log/nginx/access.log.2.gz",
     ]
+
+
+MAIL = """\
+2026-01-21T10:10:28.507215+00:00 mx postfix/smtpd[104]: NOQUEUE: reject: VRFY from [192.0.2.7]
+2026-01-21T10:11:31.397576+00:00 mx dovecot: imap-login: Disconnected: Connection closed \
+(auth failed, 3 attempts in 17 secs): user=<alice>, method=LOGIN, rip=192.0.2.7, lip=10.0.0.4
+2026-01-21T10:11:40.000000+00:00 mx dovecot: auth: pam_unix(dovecot:auth): authentication \
+failure; logname= uid=0 euid=0 tty=dovecot ruser=alice rhost=192.0.2.7  user=alice
+Jan 21 10:12:00 mx dovecot: pop3-login: Aborted login (auth failed, 1 attempts in 2 secs): \
+user=<bob>, method=PLAIN, rip=192.0.2.8
+Jan 21 10:12:05 mx dovecot[77]: imap-login: Disconnected (auth failed, 2 attempts in 9 secs): \
+user=<carol>, method=PLAIN, rip=192.0.2.9
+Jan 21 10:12:06 mx imap-login: Disconnected (auth failed, 1 attempts in 3 secs): \
+user=<dave>, rip=192.0.2.9
+Jan 21 10:12:07 mx dovecot: imap-login: Disconnected (no auth attempts in 0 secs): user=<>, \
+rip=192.0.2.9
+Jan 21 10:12:08 mx dovecot: imap-login: Disconnected (auth failed, 1 attempts in 1 secs): \
+user=<>, rip=192.0.2.9
+2026-01-21T10:31:01.776508+00:00 mx dovecot: imap-login: Login: user=<alice>, method=LOGIN, \
+rip=192.0.2.7, lip=10.0.0.4, mpid=139, session=<c+W6aeNIpJPAKgGu>
+"""
+
+
+def test_dovecot_lines(tmp_path: Path) -> None:
+    rows, summary = raw.convert([("mx", write(tmp_path, "mail.log", MAIL))], UTC0)
+    got = [
+        (r.timestamp.strftime("%H:%M:%S"), r.source, r.event_type, r.severity, r.actor)
+        for r in rows
+    ]
+    assert got == [
+        ("10:11:31", "mail", "login_failed", 2, "alice"),  # one line, three attempts
+        ("10:12:00", "mail", "login_failed", 2, "bob"),  # pop3, Aborted login
+        ("10:12:05", "mail", "login_failed", 2, "carol"),  # program with a pid
+        ("10:12:06", "mail", "login_failed", 2, "dave"),  # imap-login as the program
+        ("10:31:01", "mail", "login_success", 1, "alice"),
+    ]
+    file = summary["files"]["mx:mail.log"]  # type: ignore[index]
+    # the attempts are counted, not invented as events; PAM's own line, postfix, a
+    # connection without attempts and a failure without a user are known, not events
+    assert file["mail_failed_attempts"] == 7
+    assert file["not_events"] == {"dovecot": 3, "postfix/smtpd": 1}
+    assert file["not_understood"] == 0

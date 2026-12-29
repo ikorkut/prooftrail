@@ -1583,3 +1583,37 @@ Kalan 11 adımda iki yolda da iz yok.
    gelir. Aynı satırın iki kez sayılmaması için bir eşleme kuralı gerekir.
 3. **NewAccountPrivilege.** scenario_1'de `useradd` (06:44:01) ve aynı hesabın ilk sudo'su
    (06:46:39) arasında 2,5 dakika var. Ayrıntısı B planında.
+
+### Ek: Dovecot girişleri, veri görüldükten sonra eklenen biçim (K-136) (29 Aralık 2026)
+
+**Bu sonuç ayrı tutulur.** Dovecot biçimi, scenario_7'nin posta logu görüldükten sonra
+eklendi. Bu yüzden bir tahmin sınaması değil. Yukarıdaki 4/145 sonucu ve tabloları
+değişmedi; kural ve eşik de değişmedi.
+
+- **Biçim:** genel Dovecot satırları, CAM-LDS'e özel değil (`imap-login`, `pop3-login`).
+  - `Login: user=<U>` → `login_success`, severity 1.
+  - `Disconnected` ya da `Aborted login` `(auth failed, N attempts in S secs): user=<U>` →
+    bir `login_failed`, severity 2.
+  - Severity'ler AIT-ADS'te Wazuh 9701 ve 9705 ile doğrulandı. Kaynak `mail`.
+- **"N attempts" nasıl sayılıyor:** satır bir bağlantıyı ve tek bir zamanı anlatır, yani
+  bir olaydır. Denemelerin kendi zamanları satırda yok; N tane olay uydurulmaz. N,
+  özetteki `mail_failed_attempts`'e eklenir. K-127'de PAM satırı olmayan özet de böyle
+  sayılıyordu (bilinen az sayma).
+- **Olay sayılmayanlar:** Dovecot'un PAM satırı (`pam_unix(dovecot:auth)`) olay değil;
+  aynı deneme iki kez sayılmasın diye. Kullanıcısız ya da denemesiz satırlar da olay değil.
+- **Ölçüm:** yalnızca scenario_7 yeniden çalıştırıldı. Varsayılan dosya listesi
+  değişmedi; posta logu `--extra docker:docker/configs/nextcloud/log/mail.log` ile
+  eklendi.
+
+| Adım | Önceki ham sonuç | Posta loguyla | Kanıt (elle doğrulandı) | Kural ve puan |
+|---|---|---|---|---|
+| 02 smtp-user-enum.pl | veride iz yok | **iz var, kural yok** | 10:10:28'de Postfix'in 18 `VRFY` reddi (`postfix/smtpd`, olay değil) | – |
+| 03 hydra | veride iz yok | **yakalandı** | 10:11:31–10:30:28 arası alice için 23 `auth failed` satırı (69 deneme), hepsi 192.42.1.174'ten. 10:31:01'de aynı adresten `Login`, 5 sn sonra "No commands sent" ile kapanıyor: hydra'nın parolayı denediği giriş | FailedLoginBurst ("300 sn içinde 6 başarısız giriş", 18 pencere) ve FailedThenSuccessfulLogin: tek grup, **84,70, yüksek** |
+
+- **Otomatik ölçüt:** 03'ü yakaladı dedi; elle okumayla aynı.
+- **Dosya özeti:** 146 satırda 23 login_failed ve 1 login_success yazıldı. Tanınmayan
+  satır yok. Olay olmayanlar: 119 Postfix satırı ve 3 Dovecot satırı (iki açılış ve
+  oturumun kapanışı).
+- **Sonuç:** posta logu okununca hydra iki senaryoda da giriş kurallarıyla yakalanıyor.
+  Bu, biçim veri görüldükten sonra eklendiği için bir kanıt değil, bir gösterimdir.
+  Sınaması, bu biçimi görmemiş bir posta logudur.

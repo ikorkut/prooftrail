@@ -9,12 +9,18 @@ Reads plain log files line by line (``.gz`` too) and writes the lines it knows a
   * a successful sudo or su, read with the K-130 forms of ``convert_ait_ads.py`` ->
     ``privilege_change`` (actor: the account that changed).
 
+* **mail** (Dovecot, any syslog file such as ``mail.log``; K-136): ``imap-login`` or
+  ``pop3-login`` ``Login: user=<U>`` -> ``login_success``; ``Disconnected`` or ``Aborted
+  login`` ``(auth failed, N attempts in S secs): user=<U>`` -> one ``login_failed`` (N goes
+  to the summary). A line without a user (``user=<>``) is not an event.
+
 * **web** (Apache or Nginx access log, common or combined format): status 400-499 ->
   ``web_error`` (actor: the client address, the first field).
 
 Severity is fixed before any run (K-135) and equals what the Wazuh conversion (K-126)
 gives the same line: login_failed 2 (Wazuh 5760, level 5), login_success 1 (5715, level 3),
-privilege_change 1 (5402 / 5304, level 3), web_error 2 (31101, level 5). One event is
+privilege_change 1 (5402 / 5304, level 3), web_error 2 (31101, level 5); Dovecot's
+login_failed 2 (9705, level 5) and login_success 1 (9701, level 3). One event is
 written per attempt: the other lines of the same attempt (``Invalid user``, PAM's
 ``authentication failure``, session opened/closed) are known but not events.
 
@@ -78,6 +84,17 @@ SSH_FAILED = re.compile(
     r" from \S+ port \d+"
 )
 SSH_ACCEPTED = re.compile(r"^Accepted \S+ for (?P<user>\S+) from \S+ port \d+")
+# Dovecot's login processes (K-136): one line per connection. A failed connection's line
+# says how many passwords it tried; the line is one event (it has one time), and the
+# attempts are added up in the summary, never written as invented events (as K-127 does for
+# a summary without PAM lines).
+DOVECOT_LOGIN = re.compile(r"^(?:dovecot: )?(?:imap|pop3)-login: (?P<rest>.*)$")
+DOVECOT_SUCCESS = re.compile(r"^Login: user=<(?P<user>[^>]+)>")
+DOVECOT_FAILED = re.compile(
+    r"^(?:Disconnected|Aborted login)(?:: [^(]*)? \(auth failed, (?P<n>\d+) attempts? in "
+    r"\d+ secs?\): user=<(?P<user>[^>]+)>"
+)
+DOVECOT_PROGRAMS = frozenset({"dovecot", "imap-login", "pop3-login"})
 
 
 class TimeError(ValueError):
@@ -114,6 +131,7 @@ class FileSummary:
     not_events: Counter[str] = field(default_factory=Counter)  # known header, per program
     not_understood: int = 0
     empty: int = 0
+    mail_failed_attempts: int = 0  # Dovecot: attempts named by the login_failed lines
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -122,6 +140,7 @@ class FileSummary:
             "not_events": dict(self.not_events.most_common()),
             "not_understood": self.not_understood,
             "empty": self.empty,
+            "mail_failed_attempts": self.mail_failed_attempts,
         }
 
 
@@ -172,6 +191,18 @@ def auth_event(message: str) -> tuple[str, str] | None:
     return None
 
 
+def dovecot_event(program: str, message: str) -> tuple[str, str, int] | None:
+    """(event_type, actor, attempts) for a Dovecot login line, None for any other."""
+    login = DOVECOT_LOGIN.match(message if program == "dovecot" else f"{program}: {message}")
+    if not login:
+        return None
+    if match := DOVECOT_SUCCESS.match(login.group("rest")):
+        return "login_success", match.group("user"), 0
+    if match := DOVECOT_FAILED.match(login.group("rest")):
+        return "login_failed", match.group("user"), int(match.group("n"))
+    return None
+
+
 def read_line(line: str, clock: Clock) -> tuple[datetime, str, str, str] | str | None:
     """(time, source, event_type, actor) for an event; a program name for a known header
     that is not an event; None for a line whose header is not understood."""
@@ -185,7 +216,11 @@ def read_line(line: str, clock: Clock) -> tuple[datetime, str, str, str] | str |
         return None
     program, message = syslog.group("prog"), syslog.group("msg")
     found: tuple[str, str] | None = None
-    if program == "sshd":
+    source = "auth"
+    if program in DOVECOT_PROGRAMS:
+        if (mail := dovecot_event(program, message)) is not None:
+            found, source = (mail[0], mail[1]), "mail"
+    elif program == "sshd":
         found = auth_event(message)
     elif program in ("sudo", "su") and (acting := privilege_actor(line)) is not None:
         found = ("privilege_change", acting)
@@ -196,7 +231,7 @@ def read_line(line: str, clock: Clock) -> tuple[datetime, str, str, str] | str |
         moment = moment.astimezone(UTC)
     else:
         moment = clock.classic(syslog.group("mon"), syslog.group("day"), syslog.group("time"))
-    return moment, "auth", found[0], found[1]
+    return moment, source, found[0], found[1]
 
 
 def _lines(path: Path) -> Iterator[str]:
@@ -233,6 +268,10 @@ def convert_file(asset: str, path: Path, clock: Clock, summary: FileSummary) -> 
             )
         )
         summary.written[event_type] += 1
+        if source == "mail" and event_type == "login_failed":
+            syslog = RFC3339.match(line) or CLASSIC.match(line)
+            mail = dovecot_event(syslog.group("prog"), syslog.group("msg")) if syslog else None
+            summary.mail_failed_attempts += mail[2] if mail else 0
     return rows
 
 
