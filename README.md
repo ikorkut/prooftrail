@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/gorseller/kapak.webp" alt="ProofTrail logosu, sönük noktalar arasında yanan tek bir ışık ve dört adım: topla, bağla, puanla, kanıtla" width="100%"></p>
 
+<p align="center"><strong>Türkçe</strong> · <a href="README.en.md">English</a></p>
+
 <p align="center"><em>Gece sen uyurken neler yaşandığını loglardan çıkaran ve önce neye bakman gerektiğini kanıtıyla gösteren bir inceleme aracı.</em></p>
 
 ## Karanlık bir oda
@@ -284,7 +286,7 @@ Testler:
 
 ```sh
 .venv/bin/pip install -c constraints.txt -e ".[dev]"
-.venv/bin/python -m pytest -m "not slow"   # 1.380 test, 4 GB'lık makinede 9-11 dk
+.venv/bin/python -m pytest -m "not slow"   # 1.385 test, 4 GB'lık makinede 4-11 dk
 .venv/bin/ruff check . && .venv/bin/mypy
 ```
 
@@ -293,8 +295,8 @@ Testler:
 
 ## Yapay zekânın rolü
 
-Kod Claude Code ile yazıldı. Hedef, kararlar, tasarımın yönü ve denemeler proje
-sahibine aittir. Hangi aracın neyi önerdiği ve neyin kabul ya da reddedildiği
+Kod Claude Code ile yazıldı. Hedef, kararlar, tasarımın yönü ve denemeler bana ait. Hangi
+aracın neyi önerdiği ve neyin kabul ya da reddedildiği
 [AI_USAGE_LOG.md](AI_USAGE_LOG.md)'de yazılıdır.
 
 ## Atıflar ve lisanslar

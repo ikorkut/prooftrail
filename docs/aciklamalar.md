@@ -1198,3 +1198,10 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   çıkardığı 6 olay grubu. Bu örnek dosya depoda; yükleyen herkes aynı sonucu görür.
 - Metindeki her sayı dosyayla karşılaştırıldı. Saatlerdeki ve satır numaralarındaki küçük
   farklar düzeltildi.
+
+### İngilizce README (30 Aralık 2026)
+
+- README'nin İngilizcesi `README.en.md`'de. Arayüz ve öbür belgeler Türkçe kaldı; İngilizce
+  metin bunu başta söylüyor.
+- Küçük bir test iki dosyayı karşılaştırır: başlıklar, komutlar, sayılar ve bağlantılar aynı
+  olmalı. Biri değişip öteki unutulursa test kırılır.
