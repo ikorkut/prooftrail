@@ -65,6 +65,8 @@ EXCEPTIONS: frozenset[tuple[str, str]] = frozenset(
         ("prooftrail.analysis.engine", "prooftrail.plugins.base"),
         # K-119: the entry point `python -m prooftrail` starts the API server, nothing else.
         ("prooftrail.__main__", "prooftrail.api.server"),
+        # The OpenAPI version is the package version, kept in one place.
+        ("prooftrail.api.app", "prooftrail.__version__"),
     }
 )
 

@@ -23,6 +23,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 
+from prooftrail import __version__
 from prooftrail.api.errors import JSON_TYPE, ApiCode, ApiError, error_response
 from prooftrail.api.guard import Guard
 from prooftrail.api.upload import MIB, receive_upload
@@ -218,7 +219,7 @@ def create_app(application: Application) -> FastAPI:
 
     app = FastAPI(
         title="ProofTrail",
-        version="0.1.0",
+        version=__version__,
         docs_url=None,
         redoc_url=None,
         openapi_url="/openapi.json",

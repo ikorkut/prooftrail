@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from prooftrail import __version__
 from prooftrail.api.upload import display_name
 from tests.integration.api_support import (
     API,
@@ -74,6 +75,7 @@ def test_unknown_route_method_and_no_docs(api: Api) -> None:
     for path in ("/docs", "/redoc"):  # their pages would load a CDN
         assert error_of(api.client.get(path)) == (404, "NOT_FOUND")
     schema = api.client.get("/openapi.json").json()
+    assert schema["info"]["version"] == __version__ == "0.1.0"
     body = schema["paths"][f"{API}/analyses"]["post"]["requestBody"]
     assert "file" in body["content"]["multipart/form-data"]["schema"]["properties"]
 

@@ -1082,3 +1082,12 @@ Arayüz tasarımının yönü proje sahibinindir ("Cinematic Archive" tarifi); s
 | Çalıştırılan (bu commit'in ağacında) | `pytest -m "not slow"`: 1.385 geçti, 5 seçilmedi (3 dk 52 sn); ruff, format, mypy temiz. `scripts/ui_check.py`: 362 denetim geçti (9 dk 14 sn). `scripts/docker_check.sh`: 32/32 (3 dk 10 sn); yalnızca kendi `ptcheck-*` kaynakları kuruldu ve silindi, proje sahibinin `prooftrail` konteynerine, imajına ve volume'una dokunulmadı. T-34 üreticisi: 174.761 satır, 10.485.721 bayt. `pytest -m slow` yerelde çalıştırılmadı. |
 | Doğrulanamayan | T-34'ün CI süreleri (12,64 / 12,67 / 13,20 sn) depoda yazılı değil; `gh` kurulu değil, depo gizli olduğu için GitHub API'si 404 verdi. TEST_REPORT'ta "proje sahibince aktarıldı, burada doğrulanmadı" diye yazıldı. |
 | Sır taraması | Geçmişteki 1.011 benzersiz dosya sürümü, 90 commit'in mesajları ve dosya adları tarandı; sonuç proje sahibine raporlandı, hiçbir şey değiştirilmedi. |
+
+## Kayıt 085 — 30 Aralık 2026 · 0.1.0 hazırlığı: son düzeltmeler (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi CI kaydını okudu: verdiği T-34 süreleri eskiydi. Güncel ölçüm CI #10, commit `414912d`: 174.761 satır, 10.485.721 bayt; en az 14,69 / ortanca 14,81 / en çok 14,86 sn, Python 3.14.7; aynı kayıtta `pytest -m slow` 5 geçti. Ayrıca dört düzeltme istedi. |
+| Yapılan | TEST_REPORT: "doğrulanmadı" notu yerine CI #10 ve kaynağı; `pytest -m slow` satırına CI sonucu ("yerelde çalıştırılmadı" kaldı); testlerin kaçırdığı "null" hatası bir paragrafla (Kayıt 044). `api/app.py`'deki OpenAPI sürümü `__version__`'dan geliyor; bu tek import `test_import_boundaries.py`'deki adıyla istisnalar listesine eklendi (`api` yine yalnızca `core`'a bağlı). `test_api.py` OpenAPI sürümünü denetliyor (yeni test değil, mevcut teste bir satır). `docker_check.sh`'te denetim adı "nine plugins" (K-139 eklendi). ROADMAP: kalite "Tamamlandı", teslim "Devam ediyor". |
+| Doğrulama | `pytest -m "not slow"`: 1.385 geçti, 5 seçilmedi (3 dk 34 sn); ruff, format, mypy temiz; `bash -n scripts/docker_check.sh` temiz. Docker denetimi yalnızca bir ad değiştiği için yeniden çalıştırılmadı. |

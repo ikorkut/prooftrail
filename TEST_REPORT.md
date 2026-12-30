@@ -18,7 +18,7 @@ Bu rapordaki sayılar 0.1.0 commit'inin çalışma ağacında, 30 Aralık 2026'd
 | Komut | Sonuç |
 |---|---|
 | `pytest -m "not slow"` | **1.385 geçti**, 5 seçilmedi, 0 düştü; 3 dk 52 sn (1.205 birim, 180 entegrasyon) |
-| `pytest -m slow` (T-34 ve iki eklenti süre testi, 5 test) | Yerelde **çalıştırılmadı** (4 GB'lık makinede ağır); CI'da ayrı işte çalışır, aşağıya bak |
+| `pytest -m slow` (T-34 ve iki eklenti süre testi, 5 test) | Yerelde **çalıştırılmadı** (4 GB'lık makinede ağır). CI #10'da (`414912d`): **5 geçti** |
 | `ruff check .` ve `ruff format --check .` | Temiz; 150 dosya |
 | `mypy` (strict) | Temiz; 133 kaynak dosya |
 | `scripts/ui_check.py` (gerçek tarayıcıda CSP, güvenilmez metin, sayfa düzeni) | **362 denetim geçti**, 0 düştü; 9 dk 14 sn |
@@ -32,8 +32,8 @@ reddedildi; eski şemalı volume'a dokunulmadı.
 
 **CI** (`.github/workflows/ci.yml`, ubuntu-24.04): `checks` (ruff, format, mypy, pytest
 `not slow`), `t34` (pytest `slow`) ve `docker` (build ve kısa bir yükle → rapor) işleri.
-Proje sahibine göre son gönderilen commit'te üçü de yeşil. CI kaydını bu raporu yazarken
-okuyamadım (depo henüz gizli); aşağıdaki T-34 süreleri oradan aktarıldı.
+Son kayıt CI #10, commit `414912d`: üç iş de yeşil, Python 3.14.7. Kaydı proje sahibi
+okudu; aşağıdaki T-34 sayıları oradan.
 
 ## Rehberin istedikleri
 
@@ -50,7 +50,7 @@ Rehberin zorunlu alanları [REQUIREMENTS.md](REQUIREMENTS.md) §6'dadır.
 | Asenkron çalışma | `tests/integration/test_core_jobs.py`, `test_core_process.py` (T-14, T-15, T-30, T-47…T-49) | Geçti |
 | Hata yönetimi ve log | T-12, T-14, `tests/unit/test_logging_setup.py`, `test_api.py::test_unexpected_error_is_a_fixed_500_without_details` | Geçti; logda satır içeriği yok |
 | Pytest | Bu rapor | 1.385 geçti |
-| Docker / CI | `scripts/docker_check.sh`, `tests/unit/test_docker_config.py`, CI | 32/32; CI yeşil (proje sahibine göre) |
+| Docker / CI | `scripts/docker_check.sh`, `tests/unit/test_docker_config.py`, CI | 32/32; CI #10 yeşil |
 
 **Bütün kabul testleri (T-01…T-69) geçti.** Nerede olduklarını:
 
@@ -73,10 +73,10 @@ analiz, her seferinde boş bir veritabanıyla 3 kez ölçülür; sınır ortanca
 
 | Ölçüm | En az | Ortanca | En çok | Sınır |
 |---|---|---|---|---|
-| CI, `t34` işi (ubuntu-24.04) | 12,64 sn | **12,67 sn** | 13,20 sn | 30 sn |
+| CI #10, `t34` işi (ubuntu-24.04, `414912d`) | 14,69 sn | **14,81 sn** | 14,86 sn | 30 sn |
 
-Bu üç süre CI kaydından proje sahibince aktarıldı. Depoda yazılı değiller ve kaydı ben
-açamadım, yani **burada doğrulanmadılar.** Yerelde T-34 çalıştırılmadı. Önceki yerel ölçümler
+Kaynak: CI #10'un `t34` işinin kaydı (commit `414912d`, Python 3.14.7); aynı kayıtta satır ve
+bayt sayısı da yukarıdakiyle aynı. Yerelde T-34 çalıştırılmadı. Önceki yerel ölçümler
 ve hız çalışmasının geçmişi: [docs/olcumler.md](docs/olcumler.md).
 
 ## Testlerin bulduğu gerçek hatalar
@@ -96,6 +96,11 @@ ve hız çalışmasının geçmişi: [docs/olcumler.md](docs/olcumler.md).
 5. **CSV satır sonları (Kayıt 047 ve 079).** Beklenen CSV dosyalarını metin olarak
    düzenleyince CRLF satır sonları LF'ye döndü; bayt bayt karşılaştıran testler düştü. İki
    seferde de değişiklik bayt düzeyinde yeniden yapıldı.
+
+**Testlerin kaçırdığı:** uyarı olmayan sayfalarda "null" yazıyordu; bütün testler geçiyordu, hatayı
+proje sahibi gerçek Chrome'da elle bakarken buldu (Kayıt 044). Nedeni, tarayıcının `append()`'inin
+`null`'ı metne çevirmesiydi; düzeltildi ve `ui_check` artık her sayfada "null", "undefined",
+"NaN" ve "[object" arıyor.
 
 ## Neyi test etmedik
 

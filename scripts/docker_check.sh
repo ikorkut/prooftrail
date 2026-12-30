@@ -123,7 +123,7 @@ curl -fs "http://127.0.0.1:$ALT_PORT$API/analyses/$guide/report?format=json" >"$
 check "JSON report" "highest score $(json 'd["executive_summary"]["highest_score"]' <"$WORK/guide.json")" \
     test "$(json 'd["executive_summary"]["highest_score"]' <"$WORK/guide.json")" = 80.50
 rules=$(json 'd["verification"]["versions"]["rule_set_version"]' <"$WORK/guide.json")
-check "eight plugins in the image (K-124, K-125, K-128, K-129, K-130)" "$rules" test "$rules" = \
+check "nine plugins in the image (K-124, K-125, K-128, K-129, K-130, K-139)" "$rules" test "$rules" = \
     "CriticalSeverity@1.2.0,FailedLoginBurst@1.2.0,FailedThenSuccessfulLogin@1.2.0,MassFileChange@1.0.0,NewAccountPrivilege@1.1.0,ScanAlert@1.0.0,ServiceAccountPrivilege@1.1.0,SourceEscalation@1.0.0,WebErrorBurst@1.0.0"
 t61=$(upload $ALT_PORT "$ROOT/tests/fixtures/inputs/t61_escalation_and_mass_change.csv")
 check "T-61 -> completed" "job $t61" wait_status $ALT_PORT "$t61" completed 30
