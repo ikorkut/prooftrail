@@ -1020,3 +1020,14 @@ Bütün kararları proje sahibi onayladı. İki aracın önerileri birbirine kar
 | Reddedilen itiraz | `except ValueError, RecursionError:` (`ingest/json_reader.py:71`) ve `except ValueError, OverflowError:` (`ingest/normalizer.py:49`) "Python 3'te sözdizimi hatası" denmişti. Denendi: proje Python 3.14.7 kullanıyor; PEP 758 (Python 3.14) ayraçsız çoklu `except`'e izin veriyor, `as` olmadığı sürece. Ayrıştırıcı bunu iki sınıflı bir demet olarak okuyor ve `RecursionError` yakalanıyor. Kod değişmedi. |
 | Belge düzeltmeleri (yalnızca bugünü anlatan cümleler; tarihli bölümler olduğu gibi) | REQUIREMENTS §2 "Üç analiz eklentisi" → "Dokuz"; §2 güvenlik sınırı, US-08, ARCHITECTURE §11 ve K-120: "Uygulama dışarıya istek göndermez; konteynerin dış ağ erişimi ayrıca engellenmez"; T-45 notu dokuz eklentiye göre yeniden denetlendi (bağlam yazan iki eklentide bağlam paylaşımı oluşmuyor) ve gerekçesiyle yazıldı; ARCHITECTURE §8 findings ve report satırlarına 409 REPORT_TOO_LARGE; araç tablosundaki ChatGPT satırı; Kayıt 073'teki "Kayıt 076'da ayrıntı" → "Kayıt 078". |
 | Test | 1.384 test geçti, ruff ve mypy temiz. Yanlışlık: `-m "not slow"` unutuldu, 5 yavaş test de bu makinede çalıştı (proje sahibinin kuralına aykırı); makine donmadan 11 dk'da bitti. |
+
+## Kayıt 079 — 30 Aralık 2026 · README günü, A: NewAccountPrivilege metninde puan (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi: "NewAccountPrivilege'in açıklamasında '(81,00, yüksek)' sabit yazılı mı? Öyleyse hesap açma olayının severity'si farklı gelince sayfadaki puanla çelişir. Sayıyı cümleden çıkar, test ekle, ayrı commit et." |
+| Bulunan | Önem cümlesinde "aynı puanı alır (81,00, yüksek)" vardı. Açıklama ("Hesap açıldıktan N sn sonra…") ve doğrulanmalı cümleleri puan içermiyordu. |
+| Test önce | `test_the_texts_carry_no_score_because_severity_comes_from_the_data`: severity 4'lü açılış 88,00 alır; bulgunun metinlerinde puan (`\d+,\d{2}`) ya da düzey adı geçmez. Düzeltmeden önce düştü (metin denetiminde; 88,00 denetimi geçti). |
+| Değişiklik | Cümleden sayı ve düzey çıktı. Proje kuralı gereği metin değişikliğinde sürüm artar: 1.0.0 → 1.1.0 (K-140). `config_hash` sürümü içermez, değişmedi; fixture raporlarında yalnızca `rule_set_version` satırı, `docker_check.sh`'taki beklenen dizge. Belgelerde güncel durum cümleleri (FR-38, T-69, aciklamalar). |
+| Test | Tam takım (`-m "not slow"`): 1.379 geçti, 1 düştü: `test_e01_e04_csv_tables_match_expected_bytes[summary]`. Kök neden benim düzenlemem: beklenen CSV'yi Python'un metin okuma/yazmasıyla değiştirmiştim, CRLF satır sonları LF oldu. Dosya git'ten geri alındı, yalnızca sürüm dizgesi bayt düzeyinde değiştirildi; ilgili 96 test geçti. ruff ve mypy temiz. |

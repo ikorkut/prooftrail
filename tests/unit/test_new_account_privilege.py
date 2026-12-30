@@ -1,5 +1,6 @@
 """NewAccountPrivilege (K-139, §6.13) on hand-built events."""
 
+import re
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -100,6 +101,19 @@ def test_score_is_81_for_an_attacker_and_a_new_employee_alike() -> None:
         risk = assess(events, correlation)
         assert risk.standalone_scores == (Decimal("81.00"),)
         assert risk.incidents[0].score == Decimal("81.00")
-    assert "81,00" in NewAccountPrivilege.importance and "yeni bir çalışan" in (
-        NewAccountPrivilege.importance.lower()
-    )
+    assert "yeni bir çalışan" in NewAccountPrivilege.importance.lower()
+    assert "aynı puanı alır" in NewAccountPrivilege.importance
+
+
+def test_the_texts_carry_no_score_because_severity_comes_from_the_data() -> None:
+    """K-140: a severity 4 creation (a user's own CSV) scores 88,00, not 81,00; no text of the
+    finding may name a score, or it would contradict the page."""
+    events = [
+        Event("C1", T0, "auth", "LAB-01", "account_created", 4, "webadmin"),
+        change("P1", "webadmin", 158),
+    ]
+    found = run_analysis(events, [NewAccountPrivilege()], SETTINGS)
+    risk = assess(events, correlate(events, found, SETTINGS.correlation_window_seconds))
+    assert risk.incidents[0].score == Decimal("88.00")  # S = 1: 100 * (1 - 0.3 * 0.4)
+    texts = (found[0].importance, found[0].description, *found[0].missing_context)
+    assert not [t for t in texts if re.search(r"\d+,\d{2}|yüksek|orta|düşük", t)]

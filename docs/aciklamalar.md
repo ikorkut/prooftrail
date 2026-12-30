@@ -1161,7 +1161,8 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
 - Neden: kendine hesap açan bir saldırgan onu dakikalar içinde kullanır. CAM-LDS'in
   scenario_1'inde webadmin hesabı açıldıktan 2 dk 38 sn sonra sudo kullandı.
 - Neden yanlış alarm verebilir: yeni bir çalışana hesap açılıp hemen sudo verilmesi ya da
-  bir kurulum betiği de aynı sırayı üretir ve aynı puanı alır (81,00, yüksek). Kural niyeti
+  bir kurulum betiği de aynı sırayı üretir ve aynı puanı alır (dönüştürücünün verdiği
+  severity 3 ile 81,00, yüksek). Kural niyeti
   değil sırayı görür; bulgunun metni bunu söylüyor.
 - Ne sayılmaz: hesap açılmadan önceki yetki kullanımı, başka makinedeki kullanım, bir saatten
   sonraki kullanım, başarısız sudo.
@@ -1172,3 +1173,11 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   bulgu yok. Tahminin bir kısmı tutmadı: ilk sudo adımı "yakalandı" sayılmadı. Sebep, hedef
   makinenin saatinin saldırı makinesinden yaklaşık 1 saniye geride olması; sudo satırı iki adım
   arasındaki boşluğa düşüyor. Ölçüt değiştirilmedi, sonuç olduğu gibi yazıldı.
+
+### Bulgu metninde puan yazmıyor (K-140) (30 Aralık 2026)
+
+- NewAccountPrivilege'in "Neden önemli?" cümlesi "aynı puanı alır (81,00, yüksek)" diyordu.
+  Puan, olayların severity değerinden hesaplanır. Hesap açma olayı severity 4 ile gelirse
+  sayfada 88,00 görünür; cümle ise 81,00 derdi. İki yer birbirini yalanlardı.
+- Sayı cümleden çıktı; cümle yalnızca "aynı puanı alır" diyor. Puanı sayfa gösteriyor.
+- Bulgular ve puanlar değişmedi. Metin değiştiği için kuralın sürümü 1.1.0 oldu.

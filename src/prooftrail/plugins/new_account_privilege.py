@@ -17,6 +17,8 @@ is its context: one finding per change.
 Signal SEQUENCE (creation, then privilege): contributing = P, context = C. The score comes from
 the highest severity of the evidence (K-30): Wazuh gives a new user (5902) level 8, severity 3,
 so with Q the finding scores 81,00 (high), for an attacker's account and a new employee's alike.
+The texts name no score (K-140): severity comes from the data, and a creation with severity 4
+scores 88,00.
 """
 
 from bisect import bisect_right
@@ -33,13 +35,13 @@ PRIVILEGE_CHANGE = "privilege_change"
 
 class NewAccountPrivilege:
     name = "NewAccountPrivilege"
-    version = "1.0.0"
+    version = "1.1.0"  # 1.1.0: no score in the importance text (K-140)
     importance = (
         "Kısa süre önce açılmış bir hesabın hemen yönetici yetkisi kullanması kontrol "
         "edilmeye değer: yetkisiz biçimde açılan bir hesap çoğu zaman dakikalar içinde "
         "kullanılır. "
         "Yeni bir çalışana hesap açılıp sudo verilmesi ya da bir kurulum betiği de aynı sırayı "
-        "üretir ve aynı puanı alır (81,00, yüksek); puan niyeti değil, sırayı gösterir."
+        "üretir ve aynı puanı alır; puan niyeti değil, sırayı gösterir."
     )
     missing_context: tuple[str, ...] = (
         "Hesabı kimin açtığı bilinmiyor; kaynak satırı bunu yazmıyor.",
