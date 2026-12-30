@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">Türkçe</a> · <strong>English</strong></p>
 
-<p align="center"><em>An investigation tool that reads the logs for what happened overnight while you were asleep, and shows you, with the evidence, what to look at first.</em></p>
+<p align="center"><em>An investigation tool that works out what happened in your logs while you slept, and shows you where to look first, with the evidence.</em></p>
 
 The interface and its screenshots are in Turkish, as are the other documents in this repository, so button names below are given in Turkish with the English in brackets.
 
@@ -44,7 +44,7 @@ Think of ProofTrail as a small detective bureau.
 
 | Role in the bureau | What it does |
 |---|---|
-| **The doorkeeper** | Takes the file and sets aside broken and repeated lines. It drops none of them silently; it tells you how many there were. |
+| **The doorkeeper** | Takes the file and sets aside broken and repeated lines. It never drops one silently; it tells you how many there were. |
 | **Nine detectives** | Each one looks for one thing: one for wrong passwords, one for new accounts, one for mass file changes… |
 | **The red string** | Ties related clues together into one event group. |
 | **The scales** | Gives each group a score between 0 and 100 and shows where the score comes from. |
@@ -144,7 +144,7 @@ useradd, Dovecot logins and 4xx responses in Apache/Nginx access logs.
 
 - `--input ASSET:FILE` can be given more than once; `.gz` files are read too.
 - Classic syslog lines carry no year and no time zone. Without `--offset` and
-  `--yearless-before` the converter stops; it does not guess.
+  `--yearless-before` the converter stops; it refuses to guess.
 - Unrecognised lines are not dropped: `ozet.json` counts, per file, the lines written, the
   lines that are not events and the lines that were not understood.
 
@@ -242,7 +242,7 @@ The full list of limits is in [REQUIREMENTS.md](REQUIREMENTS.md) §8. The most i
   ![The "Aynı makinede başka gruplar" (other groups on the same machine) section of the event group page: four groups seen the same night on WEB-01, scored between 17.50 and 81.00; above them a note that no link between them is proven.](docs/gorseller/ayni-makine.webp)
 
 - A report is built in memory. If its estimated memory exceeds `max_report_mb` (512), no
-  report is produced; the pages that read page by page still work.
+  report is produced; the web pages, which load the data page by page, still work.
 - There is a single background worker, and the application runs as a single process. If the
   schema changes, an old database will not open (no migrations).
 

@@ -1063,3 +1063,11 @@ Arayüz tasarımının yönü proje sahibinindir ("Cinematic Archive" tarifi); s
 | Kaynak | Proje sahibi Türkçe README'yi onayladı ve İngilizcesini istedi: tam karşılık, doğal İngilizce, "ben" dili, ondalık nokta; görsellerdeki terimler (event group, the doorkeeper, nine detectives, the red string, the scales, the narrator); arayüzün ve belgelerin Türkçe olduğu tek cümle, düğme adları Türkçe ve parantezde İngilizce; iki dosyada kapağın altında "Türkçe · English"; iki README'yi karşılaştıran test. Üç İngilizce görseli (`*.en.webp`) proje sahibi verdi. |
 | Yapılan | `README.en.md`; Türkçe README'de "proje sahibine aittir" → "bana ait" ve dil bağlantısı. Görseller `docs/gorseller/` altına taşındı, `readme-en/` silindi (`readme-en.zip` yoktu). `tests/unit/test_readme_pair.py`: aynı başlıklar aynı düzey ve sırada; aynı kabuk komutları (yorumlar hariç); aynı sayılar, her dilin ayırıcısıyla okunarak (80,50 = 80.50, 1.385 = 1,385), kabuk yorumlarındaki sayılar dahil; aynı dosya ve görsel bağlantıları; her `#bağlantı` kendi başlığına gider. |
 | Doğrulama | Test README.en.md yokken düştü. Sonra İngilizce dosya yedi yerden tek tek bozuldu (bir puan, bir başlık düzeyi, bir komut, bir görsel yolu, bir başlık bağlantısı, bir gün sayısı, bir yorumdaki sayı); yorumdaki sayıyı ilk sürüm yakalamadı, sayı denetimine kabuk yorumları eklendi, sonra yedisini de yakaladı. Yeni test 5 test ekledi: README'lerdeki sayı 1.380 → 1.385 (`pytest --collect-only -m "not slow"`: 1385/1390). Tam takım: 1.385 geçti, 5 seçilmedi (3 dk 39 sn; önceki ölçümler 9-11 dk), ruff ve mypy temiz; süre README'de "4-11 dk". |
+
+## Kayıt 083 — 30 Aralık 2026 · README günü, E: İngilizce README düzeltmeleri (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Claude Code'un emin olmadığı on çeviri cümlesinden dördünü proje sahibi yeniden yazdı (kapaktaki tanım; "It never drops one silently"; "the web pages, which load the data page by page, still work"; "it refuses to guess"); altısı olduğu gibi kaldı. |
+| Doğrulama | `test_readme_pair` 5 test geçti; ruff temiz. |
