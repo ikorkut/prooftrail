@@ -1181,3 +1181,13 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   sayfada 88,00 görünür; cümle ise 81,00 derdi. İki yer birbirini yalanlardı.
 - Sayı cümleden çıktı; cümle yalnızca "aynı puanı alır" diyor. Puanı sayfa gösteriyor.
 - Bulgular ve puanlar değişmedi. Metin değiştiği için kuralın sürümü 1.1.0 oldu.
+
+### README ve lisans (30 Aralık 2026)
+
+- README projeyi ilk kez görene ne olduğunu, nasıl kurulduğunu ve neyi yapmadığını anlatır.
+  Ayrıntılar başka belgelerde; README onlara bağlantı verir.
+- Kurulum komutları temiz bir kopyada gerçekten çalıştırıldı: Python ile de Docker ile de
+  örnek dosya 80,50 verdi.
+- Görseller yalnızca uydurma (sentetik) veriden çekildi. Sayfanın adresi görüntüye girmesin
+  diye menünün altındaki küçük not gizlendi.
+- Proje MIT lisansıyla dağıtılır: herkes kullanabilir, değiştirebilir; telif yazısı korunur.

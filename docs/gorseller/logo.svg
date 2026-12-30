@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ProofTrail">
+  <g fill="none" stroke="#D2A24C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 48V11H35a13 13 0 0 1 0 26H33"/>
+    <circle cx="18" cy="53" r="5"/>
+  </g>
+  <circle cx="32" cy="37" r="17" fill="#D2A24C" opacity=".1"/>
+  <circle cx="32" cy="37" r="11.5" fill="#D2A24C" opacity=".2"/>
+  <circle cx="32" cy="37" r="6" fill="#E9BE6B"/>
+</svg>
