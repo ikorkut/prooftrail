@@ -1191,3 +1191,10 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
 - Görseller yalnızca uydurma (sentetik) veriden çekildi. Sayfanın adresi görüntüye girmesin
   diye menünün altındaki küçük not gizlendi.
 - Proje MIT lisansıyla dağıtılır: herkes kullanabilir, değiştirebilir; telif yazısı korunur.
+
+### README'nin yeni girişi (30 Aralık 2026)
+
+- README artık küçük bir hikâyeyle başlıyor: 61 satırlık bir gece ve ProofTrail'in o geceden
+  çıkardığı 6 olay grubu. Bu örnek dosya depoda; yükleyen herkes aynı sonucu görür.
+- Metindeki her sayı dosyayla karşılaştırıldı. Saatlerdeki ve satır numaralarındaki küçük
+  farklar düzeltildi.

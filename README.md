@@ -1,21 +1,60 @@
-<p align="center"><img src="docs/gorseller/logo.svg" alt="ProofTrail logosu" width="72"></p>
+<p align="center"><img src="docs/gorseller/kapak.webp" alt="ProofTrail logosu, sönük noktalar arasında yanan tek bir ışık ve dört adım: topla, bağla, puanla, kanıtla" width="100%"></p>
 
-<h1 align="center">ProofTrail</h1>
+<p align="center"><em>Gece sen uyurken neler yaşandığını loglardan çıkaran ve önce neye bakman gerektiğini kanıtıyla gösteren bir inceleme aracı.</em></p>
 
-<p align="center"><em>Follow the evidence.</em></p>
+## Karanlık bir oda
 
-Gece sen uyurken neler yaşandığını loglardan çıkaran ve önce neye bakman gerektiğini
-kanıtıyla gösteren bir inceleme aracı.
+Loglar karanlık bir oda gibidir. Aradığın şey içeride bir yerdedir ama nereye bakacağını bilmezsin.
+
+ProofTrail ışığı yakar, izi takip eder ve "önce buraya bak" der. Neden orayı gösterdiğini de saklamaz. Son kararı ise hep sana bırakır.
+
+## Sorun: sabah masanda bekleyen 61 satır
+
+Bir sabah geldin ve gece sistemde neler olduğunu anlaman gerekiyor. Binlerce log satırını tek tek okumak hem uzun sürer hem de önemli olanı gözden kaçırır.
+
+Küçük bir örnek: aşağıdaki gecede yalnızca 61 satır var. İlk 33 satırı okudun; bir tarama uyarısı ve hep aynı web hatası. Gözün yoruldu. Asıl bakman gereken iki kayıt ise çok daha aşağıda: N039 ve N040.
+
+<p align="center"><img src="docs/gorseller/iki-sabah.webp" alt="Solda 61 satırlık ham kayıt, sağda aynı kayıttan çıkan 6 olay grubu; en üstte 81,00 puanla yeni hesabın hemen yetki kullanması" width="100%"></p>
+
+## O gece ne olmuştu?
+
+| Saat | Kayıtlarda görünen |
+|---|---|
+| 01:20 | Bir güvenlik aracı, bir adresin web sunucusunu taradığını bildirdi. |
+| 01:30 | Aynı adresten 31 saniyede 32 web hatası geldi. |
+| 02:10 | Bir hesaba üç kez yanlış parola girildi, dördüncüde **girildi**. |
+| 02:30 | Web sunucusunun servis hesabı (`www-data`) yetki kullandı. |
+| 02:40 | `webadmin` adında yeni bir hesap açıldı. **158 saniye sonra** yetki kullandı. |
+| 03:00 | Başka bir makinede 19 saniyede 20 dosya değişti. |
+
+Bu bir saldırı mı? Olabilir. Ama parolasını unutan bir çalışan, yeni bir yönetici hesabı ve gece yedeği de aynı izi bırakır. ProofTrail bunu bilemez ve bildiğini iddia etmez. Sana izi, kanıtı ve nereden başlayacağını verir.
+
+> [!NOTE]
+> Bu gece uydurma bir örnektir: [`docs/gorseller/ornek_gece.csv`](docs/gorseller/ornek_gece.csv). Dosyayı yükleyip aynı sonucu kendin görebilirsin.
+
+## Nasıl çalışır?
+
+ProofTrail'i küçük bir dedektiflik bürosu gibi düşün.
+
+<p align="center"><img src="docs/gorseller/buro.webp" alt="Beş adım: kapıdaki görevli, dokuz dedektif, kırmızı ip, terazi, anlatıcı" width="100%"></p>
+
+| Bürodaki görevi | Yaptığı iş |
+|---|---|
+| **Kapıdaki görevli** | Dosyayı alır, bozuk ve tekrar eden satırları ayırır. Hiçbirini sessizce atmaz, sayısını söyler. |
+| **Dokuz dedektif** | Her biri tek bir şeyi arar: biri yanlış parolaları, biri yeni hesapları, biri toplu dosya değişikliklerini… |
+| **Kırmızı ip** | Birbiriyle ilişkili ipuçlarını tek bir olay grubunda toplar. |
+| **Terazi** | Her gruba 0 ile 100 arasında bir puan verir ve puanın nereden geldiğini gösterir. |
+| **Anlatıcı** | Ne olduğunu, neden önemli olduğunu ve **henüz neyi bilmediğimizi** yazar. |
 
 ![Olay grubu sayfası: örnek dosyada üç başarısız girişin ardından gelen başarılı giriş, 80,50 puan, yüksek risk; altında dört olaylık zaman çizgisi ve iki bulgu.](docs/gorseller/olay-grubu.webp)
 
-## Ne yapar, kime yarar
+## Nasıl ortaya çıktı?
 
-Bir sabah geldin ve gece sistemde neler olduğunu anlaman gerekiyor. Binlerce log satırını
-tek tek okumak hem uzun sürer hem de önemli olanı gözden kaçırır. ProofTrail'e kayıtları
-dosya olarak verirsin; ilişkili olayları birleştirir, her birine bir risk puanı verir ve en
-dikkat çekeni en üste koyar. Puanın hangi olaylardan geldiğini de gösterir, böylece ona
-körü körüne inanman gerekmez.
+İlk sürümü kendi hazırladığım küçük dosyalarla denedim, her şey çalışıyordu. Sonra başkasının hazırladığı bir veri verdim ve on saldırı adımından hiçbirini göremedi. Nedenini aradım, eksik kuralları ekledim, kuralları dondurup hiç açmadığım verilerle yeniden denedim. Sonuçların tamamı, kötü olanlar da dahil, [aşağıda](#dış-veriyle-deneme).
+
+Bir şey daha öğrendim: araya koyduğum araç bir kaydı göstermezse ben de göremiyorum. Bu yüzden ham günlükleri doğrudan okuyan bir dönüştürücü de var.
+
+## Kime yarar, kime yaramaz
 
 **Kime yarar:** Belli bir zaman aralığının günlüklerini sonradan inceleyen kişiye. Örneğin
 bir sunucunun bir gecesini, bir olaydan sonra bakılacak birkaç saati ya da bir eğitim
@@ -27,9 +66,6 @@ ortamının kayıtlarını.
   müdahale yoktur.
 - Bir analiz tek dosyadır, en çok 10 MB. İşler sırayla, tek tek çalışır.
 - Kimlik doğrulama yoktur. Uygulama yalnızca bu bilgisayardan (127.0.0.1) açılır.
-- Puan bir saldırı olasılığı değildir (aşağıda "Puan nasıl çıkıyor").
-
-![Olay grubu sayfasının "Aynı makinede başka gruplar" bölümü: WEB-01'de aynı gece görülen dört grup, puanları 17,50 ile 81,00 arasında; üstte bağlantılı olduklarının kanıtlanmadığı notu.](docs/gorseller/ayni-makine.webp)
 
 ## Hızlı başlangıç
 
@@ -45,7 +81,7 @@ docker run -d --name prooftrail -p 127.0.0.1:8000:8000 -v prooftrail-data:/data 
   --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0.dev0
 ```
 
-Hazır olmasını bekleyin. Sağlık denetimi ilk kez yaklaşık 40 saniye sonra "healthy" der:
+Hazır olmasını bekle. Sağlık denetimi ilk kez yaklaşık 40 saniye sonra "healthy" der:
 
 ```sh
 until [ "$(docker inspect -f '{{.State.Health.Status}}' prooftrail)" = healthy ]; do sleep 2; done
@@ -64,7 +100,7 @@ python3.14 -m venv .venv
 .venv/bin/python -m prooftrail --config config.toml
 ```
 
-Başka bir terminalde hazır olmasını bekleyin:
+Başka bir terminalde hazır olmasını bekle:
 
 ```sh
 until curl -fsS http://127.0.0.1:8000/api/v1/health; do sleep 1; done   # {"status":"ok"}
@@ -74,8 +110,8 @@ Windows'ta yalnızca Docker yolu desteklenir (açılış kilidi `fcntl` kullanı
 
 ### Örnek dosyayla deneme
 
-Tarayıcıda `http://127.0.0.1:8000` adresini açın, **Yeni analiz başlat** sayfasında
-**Örnek dosyayla dene**'yi seçin. Ya da aynı dosyayı API ile yükleyin:
+Tarayıcıda `http://127.0.0.1:8000` adresini aç, **Yeni analiz başlat** sayfasında
+**Örnek dosyayla dene**'yi seç. Ya da aynı dosyayı API ile yükle:
 
 ```sh
 curl -F file=@src/prooftrail/web/ornek/guide_7rows.csv http://127.0.0.1:8000/api/v1/analyses
@@ -106,10 +142,6 @@ Dovecot girişleri ve Apache/Nginx erişim kaydındaki 4xx yanıtları tanınır
 - Tanınmayan satırlar atılmaz: `ozet.json` dosya başına yazılan, olay sayılmayan ve
   anlaşılmayan satırları sayar.
 
-Dört sshd satırı (3 `Failed password`, ardından `Accepted password`) ve üç 404 satırıyla
-denendi: 7 olay yazıldı, bir CRON satırı "olay değil" diye sayıldı; analiz 80,50 verdi. Üç
-web hatası 30'luk eşiğin altında kaldı.
-
 ## Dokuz kural
 
 Eşikler `config.toml`'dadır. Ayrıntı: [REQUIREMENTS.md](REQUIREMENTS.md) §4 ve §8,
@@ -123,7 +155,7 @@ Eşikler `config.toml`'dadır. Ayrıntı: [REQUIREMENTS.md](REQUIREMENTS.md) §4
 | MassFileChange | 60 sn içinde en az 20 dosya değişikliği | Yedekleme, güncelleme, eşitleme |
 | SourceEscalation | 300 sn içinde en az 3 farklı kaynakta severity'si her adımda yükselen olaylar | Olağan bir iş akışı; kaynakların ölçekleri karşılaştırılamayabilir |
 | WebErrorBurst | 60 sn içinde aynı istemci ve makinede en az 30 web hatası (4xx) | Bozuk bir sayfa, silinmiş içerik, izleme botu |
-| ScanAlert | Algılayıcının "tarama" dediği her uyarı | İnternete açık her sistem hemen her gün taranır |
+| ScanAlert | Güvenlik aracının "tarama" dediği her uyarı | İnternete açık her sistem hemen her gün taranır |
 | ServiceAccountPrivilege | Servis hesabıyla (`www-data`, `postgres`…) yapılan sudo ya da su | Bakım işleri; su ve sudo severity 1 ile geldiği için puan düşüktür (17,50) |
 | NewAccountPrivilege | Açılan bir hesabın 1 saat içinde ilk başarılı yetki değişikliği | Yeni bir çalışana hesap açılıp sudo verilmesi, kurulum betikleri |
 
@@ -150,9 +182,11 @@ Q = 1, bir sıra bulgusu varsa (ör. başarısızlardan sonra başarılı giriş
 Düzeyler: 40'ın altı düşük, 40–69,99 orta, 70 ve üstü yüksek. Olay grubu sayfasında bir
 bileşen çıkarılınca puanın ne olacağı da görünür (Q olmasaydı 51,25).
 
-Bu puan bir olasılık değildir: 80,50 "yüzde 80,5 saldırı" demek değildir. Ağırlıklar
-(0,7 / 0,5 / 0,6) deneyseldir ve gerçek veriyle ayarlanmamıştır. Puan, bakma sırasını
-belirlemek için açıklanabilir bir risk endeksidir.
+> [!IMPORTANT]
+> 80,50 "yüzde 80,5 saldırı" demek değildir. Puan, önce neye bakacağını söyler.
+
+Ağırlıklar (0,7 / 0,5 / 0,6) deneyseldir ve gerçek veriyle ayarlanmamıştır. Puan, bakma
+sırasını belirlemek için açıklanabilir bir risk endeksidir.
 
 ## Dış veriyle deneme
 
@@ -163,7 +197,7 @@ ayrıca elle okundu.
 | Deneme | Veri | Yakalanan adım |
 |---|---|---|
 | İlk çalıştırma (beş kural) | AIT-ADS, russellmitchell | **0/10** |
-| WebErrorBurst eklendi, dönüşüm düzeltildi | AIT-ADS, russellmitchell | 3/10 |
+| WebErrorBurst eklendi, dönüşüm düzeltildi | AIT-ADS, russellmitchell | 3/10 (otomatik ölçüt; elle okumada biri kısmen) |
 | ScanAlert ve ServiceAccountPrivilege eklendi | AIT-ADS, beş geliştirme senaryosu | 20/49 |
 | Kurallar donduruldu, görülmemiş senaryolar | AIT-ADS, fox, harrison, wardbeck | 12/30 (her biri 4/10) |
 | Farklı araçlar, Wazuh uyarılarından | CAM-LDS, 7 senaryo | 3/145 |
@@ -177,15 +211,15 @@ ayrıca elle okundu.
   tetikleyecek olay yoktu, CAM-LDS'te normal kullanıcı davranışı hiç yok. Eski kurallar sakin
   günlerde ölçüldü: geliştirme senaryolarının 9 gününde 14 FailedLoginBurst grubu, görülmemiş
   senaryoların 6 gününde hiç grup.
-- Kaçan altı aşama (ağ taraması, web kabuğu, parola kırma, ters kabuk, servis durdurma, DNS
+- Kaçan altı aşama (ağ taraması, webshell, parola kırma, reverse shell, servis durdurma, DNS
   ile veri sızdırma) hâlâ kaçıyor. Yakalanan bir adımın puanı düşük olabilir (yetki yükseltme 17,50).
 - Senaryo sayısı azdır. Sonuçlar bir oran değil, bir sayımdır.
 
 CAM-LDS'te sonucun düşük olmasının ana nedeni veridir: yedi senaryonun dördünde saldırının
 hedefi Wazuh'ta görünmüyor; Wazuh yolunda 145 adımın 117'sinin veride izi yok. Ham günlük
-denemesinde hydra'nın parola denemeleri (scenario_3) reposerver'ın `auth.log`'undan
-FailedLoginBurst ile göründü; bulunan parolayla yapılan giriş FailedThenSuccessfulLogin ile
-aynı gruba girdi (john, 82,40). Wazuh yolunda otomatik ölçüt bu adımı kaçırmıştı. Tahminler
+denemesinde hydra'nın parola denemeleri hedef makinenin `auth.log`'undan FailedLoginBurst
+ile göründü; bulunan parolayla yapılan giriş FailedThenSuccessfulLogin ile aynı gruba girdi
+(82,40). Wazuh yolunda otomatik ölçüt bu adımı kaçırmıştı. Tahminler
 ölçümden önce yazıldı; tutmayanlar da belgede. Ayrıntı: [docs/dis_veri.md](docs/dis_veri.md).
 
 ## Bilinen sınırlar ve sıradaki geliştirmeler
@@ -196,6 +230,9 @@ Sınırların tamamı [REQUIREMENTS.md](REQUIREMENTS.md) §8'de. En önemlileri:
 - `actor` alanı ya kullanıcı ya IP taşır. Aynı saldırının web taraması (IP) ile yetki
   değişikliği (kullanıcı) ayrı gruplarda kalır; yalnızca "Aynı makinede başka gruplar"da yan
   yana görünür ve bu bir ilişki iddiası değildir.
+
+  ![Olay grubu sayfasının "Aynı makinede başka gruplar" bölümü: WEB-01'de aynı gece görülen dört grup, puanları 17,50 ile 81,00 arasında; üstte bağlantılı olduklarının kanıtlanmadığı notu.](docs/gorseller/ayni-makine.webp)
+
 - Bir rapor bellekte kurulur. Tahmini belleği `max_report_mb`'yi (512) aşarsa rapor üretilmez,
   sayfa sayfa okuyan sayfalar çalışır.
 - Arka plan işçisi tektir; uygulama tek süreç olarak çalışır. Şema değişirse eski veritabanı
