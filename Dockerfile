@@ -1,4 +1,4 @@
-# ProofTrail image (K-38, K-120). Build: docker build -t prooftrail:0.1.0.dev0 .
+# ProofTrail image (K-38, K-120). Build: docker build -t prooftrail:0.1.0 .
 # Python 3.14.7 as in the local environment (K-20), pinned by digest.
 ARG PYTHON_IMAGE=python:3.14.7-slim@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
 

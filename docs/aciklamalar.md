@@ -635,11 +635,11 @@ veritabanına dokunmuyor; yalnızca "bir olay neye benzer" sorusunun cevabı.
 - ProofTrail artık bir Docker imajı olarak da çalışıyor. Kurulum:
 
   ```
-  docker build -t prooftrail:0.1.0.dev0 .
+  docker build -t prooftrail:0.1.0 .
   docker volume create prooftrail-data
   docker run -d --name prooftrail -p 127.0.0.1:8000:8000 -v prooftrail-data:/data \
     --read-only --cap-drop ALL --security-opt no-new-privileges \
-    --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0.dev0
+    --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0
   ```
 
 - **Veriler tek yerde:** Veritabanı, kilit dosyası ve geçici yüklemeler `prooftrail-data`
@@ -1205,3 +1205,10 @@ yalnızca bakan kişinin görmesini kolaylaştırıyoruz. Rapor da değişmedi.
   metin bunu başta söylüyor.
 - Küçük bir test iki dosyayı karşılaştırır: başlıklar, komutlar, sayılar ve bağlantılar aynı
   olmalı. Biri değişip öteki unutulursa test kırılır.
+
+### 0.1.0 hazırlığı (30 Aralık 2026)
+
+- Sürüm artık `0.1.0`. Docker etiketi de `prooftrail:0.1.0`.
+- Üç yeni belge: `SECURITY.md` (neyi koruyoruz, neyi korumuyoruz, açık nasıl bildirilir),
+  `TEST_REPORT.md` (hangi komut ne sonuç verdi, neyi test etmedik), `CHANGELOG.md` (0.1.0'da
+  neler var, bilinen sınırlar).

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prooftrail"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Local analysis platform for synthetic security events with explainable, evidence-backed risk scores."
 requires-python = ">=3.14,<3.15"
 # K-20: only approved runtime dependencies, pinned exactly.

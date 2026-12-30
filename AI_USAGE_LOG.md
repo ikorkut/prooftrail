@@ -1071,3 +1071,14 @@ Arayüz tasarımının yönü proje sahibinindir ("Cinematic Archive" tarifi); s
 | Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
 | Kaynak | Claude Code'un emin olmadığı on çeviri cümlesinden dördünü proje sahibi yeniden yazdı (kapaktaki tanım; "It never drops one silently"; "the web pages, which load the data page by page, still work"; "it refuses to guess"); altısı olduğu gibi kaldı. |
 | Doğrulama | `test_readme_pair` 5 test geçti; ruff temiz. |
+
+## Kayıt 084 — 30 Aralık 2026 · 0.1.0 hazırlığı: SECURITY, TEST_REPORT, CHANGELOG, sürüm (Claude Code)
+
+| Alan | İçerik |
+|---|---|
+| Araç / model | Claude Code, Claude Opus 5.5 (`claude-opus-5-5`) |
+| Kaynak | Proje sahibi üç belgeyi (Türkçe, sade, kısa; başka belgede yazan tekrar edilmez), sürümü 0.1.0'a almayı, iki README'ye bağlantıları ve repo herkese açılmadan önce dosyalarda ve bütün git geçmişinde sır taramasını istedi (yalnızca rapor; hiçbir şey değiştirilmez ya da silinmez). |
+| Yapılan | `SECURITY.md` (100 satır), `TEST_REPORT.md` (113), `CHANGELOG.md` (48). Sürüm `pyproject.toml`, `__version__`, `test_package.py`, Dockerfile yorumu, iki README, `docs/aciklamalar.md` ve ARCHITECTURE K-120'deki Docker etiketi: `0.1.0.dev0` → `0.1.0`. AI_USAGE_LOG'daki eski kayıtlar değişmedi. ARCHITECTURE §11'deki "SECURITY.md'ye yazılacak" notu bağlantı oldu. Kurallara, eşiklere ve risk formülüne dokunulmadı. |
+| Çalıştırılan (bu commit'in ağacında) | `pytest -m "not slow"`: 1.385 geçti, 5 seçilmedi (3 dk 52 sn); ruff, format, mypy temiz. `scripts/ui_check.py`: 362 denetim geçti (9 dk 14 sn). `scripts/docker_check.sh`: 32/32 (3 dk 10 sn); yalnızca kendi `ptcheck-*` kaynakları kuruldu ve silindi, proje sahibinin `prooftrail` konteynerine, imajına ve volume'una dokunulmadı. T-34 üreticisi: 174.761 satır, 10.485.721 bayt. `pytest -m slow` yerelde çalıştırılmadı. |
+| Doğrulanamayan | T-34'ün CI süreleri (12,64 / 12,67 / 13,20 sn) depoda yazılı değil; `gh` kurulu değil, depo gizli olduğu için GitHub API'si 404 verdi. TEST_REPORT'ta "proje sahibince aktarıldı, burada doğrulanmadı" diye yazıldı. |
+| Sır taraması | Geçmişteki 1.011 benzersiz dosya sürümü, 90 commit'in mesajları ve dosya adları tarandı; sonuç proje sahibine raporlandı, hiçbir şey değiştirilmedi. |

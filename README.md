@@ -76,11 +76,11 @@ ortamının kayıtlarını.
 ```sh
 git clone https://github.com/ikorkut/prooftrail.git
 cd prooftrail
-docker build -t prooftrail:0.1.0.dev0 .
+docker build -t prooftrail:0.1.0 .
 docker volume create prooftrail-data
 docker run -d --name prooftrail -p 127.0.0.1:8000:8000 -v prooftrail-data:/data \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0.dev0
+  --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0
 ```
 
 Hazır olmasını bekle. Sağlık denetimi ilk kez yaklaşık 40 saniye sonra "healthy" der:
@@ -226,7 +226,8 @@ ile göründü; bulunan parolayla yapılan giriş FailedThenSuccessfulLogin ile 
 
 ## Bilinen sınırlar ve sıradaki geliştirmeler
 
-Sınırların tamamı [REQUIREMENTS.md](REQUIREMENTS.md) §8'de. En önemlileri:
+Sınırların tamamı [REQUIREMENTS.md](REQUIREMENTS.md) §8'de, neyin korunup neyin korunmadığı
+[SECURITY.md](SECURITY.md)'de, 0.1.0'ın özeti [CHANGELOG.md](CHANGELOG.md)'de. En önemlileri:
 
 - Analiz yalnızca yüklenen dosyanın olaylarını kullanır; iki dosyaya bölünmüş bir dizi görülmez.
 - `actor` alanı ya kullanıcı ya IP taşır. Aynı saldırının web taraması (IP) ile yetki
@@ -291,7 +292,7 @@ Testler:
 ```
 
 `slow` olarak işaretli 5 test 10 MB'lık dosyalarda süre ölçer; ayrıca `pytest -m slow` ile
-çalışır.
+çalışır. Sonuçlar, 10 MB ölçümü ve neyin test edilmediği: [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Yapay zekânın rolü
 

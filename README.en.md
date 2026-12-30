@@ -78,11 +78,11 @@ environment.
 ```sh
 git clone https://github.com/ikorkut/prooftrail.git
 cd prooftrail
-docker build -t prooftrail:0.1.0.dev0 .
+docker build -t prooftrail:0.1.0 .
 docker volume create prooftrail-data
 docker run -d --name prooftrail -p 127.0.0.1:8000:8000 -v prooftrail-data:/data \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0.dev0
+  --memory 2g --pids-limit 200 --stop-timeout 40 prooftrail:0.1.0
 ```
 
 Wait until it is ready. The health check first reports "healthy" after about 40 seconds:
@@ -231,7 +231,9 @@ that failed are in the document too. Details: [docs/dis_veri.md](docs/dis_veri.m
 
 ## Known limits and next steps
 
-The full list of limits is in [REQUIREMENTS.md](REQUIREMENTS.md) §8. The most important:
+The full list of limits is in [REQUIREMENTS.md](REQUIREMENTS.md) §8, what is and is not
+protected in [SECURITY.md](SECURITY.md), and a summary of 0.1.0 in [CHANGELOG.md](CHANGELOG.md).
+The most important:
 
 - An analysis uses only the events of the uploaded file; a run split across two files is not seen.
 - The `actor` field carries either a user or an IP. The web scan (IP) and the privilege
@@ -297,7 +299,8 @@ Tests:
 ```
 
 The 5 tests marked `slow` time runs on 10 MB files; run them separately with
-`pytest -m slow`.
+`pytest -m slow`. Results, the 10 MB measurement and what was not tested:
+[TEST_REPORT.md](TEST_REPORT.md).
 
 ## The role of AI
 
